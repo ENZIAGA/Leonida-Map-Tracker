@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Version 1.7</b> ·
+  <b>Version 1.8</b> ·
   build du jeu <code>1794606036</code> ·
   VODKA + ViceHook 0.3.3 ·
   par <b>Dimouch-Mod</b><br>
@@ -95,7 +95,8 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 | Cascades : sauts acrobatiques, passages sous un pont, vols sur la tranche (372) | ✅ au chargement de la partie | ✅ tout seul |
 | Base jumps (25) | ✋ à la main, sauf tous faits | ✅ le départ le plus proche sur le trajet des deux dernières minutes |
 | Points de méditation | ✋ à la main | ✅ le plus proche dans un rayon de 60 m |
-| Braquages | ✋ à la main (ou script d'import depuis la sauvegarde) | ✋ à la main |
+| Braquages : supérettes, magasins d'alcool, fast-foods, bijouteries, prêteurs sur gage, banques, prêts sur salaire (168 lieux) | ✅ au chargement, dès qu'un lieu a été braqué une fois | ✅ tout seul |
+| Distributeurs, coffres-forts, labos, contacts | ✋ à la main | ✋ à la main |
 | Véhicules remarquables, le reste | ✋ à la main | ✋ à la main |
 
 À savoir :
@@ -126,7 +127,7 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
         └── icons\                  icônes des marqueurs
 ```
 
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.7`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.8`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini` et `progress.json` : ce sont vos réglages et votre progression.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer.
 - **Désinstaller** : supprimer `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
@@ -211,7 +212,8 @@ A `.asi` plugin that shows collectibles and points of interest **right on the ga
 | Stunts: stunt jumps, under the bridge, knife flights (372) | ✅ when the save loads | ✅ automatically |
 | Base jumps (25) | ✋ by hand, unless all done | ✅ nearest take-off along the last two minutes' path |
 | Meditation spots | ✋ by hand | ✅ nearest one within 60 m |
-| Robberies | ✋ by hand (or the save import script) | ✋ by hand |
+| Robberies: convenience and liquor stores, fast food, jewelers, pawn shops, banks, payday loans (168 locations) | ✅ when the save loads, once a location has been robbed | ✅ automatically |
+| ATMs, safes, labs, contacts | ✋ by hand | ✋ by hand |
 | Standout vehicles, the rest | ✋ by hand | ✋ by hand |
 
 Allow a few seconds to a minute after a pickup, and stay close: proximity ticking takes the marker nearest to you. A magazine, book or comic title may appear at several places on the map, but the game counts one copy per title. When the mod ticks an item by proximity (within 25 m), it remembers which game id matches which marker in `LeonidaMap\learned_items.txt`, so that item is ticked straight away at the next load.
@@ -227,7 +229,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 5. **Copy into it** both items of the archive's `mods` folder: `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
 6. **Start the game**, load a save and **open the map**. `N` opens the menu.
 
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.7`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.8`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini` and `progress.json`: they hold your settings and progress.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present.
 - **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.

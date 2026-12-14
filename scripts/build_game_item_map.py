@@ -126,6 +126,72 @@ def stunt_and_meditation_lines(root, places_path, mapgenie, per_category):
     return out
 
 
+def robbery_lines(root, mapgenie, per_category):
+    """Robbery locations of Save Garage (engine/robberies.py: id, type, name), which the game counts in
+    the stat robbed.<location> (owner story000). Paired with the Robberies markers by name: the map
+    writes banks and loan stores "<place> <brand> [Big] Bank" where the game writes "<brand> - <place>".
+    A name the map uses twice becomes a position pool of its two markers (kind q); a location with no
+    marker of that name is left out."""
+    sys.path.insert(0, str(root / "engine"))
+    import robberies  # noqa: E402  (Save Garage, GPL-3: only its ids are used)
+    categories = {c["id"]: (g["name"], c["name"]) for g in mapgenie["groups"] for c in g["categories"]}
+    by_title = {}
+    for m in mapgenie["markers"]:
+        if categories[m["catId"]][0] == "Robberies":
+            by_title.setdefault(norm(m["title"]), []).append(m)
+    brands = {"fleeca": "Fleeca", "lombank": "Lombank", "shorefront": "Shorefront"}
+
+    def names_for(typ, label, flags):
+        """(names that match the location's size, other spellings), as the map may write them."""
+        if typ in ("fleeca", "lombank", "shorefront", "otherbank") and " - " in label:
+            brand, place = label.split(" - ", 1)
+            b = brands.get(typ, brand)
+            big = ["%s %s Big Bank" % (place, b), "%s %s Big Bank 1" % (place, b), "%s %s Big Bank 2" % (place, b)]
+            small = ["%s %s Bank" % (place, b), "%s %s" % (place, b)]
+            return (big, small + [label]) if "large" in flags else (small, big + [label])
+        names = [label]
+        if " - " in label:
+            brand, place = label.split(" - ", 1)
+            names.append("%s %s" % (place, brand))
+        return names, []
+
+    def markers_of(names, free_only):
+        found = []
+        for name in names:
+            for m in by_title.get(norm(name), []):
+                if m not in found and (not free_only or m["id"] not in used):
+                    found.append(m)
+            if found and not name.endswith(" 1"):
+                break
+        return found
+
+    # First the spelling that matches the location's size, then the others among the free markers
+    out, pools, used, left = [], {}, set(), []
+    for free_only, entries in ((False, robberies.LOCATIONS), (True, None)):
+        for h, typ, label, _name, flags in (entries if entries is not None else left):
+            preferred, other = names_for(typ, label, flags)
+            pool = "rob_" + "_".join(norm(label).split())[:40]
+            if pool in pools:  # the second location of a name used twice joins the pair
+                out.append("%08X q %s" % (h, pool))
+                continue
+            found = markers_of(preferred if not free_only else preferred + other, free_only)
+            if len(found) == 1 and found[0]["id"] not in used:
+                used.add(found[0]["id"])
+                out.append("%08X r mg:%d" % (h, found[0]["id"]))
+            elif len(found) > 1 and all(m["id"] not in used for m in found):
+                out.append("%08X q %s" % (h, pool))
+                pools[pool] = found
+                if free_only or len(found) == 2:
+                    used.update(m["id"] for m in found)
+            elif entries is not None:
+                left.append((h, typ, label, _name, flags))
+    for pool, markers in pools.items():
+        out += ["@ %s mg:%d" % (pool, m["id"]) for m in markers]
+    per_category["robbery locations, exact"] = sum(1 for line in out if " r " in line)
+    per_category["robbery locations, by position"] = sum(1 for line in out if " q " in line)
+    return out
+
+
 def save_garage_names(engine_dir):
     """(collectibles, weapons, operations) as lists of (id, name), names in the form the rules expect."""
     sys.path.insert(0, str(engine_dir))
@@ -310,6 +376,7 @@ def main():
         lines += ["@ %s mg:%d" % (pool, marker["id"]) for marker in markers]
 
     lines += stunt_and_meditation_lines(root, places_path, mapgenie, per_category)
+    lines += robbery_lines(root, mapgenie, per_category)
 
     if args.categories:
         counters = category_counters(Path(args.categories), lines, mapgenie, categories)
@@ -322,6 +389,7 @@ def main():
         "# listed by LootGoblinTracker (Matotoru). GPL-3: see game_items.LICENSE.md",
         "# Kind n: game category counter -> position pool (own research, scripts/data/collectable_categories.txt)",
         "# Kinds t/j: stunts (stat completionstate), m: meditation spots (stat 0xA74BEE3D), read by the mod (1.7)",
+        "# Kinds r/q: robbery locations (stat robbed), r: exact marker, q: name used twice, by position (1.8)",
     ]
     Path(args.out).write_text("\n".join(header + lines) + "\n", encoding="ascii")
     print("%d items written to %s" % (len(lines), args.out))

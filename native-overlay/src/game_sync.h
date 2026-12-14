@@ -20,7 +20,9 @@ struct GameItem {
     //     only once the whole category is found),
     // 't' stunt (the game can be asked through its "completionstate" stat; exact marker),
     // 'j' stunt matched by position (same stat; progressKey holds the pool name),
-    // 'm' meditation spot matched by position (bool stat 0xA74BEE3D; progressKey holds the pool name)
+    // 'm' meditation spot matched by position (bool stat 0xA74BEE3D; progressKey holds the pool name),
+    // 'r' robbery location (int stat "robbed", robbed at least once; exact marker),
+    // 'q' robbery location whose name the map uses twice (same stat; progressKey holds the pool name)
     char kind = 'c';
     std::string progressKey;
 };
@@ -42,7 +44,7 @@ public:
         auto it = m_pools.find(name);
         return it == m_pools.end() ? nullptr : &it->second;
     }
-    // Number of position items ('p', 'j', 'm') of a pool.
+    // Number of position items ('p', 'j', 'm', 'q') of a pool.
     size_t poolItemCount(const std::string& name) const {
         auto it = m_poolItems.find(name);
         return it == m_poolItems.end() ? 0 : it->second;
@@ -58,7 +60,7 @@ private:
 
 // Kinds whose markers come from a position pool: the nearest uncollected marker, learnt markers,
 // and the whole pool once every id is found.
-inline bool isPoolKind(char kind) { return kind == 'p' || kind == 'j' || kind == 'm'; }
+inline bool isPoolKind(char kind) { return kind == 'p' || kind == 'j' || kind == 'm' || kind == 'q'; }
 
 // Statistic id as the game's STAT_ID_* functions read it: 32-bit fields {base, qualifier, owner}.
 // A gang location is the owner of its stats, with no qualifier; stunts and meditation spots are

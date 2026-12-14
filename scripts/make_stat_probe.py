@@ -9,6 +9,7 @@ stat_probe_results.txt, with a summary per label prefix in ViceHook.log. Nothing
 Statistics, as Save Garage reads them from the saves (engine/savedit.py, activities.py, robberies.py):
   stunt.<group>.<id>      completionstate.<stunt>             0 not done, 1 done, 3 done with its challenge
   meditation.<id>         0xA74BEE3D.<spot>                   bool, spot completed
+  robbery.<type>.<id>     robbed.<location>                   int, number of robberies at the location
   count.*                 the game's own counters, to compare the sums with
 """
 
@@ -47,6 +48,9 @@ def main(argv=None):
         for h in hashes:
             name = "knife" if group == "bridge" and h in knife else group
             lines.append(f"stunt.{name}.{h:08x} int 0x{completion:08X} 0x{h:08X}")
+    robbed = joaat("robbed")
+    for h, typ, _label, _name, _flags in robberies.LOCATIONS:
+        lines.append(f"robbery.{typ}.{h:08x} int 0x{robbed:08X} 0x{h:08X}")
     for h in activities.SPOTS:
         lines.append(f"meditation.{h:08x} bool 0x{activities.SPOT_BASE:08X} 0x{h:08X}")
     counters = [("count.stunts.total", "uniquestuntscompleted", "totalstunts"),

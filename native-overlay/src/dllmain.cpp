@@ -130,7 +130,7 @@ void scriptMain() {
     g_bridge.gameVersion = vh::api().getGameVersion ? vh::api().getGameVersion() : 0u;
 
     auto dataDir = resolvePluginDataDir(g_module);
-    vh::log("Initializing LeonidaNativeMap v1.7 (base=0x%llX build=%u data=%s)",
+    vh::log("Initializing LeonidaNativeMap v1.8 (base=0x%llX build=%u data=%s)",
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
             dataDir.string().c_str());
@@ -229,13 +229,17 @@ void scriptMain() {
         const bool statsOk = vh::nativeAvailable(ID_STAT_ID_GET_BOOL) && vh::nativeAvailable(ID_STAT_ID_GET_INT);
         if (g_bridge.gameVersion == kSyncBuild && statsOk && gameItems.load(dataDir / "data" / "game_items.txt")) {
             for (const auto& item : gameItems.items()) {
-                if (item.kind == 't' || item.kind == 'j' || item.kind == 'm') statItems.push_back({item.hash, item.kind});
+                if (item.kind == 't' || item.kind == 'j' || item.kind == 'm' || item.kind == 'r' || item.kind == 'q') {
+                    statItems.push_back({item.hash, item.kind});
+                }
             }
         }
-        vh::log("Game sync: scanning %zu stunts and meditation spots through the game's stats", statItems.size());
+        vh::log("Game sync: scanning %zu stunts, meditation spots and robbery locations through the game's stats",
+                statItems.size());
     }
     const uint32_t kStatCompletionState = joaat("completionstate");
     constexpr uint32_t kStatMeditationSpot = 0xA74BEE3Du;
+    const uint32_t kStatRobbed = joaat("robbed");  // robberies at a location: robbed at least once when > 0
     const uint32_t kOwnerStory = joaat("story000");
     size_t statCursor = 0;
     bool statBaselineDone = false;
@@ -528,30 +532,32 @@ void scriptMain() {
                     done = vh::invoke<int>(ID_STAT_ID_GET_BOOL, reinterpret_cast<uint64_t>(statId),
                                            reinterpret_cast<uint64_t>(&value)) != 0 && (value & 0xFFFFFFFFull) != 0;
                 } else {
-                    lmap::makeStatId(kStatCompletionState, item.hash, kOwnerStory, statId);
+                    const bool robbery = item.kind == 'r' || item.kind == 'q';
+                    lmap::makeStatId(robbery ? kStatRobbed : kStatCompletionState, item.hash, kOwnerStory, statId);
                     done = vh::invoke<int>(ID_STAT_ID_GET_INT, reinterpret_cast<uint64_t>(statId),
                                            reinterpret_cast<uint64_t>(&value)) != 0 && (value & 0xFFFFFFFFull) != 0;
                 }
                 if (!done) continue;
                 item.reported = true;
-                if (item.kind == 't' || !statBaselineDone || !tel.valid) {
+                if (item.kind == 't' || item.kind == 'r' || !statBaselineDone || !tel.valid) {
                     g_bridge.pushFound(item.hash);
                 } else {
                     g_bridge.pushFoundAt(item.hash, tel.wx, tel.wy, recentPath);
                 }
             }
             if (statCursor >= statItems.size()) {
-                size_t stunts = 0, baseJumps = 0, spots = 0;
+                size_t stunts = 0, baseJumps = 0, spots = 0, robbed = 0;
                 for (const auto& item : statItems) {
                     if (!item.reported) continue;
                     stunts += item.kind == 't' ? 1 : 0;
                     baseJumps += item.kind == 'j' ? 1 : 0;
                     spots += item.kind == 'm' ? 1 : 0;
+                    robbed += (item.kind == 'r' || item.kind == 'q') ? 1 : 0;
                 }
-                if (stunts + baseJumps + spots != statLastLogged) {
-                    statLastLogged = stunts + baseJumps + spots;
-                    vh::log("Game sync: %zu stunts, %zu base jumps, %zu meditation spots done (game stats)",
-                            stunts, baseJumps, spots);
+                if (stunts + baseJumps + spots + robbed != statLastLogged) {
+                    statLastLogged = stunts + baseJumps + spots + robbed;
+                    vh::log("Game sync: %zu stunts, %zu base jumps, %zu meditation spots, %zu robbery locations done (game stats)",
+                            stunts, baseJumps, spots, robbed);
                 }
                 statCursor = 0;
                 statBaselineDone = true;

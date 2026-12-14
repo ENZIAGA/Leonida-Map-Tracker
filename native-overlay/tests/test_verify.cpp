@@ -587,7 +587,7 @@ int main(int argc, char** argv) {
         for (const auto& item : items.items()) {
             CHECK(items.find(item.hash) == &item);
             CHECK(item.kind == 'c' || item.kind == 'g' || item.kind == 'k' || item.kind == 's' ||
-                  item.kind == 'n' || item.kind == 't' || lmap::isPoolKind(item.kind));
+                  item.kind == 'n' || item.kind == 't' || item.kind == 'r' || lmap::isPoolKind(item.kind));
             if (item.kind == 's') {
                 CHECK(items.sets().count(item.progressKey) == 1);
                 ++resolved;
@@ -782,6 +782,34 @@ int main(int argc, char** argv) {
                 for (const auto& item : items.items()) if (item.kind == 'j') allBase.push_back(item.hash);
                 stuntResolver.resolve(items, allBase, stuntKeys);
                 CHECK(stuntKeys.size() == 25);
+            }
+            // Robbery locations (stat robbed.<location>, owner story000): kind r with an exact marker,
+            // kind q for the three names used twice (position pools of two markers)
+            {
+                size_t exactRob = 0, pairRob = 0;
+                for (const auto& item : items.items()) {
+                    exactRob += item.kind == 'r' ? 1 : 0;
+                    pairRob += item.kind == 'q' ? 1 : 0;
+                }
+                CHECK(exactRob == 160 && pairRob == 8);
+                CHECK(lmap::isPoolKind('q') && !lmap::isPoolKind('r'));
+                for (const auto& item : items.items()) {
+                    if (item.kind != 'q') continue;
+                    CHECK(items.pool(item.progressKey) != nullptr && items.pool(item.progressKey)->size() == 2);
+                    CHECK(items.poolItemCount(item.progressKey) == 2);
+                }
+                // Donovan Banks & Co., robbed in the probe of 1.8, is its own marker
+                const lmap::GameItem* donovan = items.find(0xCBAC4A98u);
+                CHECK(donovan != nullptr && donovan->kind == 'r');
+                bool titled = false;
+                for (const auto& m : st.data.mapgenie.markers) {
+                    if (m.progressKey == donovan->progressKey) titled = m.title == "Donovan Banks & Co.";
+                }
+                CHECK(titled);
+                std::vector<std::string> robKeys;
+                lmap::GameSyncResolver robResolver;
+                robResolver.resolve(items, {0xCBAC4A98u}, robKeys);
+                CHECK(robKeys.size() == 1 && robKeys[0] == donovan->progressKey);
             }
             // Research probe of game statistics (stat_probe=1): one line per statistic
             {

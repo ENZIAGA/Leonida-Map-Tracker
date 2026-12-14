@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.7`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.8`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -91,7 +91,13 @@ Dans `data/game_items.txt` (générateur `scripts/build_game_item_map.py`) :
 - type `j` : 25 base jumps, sans lien connu, famille `base_jump` ; le jeu déclare le saut fait à l'atterrissage, loin du marqueur (le départ) : le mod cherche le marqueur le plus proche le long des positions du joueur des deux dernières minutes ;
 - type `m` : 18 points de méditation (11 marqueurs sur la carte), famille `meditation`, marqueur le plus proche dans un rayon de 60 m.
 
-Les deux derniers types profitent des correspondances apprises et de la règle « famille entière » (base jumps : 25 codes pour 25 marqueurs). Les braquages ne sont lisibles que par compteurs (par type de commerce) ; les véhicules remarquables ne sont pas des statistiques.
+Les deux derniers types profitent des correspondances apprises et de la règle « famille entière » (base jumps : 25 codes pour 25 marqueurs). Les véhicules remarquables ne sont pas des statistiques.
+
+### Lieux de braquage (depuis la 1.8)
+
+Le jeu compte les braquages de chaque lieu dans la statistique `robbed.<lieu>` du propriétaire `story000` (sonde : 16 lieux non nuls pour 19 lieux braqués au compteur général, qui compte aussi deux commerces du passage scénarisé de l'histoire et un kiosque). Ce compteur dit « braqué au moins une fois » ; l'état « entièrement braqué » (caisse, coffre, chambre forte) est dans une autre partie de la sauvegarde, que le mod ne peut pas lire. Règle choisie par l'utilisateur : un lieu braqué une fois est coché.
+
+La liste des 175 lieux (code, type, nom) vient de `engine/robberies.py` de Save Garage. Le générateur les relie aux marqueurs du groupe « Robberies » par le nom ; la carte écrit les banques et prêts « <lieu> <marque> [Big] Bank » là où le jeu écrit « <marque> - <lieu> », et la taille indiquée par Save Garage ne correspond pas toujours au classement de la carte : le nom de la bonne taille est essayé d'abord, les autres formes ensuite parmi les marqueurs libres. Résultat : 160 lieux reliés exactement (type `r`), 4 noms présents deux fois sur la carte (deux grandes Lombank d'Ocean Beach, trois paires de supérettes) en familles de deux départagées par position (type `q`), 7 lieux sans marqueur ignorés. Distributeurs, coffres-forts, labos et contacts ne sont pas dans cette liste.
 
 ### Rattrapage au chargement des familles par position (depuis la 1.4)
 

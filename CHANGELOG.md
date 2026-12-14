@@ -2,6 +2,11 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.8 — 14 décembre 2026
+
+- **Braquages cochés tout seuls** : supérettes, magasins d'alcool, fast-foods, bijouteries, prêteurs sur gage, banques et prêts sur salaire (168 lieux) sont lus dans les statistiques du jeu et cochés dès le chargement, y compris ceux braqués avant le mod. Un lieu est coché dès qu'il a été braqué une fois : le jeu n'indique pas au mod s'il a été entièrement vidé.
+- Distributeurs, coffres-forts, labos et contacts restent à cocher à la main.
+
 ## 1.7 — 14 décembre 2026
 
 - **Cascades cochées toutes seules** : sauts acrobatiques, passages sous un pont et vols sur la tranche (372) sont lus dans les statistiques du jeu et cochés dès le chargement, y compris ceux faits avant le mod.
