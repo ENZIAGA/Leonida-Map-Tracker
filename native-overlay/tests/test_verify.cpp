@@ -1,4 +1,3 @@
-#include <winsock2.h>
 #include <windows.h>
 #include <d3d11.h>
 #include <d2d1_1.h>
@@ -267,15 +266,7 @@ int main(int argc, char** argv) {
         std::printf("[PASS] Collection tracker: %zu tracked groups, %d markers\n", entries.size(), total);
     }
     {
-        // Game progress sync: feed parsing, hash table, add-only marking (in memory, restored afterwards)
-        uint32_t hash = 0;
-        CHECK(lmap::parseProgressUpdate("{\"type\":\"progress_update\",\"ts\":1,\"source\":\"runtime_hook\","
-                                        "\"native_id\":\"0xB2C37E9607C2C225\",\"item_hash\":\"0x0000000044831D2E\","
-                                        "\"category\":\"collectibles\"}", hash));
-        CHECK(hash == 0x44831D2Eu);
-        CHECK(!lmap::parseProgressUpdate("{\"type\":\"telemetry\",\"item_hash\":\"0x01\"}", hash));
-        CHECK(!lmap::parseProgressUpdate("{\"type\":\"progress_update\",\"item_hash\":\"zz\"}", hash));
-
+        // Game progress sync: hash table, add-only marking (in memory, restored afterwards)
         lmap::GameItemMap items;
         CHECK(items.load(assetsDir / "data" / "game_items.txt"));
         CHECK(items.items().size() >= 600);
@@ -284,7 +275,7 @@ int main(int argc, char** argv) {
         size_t resolved = 0;
         for (const auto& item : items.items()) {
             CHECK(items.find(item.hash) == &item);
-            CHECK(item.kind == 'c' || item.kind == 'w' || item.kind == 'g' || item.kind == 'k' ||
+            CHECK(item.kind == 'c' || item.kind == 'g' || item.kind == 'k' ||
                   item.kind == 's' || item.kind == 'p' || item.kind == 'n');
             if (item.kind == 's') {
                 CHECK(items.sets().count(item.progressKey) == 1);
@@ -397,13 +388,12 @@ int main(int argc, char** argv) {
             lmap::GameSyncResolver plain;
             plain.resolve(items, {poolHash}, none);
             CHECK(poolHash != 0 && none.empty());
-            // Category counters (kind 'n'): the reading category points at the reading markers,
-            // and never yields a key without a position either
+            // Category counters (kind 'n'): the reading category points at the reading markers
+            // (one per title of the 45 the game counts, so it can never be reported complete;
+            // a counter reported without a position is tested below)
             const lmap::GameItem* reading = items.find(0xF00DFD81u);
             CHECK(reading != nullptr && reading->kind == 'n' && reading->progressKey == "reading");
             CHECK(items.pool("reading") != nullptr && items.pool("reading")->size() == 60);
-            plain.resolve(items, {0xF00DFD81u}, none);
-            CHECK(none.empty());
             // Minimap icon rules: a category rule wins over its group's rule
             lmap::MinimapIconRules iconRules;
             CHECK(iconRules.load(assetsDir / "data" / "minimap_icons.txt"));
@@ -430,34 +420,65 @@ int main(int argc, char** argv) {
             size_t counters = 0;
             for (const auto& item : items.items()) counters += item.kind == 'n' ? 1 : 0;
             CHECK(counters == 6);
+
+            // Catch-up at load for 'p' items: the learnt marker of an id, kept on disk
+            auto poolHashes = [&](const std::string& pool) {
+                std::vector<uint32_t> out;
+                for (const auto& item : items.items()) {
+                    if (item.kind == 'p' && item.progressKey == pool) out.push_back(item.hash);
+                }
+                return out;
+            };
+            const std::vector<uint32_t> aholIds = poolHashes("ahol");
+            const std::vector<uint32_t> watchIds = poolHashes("watch");
+            CHECK(aholIds.size() == 112 && items.poolItemCount("ahol") == 112);
+            CHECK(watchIds.size() == 34 && items.poolItemCount("watch") == 34);
+            const std::filesystem::path learnedPath = std::filesystem::temp_directory_path() / "leonidanativemap_learned_test.txt";
+            std::filesystem::remove(learnedPath);
+            {
+                lmap::LearnedItems learned;
+                learned.load(learnedPath);
+                CHECK(learned.size() == 0 && learned.find(aholIds[0]) == nullptr);
+                CHECK(learned.add(aholIds[0], ahol->front()));
+                CHECK(!learned.add(aholIds[0], ahol->back()));
+                CHECK(learned.add(watchIds[0], ahol->front()));  // a marker of another pool: never used
+            }
+            lmap::LearnedItems learned;
+            learned.load(learnedPath);
+            CHECK(learned.size() == 2 && learned.find(aholIds[0]) && *learned.find(aholIds[0]) == ahol->front());
+            std::vector<std::string> caught;
+            lmap::GameSyncResolver catchUp;
+            catchUp.resolve(items, {aholIds[0], watchIds[0]}, caught, &learned);
+            CHECK(caught.size() == 1 && caught[0] == ahol->front());
+            std::filesystem::remove(learnedPath);
+            // A pool with as many ids as markers: all its markers once every id is found, only once
+            caught.clear();
+            std::vector<uint32_t> watchAllButOne(watchIds.begin(), watchIds.end() - 1);
+            catchUp.resolve(items, watchAllButOne, caught, nullptr);
+            CHECK(caught.empty());
+            catchUp.resolve(items, {watchIds.back()}, caught, nullptr);
+            CHECK(caught.size() == 34 && caught == *items.pool("watch"));
+            caught.clear();
+            catchUp.resolve(items, watchIds, caught, nullptr);
+            CHECK(caught.empty());
+            // ...never for a pool with fewer ids than markers
+            CHECK(items.poolItemCount("hoop") < items.pool("hoop")->size());
+            catchUp.resolve(items, poolHashes("hoop"), caught, nullptr);
+            CHECK(caught.empty());
+            // A category counter reported without a position means the whole category is found
+            uint32_t catId = 0;
+            for (const auto& item : items.items()) {
+                if (item.kind == 'n' && item.progressKey == "cat_37aacdeb") catId = item.hash;
+            }
+            CHECK(catId == 0x37AACDEBu);
+            catchUp.resolve(items, {catId}, caught, nullptr);
+            CHECK(caught.size() == 24 && caught == *items.pool("cat_37aacdeb"));
+            caught.clear();
+            catchUp.resolve(items, {catId}, caught, nullptr);
+            CHECK(caught.empty());
+            std::printf("[PASS] Catch-up at load: learnt markers, complete pools and categories\n");
         }
 
-        // Loopback feed: one progress_update and one telemetry datagram sent to the listening socket
-        lmap::GameFeedSocket feed;
-        if (feed.open()) {
-            SOCKET sender = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-            sockaddr_in to{};
-            to.sin_family = AF_INET;
-            to.sin_port = htons(8766);
-            to.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-            const char* update = "{\"type\":\"progress_update\",\"item_hash\":\"0x00000000D45BEFC0\"}";
-            const char* telemetry = "{\"type\":\"telemetry\",\"ts\":1}";
-            sendto(sender, telemetry, static_cast<int>(std::strlen(telemetry)), 0, reinterpret_cast<sockaddr*>(&to), sizeof(to));
-            sendto(sender, update, static_cast<int>(std::strlen(update)), 0, reinterpret_cast<sockaddr*>(&to), sizeof(to));
-            closesocket(sender);
-            Sleep(100);
-            std::vector<uint32_t> received;
-            std::vector<std::string> texts;
-            CHECK(feed.drain(received, &texts) == 1);
-            CHECK(received.size() == 1 && received[0] == 0xD45BEFC0u);
-            CHECK(texts.size() == 1 && texts[0] == update);
-            CHECK(items.find(received[0]) != nullptr);
-            CHECK(feed.drain(received) == 0);
-            feed.close();
-            std::printf("[PASS] Game feed socket received a progress update on 127.0.0.1:8766\n");
-        } else {
-            std::printf("[SKIP] Game feed socket: port 8766 is in use (game running?)\n");
-        }
         std::printf("[PASS] Game sync: %zu game items resolve to markers, add-only marking\n", items.items().size());
     }
     std::printf("[PASS] Datasets loaded: Gamersky=%zu markers, MapGenie=%zu markers\n",

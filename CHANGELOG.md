@@ -2,6 +2,13 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.4 — 14 décembre 2026
+
+- **Rattrapage au chargement des familles par position** (art urbain, montres, tatouages, météorites, WAiNK…) :
+  - le mod **apprend** quel code du jeu correspond à quel marqueur quand il coche un objet par proximité (à 25 m au plus), dans `LeonidaMap\learned_items.txt` ; aux chargements suivants, ces objets sont cochés directement, même si la progression a été perdue ;
+  - une **famille entièrement trouvée** est cochée en entier au chargement : art urbain AHOL, montres, tatouages, styles de Lucia, et les quatre séries de cartes suivies par le compteur du jeu.
+- **Retrait de l'écoute du port UDP 8766** : elle ne servait plus à rien depuis que le mod interroge le jeu lui-même. Le mod n'ouvre plus aucun port réseau.
+
 ## 1.3 — 14 décembre 2026
 
 - **Fiche du mod à la manette** : la fiche s'ouvre quand le sélecteur de la manette passe sur une icône du mod. À la manette, le jeu fait défiler la carte sous un sélecteur fixe ; le mod suit ce point dès que la carte défile alors que la souris est immobile, et revient à la souris dès qu'elle bouge.

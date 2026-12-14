@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.3`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.4`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -72,12 +72,21 @@ Le mod coche lui-même les objets que le jeu déclare trouvés, en ajout seul (i
 
 - `data/game_items.txt` (généré par `scripts/build_game_item_map.py`) associe le code du jeu à la clé de progression du marqueur ;
 - cartes, flamants et boîtes à livres : le fil de script interroge le jeu avec `_COLLECTABLE_GET_NUM_FOUND`, quelques objets par tick, puis recommence régulièrement, ce qui prend aussi en compte les ramassages en cours de partie (uniquement sur le build `1794606036`) ;
-- opérations illégales : le fil de script lit la statistique `ganglocationcleared` de chaque lieu (`STAT_ID_GET_BOOL`) ; variantes d'armes : il regarde si le kit est dans l'inventaire d'un des personnages (`_INVENTORY_GET_INVENTORY_ITEM_COUNT_WITH_ITEMID`). Seul l'inventaire du personnage joué est lisible ; celui de l'autre s'ajoute quand on change de personnage. Ce que le jeu a répondu est écrit dans `sync_state.txt`. Vérifié en jeu : 14 lieux sur 14, et un compte d'armes cohérent avec le compteur « Variantes » du jeu. Les annonces d'un plugin de suivi sur le port local UDP 8766 ne sont prises en compte que pour les objets de type `w` (aucun actuellement) : un ancien plugin annonçait comme trouvées des armes seulement débloquées en boutique ;
+- opérations illégales : le fil de script lit la statistique `ganglocationcleared` de chaque lieu (`STAT_ID_GET_BOOL`) ; variantes d'armes : il regarde si le kit est dans l'inventaire d'un des personnages (`_INVENTORY_GET_INVENTORY_ITEM_COUNT_WITH_ITEMID`). Seul l'inventaire du personnage joué est lisible ; celui de l'autre s'ajoute quand on change de personnage. Ce que le jeu a répondu est écrit dans `sync_state.txt`. Vérifié en jeu : 14 lieux sur 14, et un compte d'armes cohérent avec le compteur « Variantes » du jeu. Le mod n'écoute plus aucun plugin de suivi (port UDP 8766 retiré en 1.4) ;
 - trésors de Kenton : le jeu les numérote de 1 à 30 sans nom ; quand les 30 sont trouvés, le mod coche d'un bloc les 30 trésors listés par les cinq épaves espagnoles et ces cinq épaves ;
-- familles sans nom commun avec la carte (art urbain AHOL, montres, paniers de basket, tatouages et coiffures de magazine, doublons, météorites, lieux WAiNK et découvertes sous-marines, lectures et autres objets que le jeu ne nomme pas) : quand le jeu commence à déclarer l'objet trouvé en cours de partie, le mod coche le marqueur non collecté le plus proche du joueur dans la famille, à 60 m au plus (vérifié en jeu sur l'art urbain : 3 à 5 m d'écart). Ne rattrape pas ce qui a été ramassé avant la session ;
+- familles sans nom commun avec la carte (art urbain AHOL, montres, paniers de basket, tatouages et coiffures de magazine, doublons, météorites, lieux WAiNK et découvertes sous-marines, lectures et autres objets que le jeu ne nomme pas) : quand le jeu commence à déclarer l'objet trouvé en cours de partie, le mod coche le marqueur non collecté le plus proche du joueur dans la famille, à 60 m au plus (vérifié en jeu sur l'art urbain : 3 à 5 m d'écart). Voir plus bas pour ce qui a été ramassé avant la session ;
 - compteurs de catégorie (depuis la 1.1) : le jeu range chaque objet à collectionner dans une catégorie et compte les trouvailles par catégorie (`_COLLECTABLE_GET_CATEGORY`, `_COLLECTABLE_CATEGORY_GET_NUM_FOUND`). Pour les familles dont tous les codes ne sont pas connus — magazines, livres et BD (45 objets dans le jeu, 16 codes connus), quatre séries de cartes, météorites — une ligne de type `n` associe la catégorie à une famille de marqueurs. Quand le compteur monte de plus que ce qu'expliquent les codes connus de la catégorie, et que l'écart se confirme au passage suivant, le mod coche le marqueur non collecté le plus proche du joueur dans la famille (60 m au plus). Les magazines ont un code par numéro et non par titre : les noms `collectiblemagazine<thème>` existent dans le jeu mais répondent toujours 0. Les catégories répondues par le jeu sont dans `scripts/data/collectable_categories.txt` (option `--categories` du générateur) ; elles ont été relevées avec la sonde de recherche, qui écrit maintenant pour chaque ligne de `probe_names.txt` (nom, ou code écrit `0x…`) le nombre trouvé, le nombre remis, la catégorie et les totaux de la catégorie ;
-- l'écoute du port démarre dès le chargement du plugin, avant l'annonce initiale d'un éventuel plugin de suivi ;
 - réglage « Synchronisation avec le jeu » (`game_sync` dans le `.ini`, activé par défaut) ; le journal contient des lignes `Game sync: …`.
+
+### Rattrapage au chargement des familles par position (depuis la 1.4)
+
+Aucune fonction du jeu ne donne la position d'un objet à collectionner (vérifié dans la table des natives du build `1794606036` : seules existent les fonctions de comptage et de catégorie). Au chargement, le mod sait donc qu'un objet d'une famille par position est trouvé, sans savoir lequel des marqueurs c'est. Trois cas sont rattrapés :
+
+- **correspondance apprise** : quand un objet de type `p` est coché par proximité à 25 m au plus, le couple code → marqueur est ajouté à `LeonidaMap\learned_items.txt` (à côté de `progress.json`, conservé lors des mises à jour). Aux chargements suivants, si le jeu déclare ce code trouvé, ce marqueur est coché directement ; en cours de partie aussi, sans recherche du plus proche. Un marqueur appris qui n'appartient pas à la famille du code est ignoré. Une ligne fausse peut être supprimée à la main, jeu fermé ;
+- **famille entière** : pour les familles qui ont autant de codes que de marqueurs (art urbain AHOL 112, montres 34, tatouages 17, styles de Lucia 15), quand le jeu déclare tous les codes trouvés, tous les marqueurs sont cochés ;
+- **catégorie entière** : pour un compteur de catégorie (type `n`) dont le total du jeu (`_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES`) égale le nombre de marqueurs de la famille (les quatre séries de cartes `cat_*` : 24, 24, 36 et 18), quand le compteur atteint ce total, tous les marqueurs sont cochés. Les magazines (45 objets pour 60 emplacements) ne sont jamais concernés.
+
+Ce qui a été ramassé avant le mod reste donc à cocher à la main tant que la famille n'est pas terminée. Les couples appris pourront être intégrés à `data/game_items.txt` (type `c`) dans une version suivante, pour en faire profiter tout le monde.
 
 ### Import depuis la sauvegarde du jeu
 
@@ -98,7 +107,7 @@ Règles, vérifiées sur des points déjà cochés à la main :
 - cascades : le code de la sauvegarde a une position exacte dans `places.json` ; marqueur du même type le plus proche (5 sauts sur 5 retrouvés, à 7–62 m) ;
 - épave del Ocio : quatre trouvailles sans nom, cochées d'un bloc avec l'épave quand les quatre sont trouvées (règle aussi appliquée par le mod).
 
-Restent non reliables faute de position ou de nom : lieux WAiNK et découvertes sous-marines déjà faits, art urbain et montres ramassés avant le mod, véhicules remarquables, points de méditation.
+Restent non reliables faute de position ou de nom : lieux WAiNK et découvertes sous-marines déjà faits, art urbain et montres ramassés avant le mod (sauf famille terminée ou correspondance apprise, voir plus haut), véhicules remarquables, points de méditation.
 
 ### Origine des codes
 
@@ -126,7 +135,7 @@ Prérequis : Visual Studio Build Tools 2022 (MSVC x64).
 .\build-fr\leonida_native_verify.exe <dossier LeonidaMap installé>
 ```
 
-Le programme de vérification (`native-overlay/tests/test_verify.cpp`) contrôle la configuration, la projection (dont les cas ultralarges), la synchronisation caméra, les données françaises, le suivi de collecte, la table des objets du jeu (familles, ensembles, compteurs de catégorie), le choix des objets proches pour la mini-carte, les règles d'icônes et d'étiquettes, et un rendu Direct2D hors écran. Il ne modifie ni `progress.json` ni le `.ini`.
+Le programme de vérification (`native-overlay/tests/test_verify.cpp`) contrôle la configuration, la projection (dont les cas ultralarges), la synchronisation caméra, les données françaises, le suivi de collecte, la table des objets du jeu (familles, ensembles, compteurs de catégorie), le rattrapage au chargement (correspondances apprises, familles et catégories entières), le choix des objets proches pour la mini-carte, les règles d'icônes et d'étiquettes, et un rendu Direct2D hors écran. Il ne modifie ni `progress.json` ni le `.ini`.
 
 ## Installer
 

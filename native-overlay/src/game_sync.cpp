@@ -1,7 +1,6 @@
-#include <winsock2.h>
-#include <ws2tcpip.h>
 #include "game_sync.h"
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -14,6 +13,7 @@ bool GameItemMap::load(const std::filesystem::path& path) {
     m_byHash.clear();
     m_sets.clear();
     m_pools.clear();
+    m_poolItems.clear();
     std::ifstream f(path);
     if (!f.is_open()) return false;
     std::string line;
@@ -39,6 +39,7 @@ bool GameItemMap::load(const std::filesystem::path& path) {
         item.progressKey = key;
         if (m_byHash.emplace(item.hash, m_items.size()).second) {
             if (item.kind == 's') m_sets[item.progressKey].memberCount++;
+            if (item.kind == 'p') m_poolItems[item.progressKey]++;
             m_items.push_back(std::move(item));
         }
     }
@@ -115,12 +116,76 @@ const MinimapIconRule* MinimapIconRules::match(const std::string& category, cons
     return nullptr;
 }
 
+void LearnedItems::load(const std::filesystem::path& path) {
+    m_path = path;
+    m_keys.clear();
+    std::ifstream f(path);
+    std::string line;
+    while (f.is_open() && std::getline(f, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream in(line);
+        std::string hashHex, key;
+        if (!(in >> hashHex >> key) || hashHex.size() != 8) continue;
+        char* end = nullptr;
+        const unsigned long hash = std::strtoul(hashHex.c_str(), &end, 16);
+        if (end == nullptr || *end != '\0') continue;
+        m_keys.emplace(static_cast<uint32_t>(hash), key);
+    }
+}
+
+const std::string* LearnedItems::find(uint32_t hash) const {
+    auto it = m_keys.find(hash);
+    return it == m_keys.end() ? nullptr : &it->second;
+}
+
+bool LearnedItems::add(uint32_t hash, const std::string& key) {
+    if (key.empty() || !m_keys.emplace(hash, key).second) return false;
+    if (m_path.empty()) return true;
+    std::error_code ec;
+    const bool fresh = !std::filesystem::exists(m_path, ec);
+    std::ofstream f(m_path, std::ios::app);
+    if (!f.is_open()) return true;
+    if (fresh) {
+        f << "# Learnt by LeonidaNativeMap: game id of a collectible matched by position -> its map marker.\n"
+             "# A wrong line can be deleted; the pair is learnt again at the next pickup of that item.\n";
+    }
+    char hex[9];
+    std::snprintf(hex, sizeof(hex), "%08X", hash);
+    f << hex << ' ' << key << '\n';
+    return true;
+}
+
+void GameSyncResolver::completePool(const GameItemMap& map, const std::string& pool,
+                                    std::vector<std::string>& outKeys) {
+    if (std::find(m_completedPools.begin(), m_completedPools.end(), pool) != m_completedPools.end()) return;
+    const auto* keys = map.pool(pool);
+    if (!keys) return;
+    m_completedPools.push_back(pool);
+    outKeys.insert(outKeys.end(), keys->begin(), keys->end());
+}
+
 void GameSyncResolver::resolve(const GameItemMap& map, const std::vector<uint32_t>& foundHashes,
-                               std::vector<std::string>& outKeys) {
+                               std::vector<std::string>& outKeys, const LearnedItems* learned) {
     for (uint32_t hash : foundHashes) {
         const GameItem* item = map.find(hash);
         if (!item) continue;
-        if (item->kind == 'p' || item->kind == 'n') continue;  // need a position, handled apart
+        if (item->kind == 'n') {  // only ever reported once the whole category is found
+            completePool(map, item->progressKey, outKeys);
+            continue;
+        }
+        if (item->kind == 'p') {
+            const auto* pool = map.pool(item->progressKey);
+            const std::string* key = learned ? learned->find(hash) : nullptr;
+            if (key && pool && std::find(pool->begin(), pool->end(), *key) != pool->end()) {
+                outKeys.push_back(*key);
+            }
+            auto& seen = m_seenPoolItems[item->progressKey];
+            if (std::find(seen.begin(), seen.end(), hash) != seen.end()) continue;
+            seen.push_back(hash);
+            const size_t count = map.poolItemCount(item->progressKey);
+            if (pool && count == pool->size() && seen.size() == count) completePool(map, item->progressKey, outKeys);
+            continue;
+        }
         if (item->kind != 's') {
             outKeys.push_back(item->progressKey);
             continue;
@@ -139,74 +204,6 @@ void GameSyncResolver::resolve(const GameItemMap& map, const std::vector<uint32_
 const GameItem* GameItemMap::find(uint32_t hash) const {
     auto it = m_byHash.find(hash);
     return it == m_byHash.end() ? nullptr : &m_items[it->second];
-}
-
-bool parseProgressUpdate(const char* text, uint32_t& outHash) {
-    if (!text || !std::strstr(text, "\"type\":\"progress_update\"")) return false;
-    static const char kField[] = "\"item_hash\":\"0x";
-    const char* p = std::strstr(text, kField);
-    if (!p) return false;
-    p += sizeof(kField) - 1;
-    char* end = nullptr;
-    const unsigned long long value = std::strtoull(p, &end, 16);
-    if (end == p || *end != '"') return false;
-    outHash = static_cast<uint32_t>(value & 0xFFFFFFFFull);
-    return true;
-}
-
-bool GameFeedSocket::open() {
-    if (isOpen()) return true;
-    if (!m_wsaStarted) {
-        WSADATA wsa{};
-        if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return false;
-        m_wsaStarted = true;
-    }
-    SOCKET s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    if (s == INVALID_SOCKET) return false;
-
-    // The start-up announcement is a burst of several hundred datagrams.
-    int bufferBytes = 1 << 20;
-    setsockopt(s, SOL_SOCKET, SO_RCVBUF, reinterpret_cast<const char*>(&bufferBytes), sizeof(bufferBytes));
-    u_long nonBlocking = 1;
-    ioctlsocket(s, FIONBIO, &nonBlocking);
-
-    sockaddr_in addr{};
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(8766);
-    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    if (bind(s, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) != 0) {
-        closesocket(s);
-        return false;
-    }
-    m_socket = static_cast<uintptr_t>(s);
-    return true;
-}
-
-void GameFeedSocket::close() {
-    if (isOpen()) {
-        closesocket(static_cast<SOCKET>(m_socket));
-        m_socket = ~static_cast<uintptr_t>(0);
-    }
-    // Winsock stays initialised: close() can run while the plugin unloads.
-}
-
-int GameFeedSocket::drain(std::vector<uint32_t>& outHashes, std::vector<std::string>* outTexts) {
-    if (!isOpen()) return 0;
-    int read = 0;
-    char buf[2048];
-    // Bounded per call so a flood cannot stall a frame.
-    for (int i = 0; i < 512; ++i) {
-        const int n = recv(static_cast<SOCKET>(m_socket), buf, sizeof(buf) - 1, 0);
-        if (n <= 0) break;
-        buf[n] = '\0';
-        uint32_t hash = 0;
-        if (parseProgressUpdate(buf, hash)) {
-            outHashes.push_back(hash);
-            if (outTexts) outTexts->emplace_back(buf, static_cast<size_t>(n));
-            ++read;
-        }
-    }
-    return read;
 }
 
 }  // namespace lmap

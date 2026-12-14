@@ -319,9 +319,11 @@ void OverlayWindow::threadMain() {
     GameItemMap gameItems;
     const bool hasGameItems = gameItems.load(m_state.baseDir / "data" / "game_items.txt");
     if (m_bridge) m_bridge->gameSyncEnabled.store(m_state.cfg.gameSync, std::memory_order_relaxed);
-    vh::log("Game sync: %zu known items, feed socket %s, %s", gameItems.items().size(),
-            (m_bridge && m_bridge->gameFeed.isOpen()) ? "listening on 127.0.0.1:8766" : "unavailable",
-            m_state.cfg.gameSync ? "enabled" : "disabled in settings");
+    LearnedItems learnedItems;
+    constexpr double kLearnMaxDist = 25.0;  // a farther match ticks the marker but is not remembered
+    learnedItems.load(m_state.baseDir / "learned_items.txt");
+    vh::log("Game sync: %zu known items, %zu learnt by position, %s", gameItems.items().size(),
+            learnedItems.size(), m_state.cfg.gameSync ? "enabled" : "disabled in settings");
     std::vector<uint32_t> foundHashes;
     std::vector<std::string> foundKeys;
     GameSyncResolver gameSyncResolver;
@@ -425,28 +427,33 @@ void OverlayWindow::threadMain() {
             m_bridge->nativeMapOpen.store(m_state.nativeMap.active, std::memory_order_relaxed);
         }
 
-        // Game progress sync: hashes found by the script thread's scan and by auto_tracker's feed.
+        // Game progress sync: hashes found by the script thread's scan. 'p' items come without a
+        // position when they were already found at load: only their learnt marker, or a whole pool
+        // the game reports complete, can be ticked then.
         if (m_bridge) {
             foundHashes.clear();
-            m_bridge->gameFeed.drain(foundHashes, nullptr);
-            // A tracker plugin's feed is only believed for items the game cannot be asked about
-            // (kind 'w'): for the rest the mod's own questions are the reference. Some plugins
-            // announce weapons that are merely unlocked in shops, not owned.
-            foundHashes.erase(std::remove_if(foundHashes.begin(), foundHashes.end(), [&](uint32_t hash) {
-                const GameItem* item = gameItems.find(hash);
-                return item == nullptr || item->kind != 'w';
-            }), foundHashes.end());
             m_bridge->takeFound(foundHashes);
             foundAt.clear();
             m_bridge->takeFoundAt(foundAt);
             if ((!foundHashes.empty() || !foundAt.empty()) && hasGameItems && m_state.cfg.gameSync) {
                 foundKeys.clear();
-                gameSyncResolver.resolve(gameItems, foundHashes, foundKeys);
-                // Items with no name on the map: the nearest uncollected marker of their pool
+                gameSyncResolver.resolve(gameItems, foundHashes, foundKeys, &learnedItems);
+                // Items with no name on the map: their learnt marker, else the nearest uncollected
+                // marker of their pool, learnt when it is close enough to be trusted
                 for (const auto& at : foundAt) {
                     const GameItem* item = gameItems.find(at.hash);
                     const auto* pool = item ? gameItems.pool(item->progressKey) : nullptr;
                     if (!pool) continue;
+                    if (item->kind == 'p') {
+                        std::vector<std::string> known;
+                        gameSyncResolver.resolve(gameItems, {at.hash}, known, &learnedItems);
+                        if (!known.empty()) {
+                            vh::log("Game sync: %08X (%s) found, %zu marker(s) from its learnt id or a complete pool (%s)",
+                                    at.hash, item->progressKey.c_str(), known.size(), known.front().c_str());
+                            positionMarked += m_state.data.markCollectedKeys(known);
+                            continue;
+                        }
+                    }
                     double dist = 0.0;
                     const std::string key = m_state.data.nearestUncollectedKey(*pool, at.wx, at.wy, 60.0, &dist);
                     if (key.empty()) {
@@ -456,6 +463,9 @@ void OverlayWindow::threadMain() {
                     }
                     vh::log("Game sync: %08X (%s) matched by position to %s, %.0f m away",
                             at.hash, item->progressKey.c_str(), key.c_str(), dist);
+                    if (item->kind == 'p' && dist <= kLearnMaxDist && learnedItems.add(at.hash, key)) {
+                        vh::log("Game sync: %08X -> %s learnt (learned_items.txt)", at.hash, key.c_str());
+                    }
                     // Marked one at a time so that two pickups in a row cannot take the same marker.
                     foundKeys.push_back(key);
                     positionMarked += m_state.data.markCollectedKeys({key});
@@ -577,7 +587,6 @@ void OverlayWindow::threadMain() {
     }
 
     if (m_state.menuOpen) setMenuMode(false);
-    if (m_bridge) m_bridge->gameFeed.close();
     releaseGraphics();
     if (m_hwnd) {
         DestroyWindow(m_hwnd);

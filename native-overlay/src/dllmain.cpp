@@ -132,13 +132,6 @@ uint32_t joaat(const std::string& text) {
     return h;
 }
 
-// Runs once at plugin load, well before the first script tick, so that auto_tracker's
-// start-up announcement is queued in the socket until the overlay reads it.
-DWORD WINAPI openGameFeedEarly(LPVOID) {
-    g_bridge.gameFeed.open();
-    return 0;
-}
-
 void scriptMain() {
     using namespace vh::natives;
     uint64_t ticks = 0;
@@ -146,11 +139,8 @@ void scriptMain() {
     g_bridge.gameBase = vh::api().getGameBase ? vh::api().getGameBase() : nullptr;
     g_bridge.gameVersion = vh::api().getGameVersion ? vh::api().getGameVersion() : 0u;
 
-    // Normally already open (see openGameFeedEarly); no-op then.
-    g_bridge.gameFeed.open();
-
     auto dataDir = resolvePluginDataDir(g_module);
-    vh::log("Initializing LeonidaNativeMap v1.3 (base=0x%llX build=%u data=%s)",
+    vh::log("Initializing LeonidaNativeMap v1.4 (base=0x%llX build=%u data=%s)",
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
             dataDir.string().c_str());
@@ -178,7 +168,10 @@ void scriptMain() {
         bool pending = false;     // a rise seen at the end of the previous pass, to be confirmed
         double pendingWx = 0.0;
         double pendingWy = 0.0;
+        int poolSize = 0;         // markers of the pool
+        bool completeSent = false;  // whole category found: every marker of the pool reported once
     };
+    const bool hasCategoryTotal = vh::nativeAvailable(ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES);
     std::vector<CategoryCounter> counters;
     std::vector<uint32_t> scanCategory;
     {
@@ -195,7 +188,14 @@ void scriptMain() {
             scanCategory.assign(scanHashes.size(), 0u);
             if (vh::nativeAvailable(ID_COLLECTABLE_GET_CATEGORY) && vh::nativeAvailable(ID_COLLECTABLE_CATEGORY_GET_NUM_FOUND)) {
                 for (const auto& item : gameItems.items()) {
-                    if (item.kind == 'n') counters.push_back({item.hash, item.progressKey});
+                    if (item.kind == 'n') {
+                        CategoryCounter counter;
+                        counter.category = item.hash;
+                        counter.pool = item.progressKey;
+                        const auto* pool = gameItems.pool(item.progressKey);
+                        counter.poolSize = pool ? static_cast<int>(pool->size()) : 0;
+                        counters.push_back(counter);
+                    }
                 }
             }
         }
@@ -337,9 +337,11 @@ void scriptMain() {
                 if (scanReported[scanCursor]) continue;
                 if (vh::invoke<int>(ID_COLLECTABLE_GET_NUM_FOUND, scanHashes[scanCursor]) > 0) {
                     scanReported[scanCursor] = true;
-                    if (!scanByPosition[scanCursor]) {
+                    if (!scanByPosition[scanCursor] || !scanBaselineDone) {
+                        // 'p' items found before this session: no position, only a learnt marker
+                        // or a complete pool can tick them (overlay thread)
                         g_bridge.pushFound(scanHashes[scanCursor]);
-                    } else if (scanBaselineDone && tel.valid) {
+                    } else if (tel.valid) {
                         g_bridge.pushFoundAt(scanHashes[scanCursor], tel.wx, tel.wy);
                     }
                 }
@@ -353,6 +355,15 @@ void scriptMain() {
                     const int found = vh::invoke<int>(ID_COLLECTABLE_CATEGORY_GET_NUM_FOUND,
                                                       static_cast<uint64_t>(counter.category), static_cast<uint64_t>(0));
                     const int unexplained = found - known;
+                    // The whole category found and as many markers as the game has items: all of them
+                    if (!counter.completeSent && hasCategoryTotal && counter.poolSize > 0 && found == counter.poolSize &&
+                        vh::invoke<int>(ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES,
+                                        static_cast<uint64_t>(counter.category), static_cast<uint64_t>(0)) == counter.poolSize) {
+                        counter.completeSent = true;
+                        g_bridge.pushFound(counter.category);
+                        vh::log("Game sync: category %08X (%s) complete, its %d markers ticked",
+                                counter.category, counter.pool.c_str(), counter.poolSize);
+                    }
                     if (!scanBaselineDone) {
                         counter.unexplained = unexplained;
                         vh::log("Game sync: category %08X (%s): %d found, %d by known ids",
@@ -642,9 +653,6 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved) {
         }
         vh::api().scriptRegister(hModule, scriptMain);
         g_registered.store(true, std::memory_order_release);
-        if (HANDLE early = CreateThread(nullptr, 0, openGameFeedEarly, nullptr, 0, nullptr)) {
-            CloseHandle(early);
-        }
     } else if (reason == DLL_PROCESS_DETACH) {
         g_bridge.shutdownRequested.store(true, std::memory_order_release);
         if (g_registered.exchange(false)) {
@@ -657,7 +665,6 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved) {
         }
         if (lpReserved == nullptr) {
             g_overlay.stop(true);
-            g_bridge.gameFeed.close();  // frees the port if the overlay thread never ran
         }
     }
     return TRUE;

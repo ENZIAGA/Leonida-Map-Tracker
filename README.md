@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Version 1.3</b> ·
+  <b>Version 1.4</b> ·
   build du jeu <code>1794606036</code> ·
   VODKA + ViceHook 0.3.3 ·
   par <b>Dimouch-Mod</b><br>
@@ -89,7 +89,7 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 | Opérations illégales (38) | ✅ pour les lieux que le jeu déclare nettoyés | ✅ tout seul |
 | Variantes d'armes uniques (98) | ✅ quand l'arme est dans l'inventaire du personnage joué | ✅ à l'obtention |
 | Magazines, livres et BD | ✋ à la main | ✅ par le compteur du jeu, le plus proche dans un rayon de 60 m |
-| Art urbain AHOL, montres, météorites, autres paniers, tatouages et coiffures de magazine, lieux WAiNK, découvertes sous-marines, objets sans nom | ✋ à la main | ✅ le plus proche dans un rayon de 60 m |
+| Art urbain AHOL, montres, météorites, autres paniers, tatouages et coiffures de magazine, lieux WAiNK, découvertes sous-marines, objets sans nom | ✋ à la main, sauf : famille entièrement trouvée (art urbain, montres, tatouages, styles de Lucia, quatre séries de cartes) et objet déjà reconnu une fois par le mod | ✅ le plus proche dans un rayon de 60 m |
 | Braquages, cascades | ✋ à la main (ou script d'import depuis la sauvegarde) | ✋ à la main |
 | Véhicules remarquables, points de méditation, le reste | ✋ à la main | ✋ à la main |
 
@@ -98,6 +98,7 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 - **Un titre, plusieurs emplacements** : un magazine, un livre ou une BD peut figurer à plusieurs endroits de la carte, mais le jeu ne compte qu'un exemplaire par titre. Les autres emplacements d'un titre déjà trouvé sont à cocher à la main.
 - **Armes** : une arme seulement visible en boutique n'est pas cochée, il faut la posséder. Celles de l'autre personnage s'ajoutent quand on passe sur lui.
 - Un point décoché à la main alors que le jeu le déclare trouvé sera recoché.
+- **Le mod apprend** : quand il coche un objet par proximité (à 25 m au plus), il retient quel code du jeu correspond à quel marqueur, dans `LeonidaMap\learned_items.txt`. Au chargement suivant, cet objet est coché directement, même si la progression a été perdue. Une ligne fausse peut être supprimée.
 
 ### Installation
 
@@ -120,7 +121,7 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
         └── icons\                  icônes des marqueurs
 ```
 
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.3`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.4`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data`. Garder `LeonidaNativeMap.ini` et `progress.json` : ce sont vos réglages et votre progression.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer.
 - **Désinstaller** : supprimer `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
@@ -169,9 +170,8 @@ Sur un autre build, l'affichage sur la carte, la synchronisation et les repères
 
 ### Vie privée et sécurité
 
-- Le mod n'envoie rien sur Internet.
+- Le mod n'envoie rien sur Internet et n'ouvre aucun port réseau.
 - Il lit la mémoire du jeu sans la modifier, pose et retire ses propres repères de carte, et pose au jeu des questions en lecture seule pour savoir ce qui est trouvé.
-- Il écoute le port UDP 8766 sur la machine locale uniquement (127.0.0.1), en réception seule.
 - Il n'écrit que dans son dossier `LeonidaMap` (réglages, progression, journaux).
 
 ### Aller plus loin
@@ -201,11 +201,11 @@ A `.asi` plugin that shows collectibles and points of interest **right on the ga
 | Illegal operations (38) | ✅ for the locations the game reports as cleared | ✅ automatically |
 | Unique weapon variants (98) | ✅ when the weapon is in the played character's inventory | ✅ when obtained |
 | Magazines, books and comics | ✋ by hand | ✅ through the game's counter, nearest one within 60 m |
-| AHOL street art, watches, meteorites, other hoops, magazine tattoos and styles, WAiNK spots, underwater discoveries, unnamed items | ✋ by hand | ✅ nearest one within 60 m |
+| AHOL street art, watches, meteorites, other hoops, magazine tattoos and styles, WAiNK spots, underwater discoveries, unnamed items | ✋ by hand, except: whole family found (street art, watches, tattoos, Lucia's styles, four card series) and items the mod has already recognised once | ✅ nearest one within 60 m |
 | Robberies, stunts | ✋ by hand (or the save import script) | ✋ by hand |
 | Standout vehicles, meditation spots, the rest | ✋ by hand | ✋ by hand |
 
-Allow a few seconds to a minute after a pickup, and stay close: proximity ticking takes the marker nearest to you. A magazine, book or comic title may appear at several places on the map, but the game counts one copy per title.
+Allow a few seconds to a minute after a pickup, and stay close: proximity ticking takes the marker nearest to you. A magazine, book or comic title may appear at several places on the map, but the game counts one copy per title. When the mod ticks an item by proximity (within 25 m), it remembers which game id matches which marker in `LeonidaMap\learned_items.txt`, so that item is ticked straight away at the next load.
 
 ### Installation
 
@@ -218,7 +218,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 5. **Copy into it** both items of the archive's `mods` folder: `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
 6. **Start the game**, load a save and **open the map**. `N` opens the menu.
 
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.3`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.4`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder. Keep `LeonidaNativeMap.ini` and `progress.json`: they hold your settings and progress.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present.
 - **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
@@ -234,7 +234,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 
 ### Privacy and safety
 
-The mod sends nothing over the Internet. It reads the game's memory without changing it, adds and removes its own map blips, and asks the game read-only questions to know what is found. It listens on UDP port 8766 on the local machine only (127.0.0.1), receive-only, and only writes inside its own `LeonidaMap` folder.
+The mod sends nothing over the Internet. It reads the game's memory without changing it, adds and removes its own map blips, and asks the game read-only questions to know what is found. It opens no network port and only writes inside its own `LeonidaMap` folder.
 
 ### Building
 

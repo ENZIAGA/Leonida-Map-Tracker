@@ -54,7 +54,6 @@ struct SharedBridge {
     std::atomic<bool> gameSyncEnabled{true};
     std::mutex foundMtx;
     std::vector<uint32_t> foundHashes;
-    GameFeedSocket gameFeed;  // opened by the script thread, drained and closed by the overlay thread
 
     // Items matched by position: hash plus where the player stood when the game first reported it.
     struct FoundAt {
