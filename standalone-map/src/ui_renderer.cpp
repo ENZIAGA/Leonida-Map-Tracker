@@ -358,7 +358,7 @@ void UiRenderer::renderMinimap(ID2D1DeviceContext* dc, OverlayAppState& st, Tile
     if (st.cfg.source == MapSource::Gamersky || st.cfg.source == MapSource::Both) drawMiniDs(st.data.gamersky);
     if (st.cfg.source == MapSource::MapGenie || st.cfg.source == MapSource::Both) drawMiniDs(st.data.mapgenie);
 
-    // Draw GTA VI active GPS waypoint (or edge beacon if outside radar)
+    // Draw the active GPS waypoint (or edge beacon if outside radar)
     if (tel.waypointActive) {
         double wtx = 0, wty = 0;
         st.cfg.cal.worldToTile01(tel.wpWx, tel.wpWy, wtx, wty);

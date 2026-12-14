@@ -181,7 +181,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
                           : minimapCorner == MinimapCorner::BottomLeft ? "bottom_left"
                           : "top_right";
 
-    f << "# LeonidaMapOverlay configuration (GTA VI / larp / ViceHook)\n";
+    f << "# LeonidaMapOverlay configuration (larp / ViceHook)\n";
     f << "# Hotkeys: A-Z, 0-9, F1-F12, Home, End, PageUp, PageDown, Tab, or none\n";
     f << "# Pad combos: e.g. LB+Down, LB+Up, LB+Right, LB+View (Xbox/PS/SDL3 supported)\n\n";
     f << "[keys]\n";

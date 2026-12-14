@@ -13,8 +13,8 @@ struct PlayerTelemetry {
     double wx = 0.0;
     double wy = 0.0;
     double wz = 0.0;
-    float pedHeadingRad = 0.0f;  // Raw GTA VI heading
-    float camHeadingRad = 0.0f;  // Raw GTA VI gameplay cam Z rotation
+    float pedHeadingRad = 0.0f;  // Raw game heading
+    float camHeadingRad = 0.0f;  // Raw gameplay cam Z rotation
     float speedMs = 0.0f;
     bool inVehicle = false;
     bool waypointActive = false;

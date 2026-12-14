@@ -1,5 +1,5 @@
 #include "config.h"
-#include "ui_language.h"
+#include "ui_strings.h"
 #include "json_mini.h"
 #include <algorithm>
 #include <cctype>
@@ -61,6 +61,23 @@ void Config::parseKeys() {
     quickTeleportKey = parseKeyName(quickTeleportKeyName, 'G');
 }
 
+std::string Config::normalizeLanguage(const std::string& value) {
+    std::string v = value;
+    while (!v.empty() && (v.back() == ' ' || v.back() == '\t' || v.back() == '\r')) v.pop_back();
+    while (!v.empty() && (v.front() == ' ' || v.front() == '\t')) v.erase(v.begin());
+    std::string l = v;
+    std::transform(l.begin(), l.end(), l.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (l == "en" || l == "english") return "en";
+    if (l == "fr" || l == "french") return "fr";
+    if (l == "zh" || l == "cn" || l == "chinese") return "zh";
+    return v;
+}
+
+void Config::resolveLanguage(const std::filesystem::path& langDir) {
+    if (uiLanguage.empty()) uiLanguage = chooseInitialLanguage(langDir);
+    if (!sourceInIni && isChinese()) source = MapSource::Gamersky;
+}
+
 bool Config::load(const std::filesystem::path& iniPath) {
     parseKeys();
     std::ifstream f(iniPath);
@@ -82,11 +99,9 @@ bool Config::load(const std::filesystem::path& iniPath) {
         else if (k == "quick_collect_key") quickCollectKeyName = v;
         else if (k == "quick_teleport_key") quickTeleportKeyName = v;
         else if (k == "ui_language" || k == "language") {
-            std::string l = toLower(v);
-            if (l == "en" || l == "english") uiLanguage = UiLanguage::En;
-            else if (l == "zh" || l == "cn" || l == "chinese") uiLanguage = UiLanguage::Zh;
-            else if (l == "fr" || l == "french") uiLanguage = UiLanguage::Fr;
+            uiLanguage = normalizeLanguage(v);
         } else if (k == "source") {
+            sourceInIni = true;
             std::string l = toLower(v);
             if (l == "mapgenie" || l == "en") source = MapSource::MapGenie;
             else if (l == "both" || l == "all") source = MapSource::Both;
@@ -161,7 +176,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     const char* srcStr = source == MapSource::MapGenie ? "mapgenie"
                        : (source == MapSource::Both ? "both" : "gamersky");
 
-    f << "# LeonidaNativeMap configuration (Native GTA VI World Map Overlay - Keyboard & Mouse)\n";
+    f << "# LeonidaNativeMap configuration (Native World Map Overlay - Keyboard & Mouse)\n";
     f << "# Hotkeys: A-Z, 0-9, F1-F12, Home, End, PageUp, PageDown, Tab, or none\n";
     f << "# Live motion-sync tuning on native map: '[' (-5ms) and ']' (+5ms)\n\n";
     f << "[keys]\n";
@@ -171,7 +186,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "quick_teleport_key=" << quickTeleportKeyName << "\n\n";
 
     f << "[overlay]\n";
-    f << "ui_language=" << uiText(uiLanguage, "en", "zh", "fr") << "\n";
+    f << "ui_language=" << (uiLanguage.empty() ? "en" : uiLanguage) << "\n";
     f << "source=" << srcStr << "\n";
     f << "overlay_enabled=" << (overlayEnabled ? 1 : 0) << "\n";
     f << "show_detail_on_hover=" << (showDetailOnHover ? 1 : 0) << "\n";

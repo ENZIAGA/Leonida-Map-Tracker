@@ -11,7 +11,7 @@ What is matched, each rule checked against markers already marked by hand:
     every location marker of a found title is marked
   - robberies: same name as the marker
   - stunts: the save's stunt hash has an exact position in Save Garage's places.json
-    (GTAVIMap data); the nearest marker of the same stunt type is taken
+    (jeanropke's interactive map data); the nearest marker of the same stunt type is taken
 
 Without --apply nothing is written. Run it with the game closed.
 """

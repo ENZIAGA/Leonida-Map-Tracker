@@ -125,7 +125,7 @@ inline bool nativeAvailable(uint64_t id) {
     return api().nativeExists && api().nativeExists(id) != FALSE;
 }
 
-// Verified GTA VI native IDs (from 0x000NULL/vicehook sdk/inc/natives.h)
+// Verified native IDs of the game (from 0x000NULL/vicehook sdk/inc/natives.h)
 namespace natives {
 constexpr uint64_t ID_PLAYER_PED_ID                     = 0x6471F11FF69D8A77ull;
 constexpr uint64_t ID_DOES_ENTITY_EXIST                 = 0xD1F0E9882BD42914ull;

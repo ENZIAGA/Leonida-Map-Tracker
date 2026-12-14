@@ -54,6 +54,8 @@ void OverlayWindow::start(HINSTANCE hInst, const std::filesystem::path& baseDir,
     m_state.baseDir = baseDir;
     m_state.iniPath = baseDir / "LeonidaNativeMap.ini";
     m_state.cfg.load(m_state.iniPath);
+    m_state.cfg.resolveLanguage(m_state.langDir());
+    m_state.texts.load(m_state.langDir(), m_state.cfg.uiLanguage);
 
     m_cleanupDone.store(false, std::memory_order_release);
     m_thread = std::thread([this]() { threadMain(); });
@@ -316,6 +318,7 @@ void OverlayWindow::threadMain() {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
     m_state.data.loadAll(m_state.baseDir);
+    m_state.data.applyMarkerLanguage(m_state.baseDir / "data", m_state.cfg.uiLanguage);
     GameItemMap gameItems;
     const bool hasGameItems = gameItems.load(m_state.baseDir / "data" / "game_items.txt");
     if (m_bridge) m_bridge->gameSyncEnabled.store(m_state.cfg.gameSync, std::memory_order_relaxed);
@@ -421,7 +424,7 @@ void OverlayWindow::threadMain() {
         dt = std::clamp(dt, 0.001, 0.05);
         lastTime = now;
 
-        // Read live GTA VI native world map camera with tear-free check + latency compensation
+        // Read the live native world map camera with tear-free check + latency compensation
         m_mapCam.pollSynced(nowSec, m_state.cfg.syncDelayMs, m_state.nativeMap);
         if (m_bridge) {
             m_bridge->nativeMapOpen.store(m_state.nativeMap.active, std::memory_order_relaxed);
@@ -475,9 +478,7 @@ void OverlayWindow::threadMain() {
                 if (added > 0) {
                     vh::log("Game sync: %d marker(s) marked as collected from the game", added);
                     wchar_t toast[128];
-                    const wchar_t* fmt = L"Synced with the game: +%d collected";
-                    if (m_state.cfg.uiLanguage == UiLanguage::Fr) fmt = L"Synchronisé avec le jeu : +%d collecté(s)";
-                    else if (m_state.cfg.uiLanguage == UiLanguage::Zh) fmt = L"已与游戏同步：+%d 个已收集";
+                    const wchar_t* fmt = m_state.texts.text("sync.toast");
                     std::swprintf(toast, 128, fmt, added);
                     m_state.showToast(toast, 4.0);
                     m_state.searchDirty = true;

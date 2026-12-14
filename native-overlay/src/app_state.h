@@ -11,6 +11,7 @@
 #include "map_data.h"
 #include "native_map_cam.h"
 #include "shared_state.h"
+#include "ui_strings.h"
 
 namespace lmap {
 
@@ -100,9 +101,10 @@ struct OverlayAppState {
     std::filesystem::path baseDir;
     std::filesystem::path iniPath;
     Config cfg;
+    Translations texts;  // interface texts of cfg.uiLanguage over the built-in English
     MapDataStore data;
 
-    // Live GTA VI native world map camera snapshot (updated at display refresh rate)
+    // Live native world map camera snapshot (updated at display refresh rate)
     NativeMapSnapshot nativeMap;
 
     // Viewport geometry (DIPs)
@@ -167,6 +169,24 @@ struct OverlayAppState {
         cfg.save(iniPath);
     }
 
+    std::filesystem::path langDir() const { return baseDir / "data" / "lang"; }
+
+    // The language after the current one among the files of data/lang (sorted by code)
+    std::string nextLanguage() const {
+        const auto codes = Translations::availableCodes(langDir());
+        if (codes.empty()) return cfg.uiLanguage;
+        auto it = std::upper_bound(codes.begin(), codes.end(), cfg.uiLanguage);
+        return it == codes.end() ? codes.front() : *it;
+    }
+
+    void setLanguage(const std::string& code) {
+        cfg.uiLanguage = code;
+        texts.load(langDir(), code);
+        data.applyMarkerLanguage(baseDir / "data", code);
+        searchDirty = true;
+        saveConfig();
+    }
+
     void rebuildMenuRows(const PlayerTelemetry& tel) {
         menuRows.clear();
         if (activeTab == MenuTab::Filters) {
@@ -195,7 +215,7 @@ struct OverlayAppState {
         } else if (activeTab == MenuTab::Search) {
             if (searchDirty) {
                 std::string q = MapDataStore::wideToUtf8(searchW);
-                data.search(cfg.source, q, tel.wx, tel.wy, cfg.hideCollected, searchResults, 120, cfg.uiLanguage);
+                data.search(cfg.source, q, tel.wx, tel.wy, cfg.hideCollected, searchResults, 120, texts.locale());
                 searchDirty = false;
             }
             for (const auto& ref : searchResults) {

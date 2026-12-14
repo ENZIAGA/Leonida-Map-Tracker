@@ -13,7 +13,6 @@
 #include "game_sync.h"
 #include "overlay_window.h"
 #include "shared_state.h"
-#include "ui_language.h"
 #include "vicehook_dyn.h"
 
 namespace {
@@ -57,12 +56,9 @@ void onViceHookKey(DWORD key, WORD /*repeats*/, BYTE /*scanCode*/, BOOL /*isExte
 
 void executeSafeTeleport(const lmap::TeleportRequest& req) {
     using namespace vh::natives;
-    const auto language = g_overlay.config().uiLanguage;
     vh::Ped ped = playerPedId();
     if (!ped.valid() || !doesEntityExist(ped)) {
-        vh::notify(lmap::uiText(language, "LeonidaNativeMap: Cannot teleport (player ped not ready)",
-                               "LeonidaNativeMap: 无法传送（未检测到玩家角色）",
-                               "LeonidaNativeMap : personnage indisponible pour la téléportation"));
+        vh::notify(req.notReadyText.c_str());
         return;
     }
 
@@ -111,9 +107,7 @@ void executeSafeTeleport(const lmap::TeleportRequest& req) {
 
     char msg[256];
     std::snprintf(msg, sizeof(msg),
-                  lmap::uiText(language, "Teleported to %s (%.0f, %.0f, Z=%.1f)",
-                               "已传送至 %s (%.0f, %.0f, Z=%.1f)",
-                               "Téléportation vers %s (%.0f, %.0f, Z=%.1f)"),
+                  req.doneFormat.c_str(),
                   req.label.c_str(), x, y, finalZ);
     vh::notify(msg);
 }
@@ -140,7 +134,7 @@ void scriptMain() {
     g_bridge.gameVersion = vh::api().getGameVersion ? vh::api().getGameVersion() : 0u;
 
     auto dataDir = resolvePluginDataDir(g_module);
-    vh::log("Initializing LeonidaNativeMap v1.4 (base=0x%llX build=%u data=%s)",
+    vh::log("Initializing LeonidaNativeMap v1.5 (base=0x%llX build=%u data=%s)",
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
             dataDir.string().c_str());

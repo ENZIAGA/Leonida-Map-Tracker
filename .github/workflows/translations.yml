@@ -1,0 +1,34 @@
+# Checks the translation files of every pull request (see TRADUIRE.md).
+name: Translations
+
+on:
+  pull_request:
+    paths:
+      - "assets/data/lang/**"
+      - "assets/data/markers.*.json"
+      - "assets/data/mapgenie.json"
+      - "scripts/check_translations.py"
+      - "scripts/tests/**"
+  push:
+    paths:
+      - "assets/data/lang/**"
+      - "assets/data/markers.*.json"
+      - "assets/data/mapgenie.json"
+      - "scripts/check_translations.py"
+      - "scripts/tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests of the check
+        run: python -m unittest discover -s scripts/tests
+      - name: Check the translation files
+        run: python scripts/check_translations.py assets/data

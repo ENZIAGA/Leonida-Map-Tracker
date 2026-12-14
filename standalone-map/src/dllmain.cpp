@@ -66,7 +66,7 @@ void executeSafeTeleport(const lmap::TeleportRequest& req) {
     float x = static_cast<float>(req.wx);
     float y = static_cast<float>(req.wy);
 
-    // Hold safely at 45m while collision streams in, then probe ground Z cleanly (proven GTA VI pattern)
+    // Hold safely at 45m while collision streams in, then probe ground Z cleanly (proven pattern)
     vh::Vector3 holdPos{x, y, 45.0f, 0.0f};
     freezeEntityPosition(target, TRUE);
     requestCollisionAtCoord(holdPos);

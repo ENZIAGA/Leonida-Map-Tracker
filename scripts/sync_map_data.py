@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Syncs GTA VI Leonida interactive map data, icon atlases, and offline base tiles
+Syncs the Leonida interactive map data, icon atlases, and offline base tiles
 from Gamersky (Chinese) and MapGenie (English) for the LeonidaMapOverlay ASI mod.
 
 Usage:
@@ -22,7 +22,7 @@ from PIL import Image
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 # Calibrated from 99 inlier landmarks across Leonida (median residual < 9m across 15km span).
-# Maps GTA VI world (wx, wy) <-> Web Mercator tile-local (tx, ty) inside z=8 tile (127, 127).
+# Maps the game world (wx, wy) <-> Web Mercator tile-local (tx, ty) inside z=8 tile (127, 127).
 DEFAULT_CAL = {
     "ax": 3.0496009474e-05,
     "bx": 0.61589673,
@@ -90,7 +90,7 @@ def tile01_to_world(tx: float, ty: float, cal: dict) -> tuple[float, float]:
 
 
 def sync_gamersky(out_dir: Path, cal: dict) -> dict:
-    print("[1/4] Fetching Gamersky GTA6 map config & landmarks (gameMapId=261)...")
+    print("[1/4] Fetching Gamersky map config & landmarks (gameMapId=261)...")
     ref = "https://www.gamersky.com/tools/map/gta6/"
     orig = "https://www.gamersky.com"
     m = http_post_json("https://mapapi.gamersky.com/map/getMap", {"gameMapId": 261}, ref, orig)

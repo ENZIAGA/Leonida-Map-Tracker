@@ -19,6 +19,7 @@ add_library(LeonidaNativeMap SHARED
     native-overlay/src/config.cpp
     native-overlay/src/map_data.cpp
     native-overlay/src/game_sync.cpp
+    native-overlay/src/ui_strings.cpp
     native-overlay/src/tile_manager.cpp
     native-overlay/src/input_controller.cpp
     native-overlay/src/ui_renderer.cpp
@@ -52,6 +53,7 @@ add_executable(leonida_native_verify
     native-overlay/src/config.cpp
     native-overlay/src/map_data.cpp
     native-overlay/src/game_sync.cpp
+    native-overlay/src/ui_strings.cpp
     native-overlay/src/tile_manager.cpp
     native-overlay/src/ui_renderer.cpp
 )

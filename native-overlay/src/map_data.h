@@ -20,10 +20,8 @@ struct Category {
     MapSource source = MapSource::Gamersky;
     std::string name;
     std::wstring wname;
-    std::wstring wnameFr;
-    const std::wstring& displayName(UiLanguage language) const {
-        return language == UiLanguage::Fr && !wnameFr.empty() ? wnameFr : wname;
-    }
+    std::wstring wnameLocal;  // name in the interface language (markers.<code>.json), empty: wname
+    const std::wstring& displayName() const { return wnameLocal.empty() ? wname : wnameLocal; }
     uint32_t rgb = 0x38E8FF;
     IconRect iconRect;
     bool enabled = false;
@@ -36,10 +34,8 @@ struct CategoryGroup {
     MapSource source = MapSource::Gamersky;
     std::string name;
     std::wstring wname;
-    std::wstring wnameFr;
-    const std::wstring& displayName(UiLanguage language) const {
-        return language == UiLanguage::Fr && !wnameFr.empty() ? wnameFr : wname;
-    }
+    std::wstring wnameLocal;  // name in the interface language (markers.<code>.json), empty: wname
+    const std::wstring& displayName() const { return wnameLocal.empty() ? wname : wnameLocal; }
     uint32_t rgb = 0x38E8FF;
     bool expanded = false;
     std::vector<int> categoryIndices;  // indices into Dataset::categories
@@ -60,22 +56,18 @@ struct Marker {
     std::string progressKey;
     std::string title;
     std::wstring wtitle;
-    std::wstring wtitleFr;
+    std::wstring wtitleLocal;  // texts in the interface language (markers.<code>.json), empty: the data's
     std::string titleLower;
     std::string desc;
     std::wstring wdesc;
-    std::wstring wdescFr;
+    std::wstring wdescLocal;
     double tx = 0.0;       // normalized [0,1] in z=8 tile (127,127)
     double ty = 0.0;
-    double wx = 0.0;       // calibrated GTA VI world coords
+    double wx = 0.0;       // calibrated game world coords
     double wy = 0.0;
 
-    const std::wstring& displayTitle(UiLanguage language) const {
-        return language == UiLanguage::Fr && !wtitleFr.empty() ? wtitleFr : wtitle;
-    }
-    const std::wstring& displayDescription(UiLanguage language) const {
-        return language == UiLanguage::Fr && !wdescFr.empty() ? wdescFr : wdesc;
-    }
+    const std::wstring& displayTitle() const { return wtitleLocal.empty() ? wtitle : wtitleLocal; }
+    const std::wstring& displayDescription() const { return wdescLocal.empty() ? wdesc : wdescLocal; }
 };
 
 struct Dataset {
@@ -113,6 +105,9 @@ public:
     std::filesystem::path progressPath;
 
     bool loadAll(const std::filesystem::path& baseDir);
+    // Texts of MapGenie in another language, from dataDir/markers.<code>.json (Gamersky untouched).
+    // Clears the previous language first; false when the file is missing or unreadable.
+    bool applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code);
     bool toggleCollected(const MarkerRef& ref);
     bool isCollected(const MarkerRef& ref) const;
     // Among these progress keys, the uncollected marker nearest to (wx, wy) within maxDist metres;
@@ -147,7 +142,7 @@ public:
     void search(MapSource activeSource, const std::string& utf8Query,
                 double playerWx, double playerWy, bool hideCollected,
                 std::vector<MarkerRef>& outResults, size_t maxResults = 120,
-                UiLanguage language = UiLanguage::En) const;
+                const std::wstring& locale = L"") const;
 
     void totalsFor(MapSource activeSource, int& outCollected, int& outTotal) const;
 

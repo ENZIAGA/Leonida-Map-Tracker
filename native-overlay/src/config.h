@@ -14,19 +14,6 @@ enum class MapSource : int {
     Both     = 2,  // 双源合并
 };
 
-enum class UiLanguage : int {
-    Zh = 0,  // 简体中文
-    En = 1,  // English
-    Fr = 2,  // Français
-};
-
-inline UiLanguage detectSystemUiLanguage() {
-    switch (PRIMARYLANGID(GetUserDefaultUILanguage())) {
-        case LANG_CHINESE: return UiLanguage::Zh;
-        case LANG_FRENCH: return UiLanguage::Fr;
-        default: return UiLanguage::En;
-    }
-}
 
 struct Config {
     // Keyboard-only hotkeys (no gamepad bindings)
@@ -40,8 +27,10 @@ struct Config {
     std::string quickTeleportKeyName = "G";
 
     // Overlay display & motion-sync settings
-    UiLanguage uiLanguage  = detectSystemUiLanguage();
-    MapSource source       = (uiLanguage == UiLanguage::Zh) ? MapSource::Gamersky : MapSource::MapGenie;
+    // Code of a data/lang/<code>.txt file ("en", "fr", "zh", "pt-BR"…); empty until chosen
+    std::string uiLanguage;
+    MapSource source       = MapSource::MapGenie;
+    bool sourceInIni       = false;  // "source" read from the .ini: the language does not choose it
     bool overlayEnabled    = true;
     bool showDetailOnHover = true;
     bool hideCollected     = false;
@@ -68,6 +57,11 @@ struct Config {
 
     void parseKeys();
     bool load(const std::filesystem::path& iniPath);
+    // After load: the Windows language when none is set, and Gamersky by default for Chinese
+    void resolveLanguage(const std::filesystem::path& langDir);
+    bool isChinese() const { return uiLanguage == "zh"; }
+    // "english", "French", "cn"… -> "en", "fr", "zh"; any other code kept as written
+    static std::string normalizeLanguage(const std::string& value);
     bool save(const std::filesystem::path& iniPath) const;
 
     static UINT parseKeyName(const std::string& name, UINT fallback);

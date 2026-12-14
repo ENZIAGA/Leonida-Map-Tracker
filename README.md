@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Version 1.4</b> ·
+  <b>Version 1.5</b> ·
   build du jeu <code>1794606036</code> ·
   VODKA + ViceHook 0.3.3 ·
   par <b>Dimouch-Mod</b><br>
@@ -32,6 +32,7 @@ Un plugin `.asi` qui affiche les objets à collectionner et les points d'intér�
 - **Fiche détaillée** au survol d'une icône : titre, emplacement expliqué en français (3 155 descriptions traduites), distance, et si l'objet est déjà collecté.
 - **À la souris comme à la manette** : la fiche s'ouvre aussi quand le sélecteur de la manette passe sur une icône.
 - **Menu** (touche `N`) : filtres par catégorie, recherche, réglages, langue (français, anglais, chinois).
+- **Traductions ouvertes** : chaque langue est un simple fichier texte. Vous pouvez ajouter la vôtre, avec l'aide d'une IA, et la proposer : voir [TRADUIRE.md](TRADUIRE.md).
 - **Téléportation** vers un point (touche `G`) et **marquage manuel** (touche `C`).
 
 #### 📋 Suivi de collecte
@@ -117,12 +118,12 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
     ├── ViceHook.dll                (déjà présent)
     ├── LeonidaNativeMap.asi        (copié)
     └── LeonidaMap\                 (copié)
-        ├── data\                   cartes, table des objets du jeu, icônes de la mini-carte
+        ├── data\                   cartes, textes par langue (lang\), table des objets du jeu, icônes de la mini-carte
         └── icons\                  icônes des marqueurs
 ```
 
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.4`.
-- **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data`. Garder `LeonidaNativeMap.ini` et `progress.json` : ce sont vos réglages et votre progression.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.5`.
+- **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini` et `progress.json` : ce sont vos réglages et votre progression.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer.
 - **Désinstaller** : supprimer `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
 
@@ -177,13 +178,14 @@ Sur un autre build, l'affichage sur la carte, la synchronisation et les repères
 ### Aller plus loin
 
 - [CHANGELOG.md](CHANGELOG.md) : le détail de chaque version.
+- [TRADUIRE.md](TRADUIRE.md) : ajouter une langue.
 - [LISEZMOI-FR.md](LISEZMOI-FR.md) : la documentation technique (fonctionnement, compilation, tests, scripts, outils de recherche).
 
 ---
 
 ## English
 
-A `.asi` plugin that shows collectibles and points of interest **right on the game's own map**, **ticks what you pick up by itself**, and shows **on the minimap** the nearest items you still have to find. Interface in French, English or Chinese.
+A `.asi` plugin that shows collectibles and points of interest **right on the game's own map**, **ticks what you pick up by itself**, and shows **on the minimap** the nearest items you still have to find. Interface in French, English or Chinese, and open to more: every language is a plain text file you can translate with an AI and propose (see [TRADUIRE.md](TRADUIRE.md#translating-leonida-map-tracker)).
 
 ### Features
 
@@ -218,8 +220,8 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 5. **Copy into it** both items of the archive's `mods` folder: `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
 6. **Start the game**, load a save and **open the map**. `N` opens the menu.
 
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.4`.
-- **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder. Keep `LeonidaNativeMap.ini` and `progress.json`: they hold your settings and progress.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.5`.
+- **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini` and `progress.json`: they hold your settings and progress.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present.
 - **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
 

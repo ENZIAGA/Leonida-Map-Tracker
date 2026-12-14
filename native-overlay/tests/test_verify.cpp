@@ -6,7 +6,11 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include "../src/game_sync.h"
+#include "../src/ui_strings.h"
+#include "../src/json_mini.h"
+#include <sstream>
 #include "../src/app_state.h"
 #include "../src/native_map_cam.h"
 #include "../src/tile_manager.h"
@@ -56,18 +60,185 @@ int main(int argc, char** argv) {
         CHECK(!savedTracker.showTracker && savedTracker.trackerCorner == 3);
         CHECK(savedTracker.trackerX == 1830.5f && savedTracker.trackerY == 212.0f);
     }
-    for (auto lang : {lmap::UiLanguage::En, lmap::UiLanguage::Zh, lmap::UiLanguage::Fr}) {
+    for (const char* lang : {"en", "zh", "fr", "es", "pt-BR"}) {
         cfg.uiLanguage = lang;
         CHECK(cfg.save(tmpIni));
         lmap::Config saved;
-        saved.uiLanguage = lang == lmap::UiLanguage::En ? lmap::UiLanguage::Zh : lmap::UiLanguage::En;
+        saved.uiLanguage = std::string(lang) == "en" ? "zh" : "en";
         CHECK(saved.load(tmpIni));
         CHECK(saved.menuKey == 'N');
         CHECK(saved.syncDelayMs == 55);
         CHECK(saved.uiLanguage == lang);
     }
+    {
+        // Older values of the setting are still understood
+        const std::pair<const char*, const char*> legacy[] = {
+            {"english", "en"}, {"french", "fr"}, {"chinese", "zh"}, {"cn", "zh"}, {"FR", "fr"}};
+        for (const auto& [written, code] : legacy) {
+            { std::ofstream f(tmpIni); f << "ui_language=" << written << "\n"; }
+            lmap::Config old;
+            CHECK(old.load(tmpIni));
+            CHECK(old.uiLanguage == code);
+            CHECK(old.isChinese() == (std::string(code) == "zh"));
+        }
+    }
     std::filesystem::remove(tmpIni);
     std::printf("[PASS] Config INI, ui_language & sync_delay_ms persistence (KB/M only)\n");
+
+    // 1b. Language files: parsing, fallback on the built-in English, format checks
+    {
+        const auto langDir = std::filesystem::temp_directory_path() / "leonida_lang_test";
+        std::filesystem::remove_all(langDir);
+        std::filesystem::create_directories(langDir);
+        auto writeFile = [&](const char* name, const std::string& bytes) {
+            std::ofstream f(langDir / name, std::ios::binary);
+            f << bytes;
+        };
+        // CRLF, BOM, a duplicate key, a line without '=', an escaped line break
+        writeFile("xx.txt", "\xEF\xBB\xBF# test\r\n@name = Test\r\na.b = Bonjour\\nmonde\r\na.b = Salut\r\n"
+                            "sans egal\r\nfmt = %s sur %d\r\n");
+        lmap::LanguageFile file;
+        CHECK(lmap::parseLanguageFile(langDir / "xx.txt", file));
+        CHECK(file.code == "xx" && file.name == L"Test" && file.locale == L"xx");
+        CHECK(file.entries.at("a.b") == L"Salut");
+        CHECK(file.problems.size() == 2);
+        CHECK(!lmap::parseLanguageFile(langDir / "absent.txt", file));
+        writeFile("yy.txt", "@name = Autre\n@locale = fr-FR\nline = Bonjour\\nmonde \\\\ fin\n"
+                            "spaced = \" Collecté : \"\nquote = \"\n");
+        CHECK(lmap::parseLanguageFile(langDir / "yy.txt", file));
+        CHECK(file.locale == L"fr-FR" && file.entries.at("line") == L"Bonjour\nmonde \\ fin" && file.problems.empty());
+        CHECK(file.entries.at("spaced") == L" Collecté : ");  // quotes keep the outer spaces
+        CHECK(file.entries.at("quote") == L"\"");             // a lone quote stays a quote
+
+        CHECK((lmap::formatSpecs(L"%d / %.0f %% %ls") == std::vector<std::string>{"%d", "%.0f", "%ls"}));
+        CHECK(lmap::formatSpecs(L"aucun").empty());
+
+        static const lmap::UiStringDef table[] = {{"a.b", L"Hello"}, {"fmt", L"%d of %s"}, {"only.en", L"English only"}};
+        lmap::Translations tr;
+        tr.load(langDir, "xx", table, 3);
+        CHECK(tr.fileFound() && tr.code() == "xx" && tr.displayName() == L"Test");
+        CHECK(std::wstring(tr.text("a.b")) == L"Salut");
+        CHECK(std::wstring(tr.text("fmt")) == L"%d of %s");          // specs swapped: English kept
+        CHECK(std::wstring(tr.text("only.en")) == L"English only");  // missing key: English
+        CHECK(std::wstring(tr.text("no.such.key")) == L"no.such.key");
+        writeFile("xx.txt", "@name = Test\nfmt = %d sur %s\n");
+        tr.load(langDir, "xx", table, 3);
+        CHECK(std::wstring(tr.text("fmt")) == L"%d sur %s");
+        tr.load(langDir, "es", table, 3);  // no es.txt: setting kept, English shown
+        CHECK(!tr.fileFound() && tr.code() == "es" && tr.displayName() == L"[es]");
+        CHECK(std::wstring(tr.text("a.b")) == L"Hello");
+        CHECK((lmap::Translations::availableCodes(langDir) == std::vector<std::string>{"xx", "yy"}));
+        CHECK(lmap::Translations::availableCodes(langDir / "missing").empty());
+        tr.load(langDir / "missing", "fr", table, 3);
+        CHECK(std::wstring(tr.text("a.b")) == L"Hello");
+        // A file whose name is not a plain code is ignored, never a crash
+        { std::ofstream f(langDir / L"русский.txt"); f << "@name = R\n"; }
+        { std::ofstream f(langDir / L"日本語.txt"); f << "@name = J\n"; }
+        CHECK((lmap::Translations::availableCodes(langDir) == std::vector<std::string>{"xx", "yy"}));
+        // An empty translation shows the English; "" asks for an empty text on purpose
+        writeFile("zz.txt", "@name = Z\na.b =\nonly.en = \"\"\n");
+        tr.load(langDir, "zz", table, 3);
+        CHECK(std::wstring(tr.text("a.b")) == L"Hello");
+        CHECK(std::wstring(tr.text("only.en")).empty());
+        lmap::LanguageFile empty;
+        CHECK(lmap::parseLanguageFile(langDir / "zz.txt", empty));
+        const auto emptyErrors = lmap::checkLanguageFile(empty, table, 3);
+        CHECK(emptyErrors.size() == 1 && emptyErrors[0].find("a.b") != std::string::npos);
+        // First run: the Windows display language, full code first, then its primary code
+        CHECK(lmap::chooseLanguageFor(langDir, L"yy-ZZ") == "yy");
+        CHECK(lmap::chooseLanguageFor(langDir, L"xx") == "xx");
+        writeFile("pt-BR.txt", "@name = P\n");
+        CHECK(lmap::chooseLanguageFor(langDir, L"pt-BR") == "pt-BR");
+        CHECK(lmap::chooseLanguageFor(langDir, L"de-DE") == "en");
+        CHECK(lmap::chooseLanguageFor(langDir, L"") == "en");
+        std::filesystem::remove_all(langDir);
+    }
+    std::printf("[PASS] Language files: parsing, fallback, format checks\n");
+
+    // 1c. The shipped interface languages: en.txt is the built-in table, fr.txt complete, and the
+    // texts shown are those of version 1.4 (native-overlay/tests/data/ui_texts_1.4.tsv)
+    {
+        const auto langDir = assetsDir / "data" / "lang";
+        lmap::LanguageFile en, fr, zh;
+        CHECK(lmap::parseLanguageFile(langDir / "en.txt", en));
+        CHECK(lmap::parseLanguageFile(langDir / "fr.txt", fr));
+        CHECK(lmap::parseLanguageFile(langDir / "zh.txt", zh));
+        CHECK(en.problems.empty() && fr.problems.empty() && zh.problems.empty());
+        CHECK(en.name == L"English" && fr.name == L"Français" && zh.name == L"简体中文");
+        CHECK(fr.locale == L"fr-FR" && zh.locale == L"zh-CN");
+        CHECK(en.entries.size() == lmap::kUiStringCount && lmap::kUiStringCount > 90);
+        for (size_t i = 0; i < lmap::kUiStringCount; ++i) {
+            const auto& def = lmap::kUiStrings[i];
+            CHECK(en.entries.count(def.key) == 1 && en.entries.at(def.key) == def.en);
+            CHECK(fr.entries.count(def.key) == 1);
+            CHECK(lmap::formatSpecs(fr.entries.at(def.key)) == lmap::formatSpecs(def.en));
+            if (zh.entries.count(def.key)) CHECK(lmap::formatSpecs(zh.entries.at(def.key)) == lmap::formatSpecs(def.en));
+        }
+        const auto snapshot = std::filesystem::current_path() / "native-overlay" / "tests" / "data" / "ui_texts_1.4.tsv";
+        std::ifstream tsv(snapshot, std::ios::binary);
+        if (!tsv.is_open()) {
+            std::printf("[SKIP] Interface texts of 1.4: %s not found (run from the repository root)\n",
+                        snapshot.string().c_str());
+        } else {
+            auto unescapeTsv = [](const std::string& s) {
+                std::string out;
+                for (size_t i = 0; i < s.size(); ++i) {
+                    if (s[i] == '\\' && i + 1 < s.size()) {
+                        const char c = s[++i];
+                        out.push_back(c == 'n' ? '\n' : c == 't' ? '\t' : c);
+                    } else {
+                        out.push_back(s[i]);
+                    }
+                }
+                return lmap::MapDataStore::utf8ToWide(out);
+            };
+            std::string line;
+            size_t checked = 0;
+            while (std::getline(tsv, line)) {
+                if (!line.empty() && line.back() == '\r') line.pop_back();
+                if (line.empty() || line[0] == '#') continue;
+                const size_t t1 = line.find('\t'), t2 = line.find('\t', t1 + 1);
+                CHECK(t1 != std::string::npos && t2 != std::string::npos);
+                const std::wstring wen = unescapeTsv(line.substr(0, t1));
+                const std::wstring wzh = unescapeTsv(line.substr(t1 + 1, t2 - t1 - 1));
+                const std::wstring wfr = unescapeTsv(line.substr(t2 + 1));
+                bool found = en.name == wen && zh.name == wzh && fr.name == wfr;
+                for (const auto& [key, text] : en.entries) {
+                    if (found) break;
+                    found = text == wen && zh.entries.count(key) && zh.entries.at(key) == wzh && fr.entries.at(key) == wfr;
+                }
+                if (!found) std::fprintf(stderr, "[FAIL] 1.4 text not reproduced: %s\n", line.c_str());
+                CHECK(found);
+                ++checked;
+            }
+            CHECK(checked >= 100);
+        }
+    }
+    std::printf("[PASS] Interface languages: en.txt = built-in table, fr.txt complete, 1.4 texts unchanged\n");
+
+    // 1d. Every language file shipped or contributed passes the same checks as scripts/check_translations.py
+    {
+        const auto langDir = assetsDir / "data" / "lang";
+        for (const auto& code : lmap::Translations::availableCodes(langDir)) {
+            lmap::LanguageFile file;
+            CHECK(lmap::parseLanguageFile(langDir / (code + ".txt"), file));
+            const auto errors = lmap::checkLanguageFile(file, lmap::kUiStrings, lmap::kUiStringCount);
+            for (const auto& e : errors) std::fprintf(stderr, "[FAIL] %s.txt: %s\n", code.c_str(), e.c_str());
+            CHECK(errors.empty());
+            size_t missing = 0;
+            for (size_t i = 0; i < lmap::kUiStringCount; ++i) missing += file.entries.count(lmap::kUiStrings[i].key) ? 0 : 1;
+            if (missing) std::printf("[INFO] %s: %zu keys missing, English shown\n", code.c_str(), missing);
+        }
+        // A broken contribution is caught
+        static const lmap::UiStringDef table[] = {{"sync.toast", L"Synced: +%d"}, {"menu.title", L"Menu"}};
+        lmap::LanguageFile broken;
+        broken.code = "es";
+        broken.entries = {{"sync.toast", L"Sincronizado: +%s"}, {"menu.titel", L"Menú"}};
+        broken.problems = {"line 4: no '='"};
+        const auto errors = lmap::checkLanguageFile(broken, table, 2);
+        CHECK(errors.size() == 4);  // the bad line, no @name, an unknown key, the %-codes
+    }
+    std::printf("[PASS] Language files pass the contribution checks\n");
 
     // 2. Native MapCam 4-matrix FullComposite projection math test (matches 0x144F1D350 + 0x142A7D600)
     lmap::Mat4Col id{};
@@ -216,18 +387,90 @@ int main(int argc, char** argv) {
     CHECK(st.data.loadAll(assetsDir));
     CHECK(st.data.gamersky.markers.size() > 4000);
     CHECK(st.data.mapgenie.markers.size() > 4000);
-    for (const auto& marker : st.data.mapgenie.markers) {
-        if (marker.id != 1098212 || marker.wdescFr.empty()) continue;
-        CHECK(marker.displayTitle(lmap::UiLanguage::Fr) == L"Otis Adams – Bleu sarcelle");
-        CHECK(marker.displayTitle(lmap::UiLanguage::En) == L"Otis Adams - Teal");
-        CHECK(marker.displayDescription(lmap::UiLanguage::Fr).find(L"chaise noire") != std::wstring::npos);
-        CHECK(marker.displayDescription(lmap::UiLanguage::En).find(L"black chair") != std::wstring::npos);
-        CHECK(marker.progressKey == "mg:1098212");
+    {
+        // Marker texts per language (data/markers.<code>.json), switched while running
+        const auto dataDir = assetsDir / "data";
+        {
+            std::ifstream raw(dataDir / "mapgenie.json", std::ios::binary);
+            std::ostringstream all;
+            all << raw.rdbuf();
+            const std::string text = all.str();
+            CHECK(text.find("\"titleFr\"") == std::string::npos && text.find("\"descFr\"") == std::string::npos &&
+                  text.find("\"nameFr\"") == std::string::npos);
+        }
+        const lmap::Marker* otis = nullptr;
+        for (const auto& marker : st.data.mapgenie.markers) {
+            if (marker.id == 1098212) otis = &marker;
+        }
+        CHECK(otis != nullptr && otis->progressKey == "mg:1098212");
+        CHECK(st.data.applyMarkerLanguage(dataDir, "fr"));
+        CHECK(otis->displayTitle() == L"Otis Adams – Bleu sarcelle");
+        CHECK(otis->displayDescription().find(L"chaise noire") != std::wstring::npos);
         std::vector<lmap::MarkerRef> hits;
-        st.data.search(lmap::MapSource::MapGenie, "BLEU SARCELLE", marker.wx, marker.wy,
-                       false, hits, 120, lmap::UiLanguage::Fr);
-        CHECK(!hits.empty() && st.data.getMarker(hits.front())->id == marker.id);
+        st.data.search(lmap::MapSource::MapGenie, "BLEU SARCELLE", otis->wx, otis->wy, false, hits, 120, L"fr-FR");
+        CHECK(!hits.empty() && st.data.getMarker(hits.front())->id == otis->id);
+        st.data.search(lmap::MapSource::MapGenie, "fresque", otis->wx, otis->wy, false, hits, 120, L"fr-FR");
+        CHECK(!hits.empty());
+        // Every French text of 1.4 comes back, and only those
+        {
+            std::ifstream snapFile(std::filesystem::current_path() / "native-overlay" / "tests" / "data" / "marker_texts_1.4.json",
+                               std::ios::binary);
+            if (!snapFile.is_open()) {
+                std::printf("[SKIP] Marker texts of 1.4: snapshot not found (run from the repository root)\n");
+            } else {
+                std::ostringstream all;
+                all << snapFile.rdbuf();
+                lmap::Json snapshot;
+                CHECK(lmap::Json::parse(all.str(), snapshot));
+                const auto& snapMarkers = snapshot.get("markers")->obj;
+                size_t titles = 0, descs = 0;
+                for (const auto& marker : st.data.mapgenie.markers) {
+                    auto it = snapMarkers.find(std::to_string(marker.id));
+                    const std::wstring title = it == snapMarkers.end() ? L"" : lmap::MapDataStore::utf8ToWide(it->second.getString("title"));
+                    const std::wstring desc = it == snapMarkers.end() ? L"" : lmap::MapDataStore::utf8ToWide(it->second.getString("desc"));
+                    CHECK(marker.wtitleLocal == title && marker.wdescLocal == desc);
+                    titles += title.empty() ? 0 : 1;
+                    descs += desc.empty() ? 0 : 1;
+                }
+                CHECK(titles == 1597 && descs == 3155);
+                size_t names = 0;
+                for (const auto& g : st.data.mapgenie.groups) {
+                    const auto* fr = snapshot.get("groups")->get(g.name);
+                    CHECK(g.wnameLocal == (fr ? lmap::MapDataStore::utf8ToWide(fr->str) : L""));
+                    names += fr ? 1 : 0;
+                }
+                for (const auto& c : st.data.mapgenie.categories) {
+                    const auto* fr = snapshot.get("categories")->get(c.name);
+                    CHECK(c.wnameLocal == (fr ? lmap::MapDataStore::utf8ToWide(fr->str) : L""));
+                }
+                CHECK(names > 0);
+            }
+        }
+        // English: no file, the data's own text; switching back gives the same French again
+        CHECK(!st.data.applyMarkerLanguage(dataDir, "en"));
+        CHECK(otis->displayTitle() == L"Otis Adams - Teal");
+        CHECK(otis->displayDescription().find(L"black chair") != std::wstring::npos);
+        st.data.search(lmap::MapSource::MapGenie, "mural", otis->wx, otis->wy, false, hits, 120, L"");
+        CHECK(!hits.empty());
+        for (const auto& marker : st.data.mapgenie.markers) CHECK(marker.wtitleLocal.empty() && marker.wdescLocal.empty());
+        CHECK(st.data.applyMarkerLanguage(dataDir, "fr"));
+        CHECK(otis->displayTitle() == L"Otis Adams – Bleu sarcelle");
+        CHECK(!st.data.applyMarkerLanguage(dataDir, "es"));
+        CHECK(otis->displayTitle() == L"Otis Adams - Teal");
+        // Every id of markers.fr.json exists in mapgenie.json
+        {
+            std::ifstream raw(dataDir / "markers.fr.json", std::ios::binary);
+            std::ostringstream all;
+            all << raw.rdbuf();
+            lmap::Json fr;
+            CHECK(lmap::Json::parse(all.str(), fr) && fr.getString("language") == "fr");
+            std::unordered_set<std::string> ids;
+            for (const auto& marker : st.data.mapgenie.markers) ids.insert(std::to_string(marker.id));
+            for (const auto& [markerId, entry] : fr.get("markers")->obj) CHECK(ids.count(markerId) == 1);
+        }
+        CHECK(st.data.applyMarkerLanguage(dataDir, "fr"));
         std::printf("[PASS] French MapGenie card, original text, search, and progress key\n");
+        std::printf("[PASS] Marker texts per language: 1.4 French unchanged, live switch, English fallback\n");
     }
     {
         // Collection tracker: one row per group, enabled categories only, started first, completed last
@@ -535,8 +778,9 @@ int main(int argc, char** argv) {
     st.menuOpen = true;
     st.pinnedMarker = {lmap::MapSource::Gamersky, 0};
     bool foundSyncMinus = false, foundSyncPlus = false, foundLangBtn = false;
-    for (auto lang : {lmap::UiLanguage::Zh, lmap::UiLanguage::En, lmap::UiLanguage::Fr}) {
+    for (const char* lang : {"zh", "en", "fr", "es"}) {  // es: no file, English shown
         st.cfg.uiLanguage = lang;
+        st.texts.load(assetsDir / "data" / "lang", lang);
         for (int t = 0; t < 3; ++t) {
             st.activeTab = static_cast<lmap::MenuTab>(t);
             ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f);

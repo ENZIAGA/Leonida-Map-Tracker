@@ -5,7 +5,7 @@ namespace lmap {
 
 struct Calibration {
     // Default calibrated from 99 inlier landmarks across Leonida (Gamersky & MapGenie identical tile grid).
-    // Maps GTA VI world (wx, wy) <-> normalized [0, 1] inside Web Mercator z=8 tile (127, 127).
+    // Maps the game world (wx, wy) <-> normalized [0, 1] inside Web Mercator z=8 tile (127, 127).
     double ax = 3.0496009474e-05;
     double bx = 0.61589673;
     double ay = -3.0489054678e-05;
@@ -39,7 +39,7 @@ inline double distanceMeters(double wx1, double wy1, double wx2, double wy2) {
     return std::hypot(wx2 - wx1, wy2 - wy1);
 }
 
-// Convert GTA VI entity/camera heading (radians, 0 = North/+Y, CCW positive)
+// Convert the game's entity/camera heading (radians, 0 = North/+Y, CCW positive)
 // into screen clockwise rotation in radians (0 = Up/North, CW positive).
 inline float gtaHeadingToScreenCwRad(float rawHeading) {
     constexpr float kPi = 3.14159265358979323846f;

@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.4`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.5`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -12,15 +12,14 @@ Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing Le
 
 ## Modifications par rapport à la 1.0.0
 
-### Interface en français
+### Langues (fichiers par langue depuis la 1.5)
 
-- Troisième langue d'interface (`ui_language=fr`), en plus de l'anglais et du chinois : `native-overlay/src/ui_language.h`, textes dans `ui_renderer.cpp` et `input_controller.cpp`.
-- Le bouton de langue fait tourner EN → FR → 中文.
-
-### Données MapGenie traduites
-
-- `assets/data/mapgenie.json` contient des champs français **ajoutés** aux textes d'origine (titres, catégories, groupes, 3 155 descriptions). Rien n'est remplacé : coordonnées, identifiants des marqueurs et clés de progression sont inchangés.
-- La traduction est faite localement par `scripts/localize_mapgenie_fr.py` (modèle Argos EN→FR, plus un glossaire manuel pour les catégories). Les outils de traduction ne sont pas versionnés (voir `.gitignore`).
+- **Interface** : `data/lang/<code>.txt` (sources dans `assets/data/lang/`), une ligne `clé = texte` par texte, en UTF-8. `@name` est le nom affiché dans le menu, `@locale` la locale Windows utilisée pour chercher sans tenir compte des accents. `\n` est un retour à la ligne ; un texte entre guillemets garde ses espaces de début et de fin.
+- **Anglais intégré** : la table `kUiStrings` (`native-overlay/src/ui_strings_table.inc`) contient le texte anglais de chaque clé ; `en.txt` en est la copie servant de modèle aux traducteurs (un test vérifie qu'ils sont identiques). Une clé absente d'un fichier, ou dont les `%d`/`%s`… diffèrent de l'anglais, s'affiche en anglais : une traduction abîmée ne peut pas faire planter le jeu.
+- **Choix de la langue** : `ui_language=<code>` dans le `.ini` (les anciennes valeurs `english`, `french`, `chinese`, `cn` restent comprises). Au premier lancement, la langue de Windows si un fichier existe (`pt-BR`, puis `pt`), sinon l'anglais. Le bouton de langue parcourt les fichiers présents, dans l'ordre des codes. Si le fichier de la langue choisie manque (par exemple après une mise à jour), le réglage est conservé, l'interface s'affiche en anglais et le menu montre `[code]`. Le chinois garde Gamersky comme source par défaut et ses étiquettes de recherche rapide.
+- **Marqueurs** : `data/markers.<code>.json` donne les noms de groupes et de catégories (clé : nom anglais) et le titre et la description de chaque marqueur MapGenie (clé : son identifiant, celui de la clé de progression `mg:<id>`). Le français (1 597 titres, 3 155 descriptions, 122 noms) est dans `markers.fr.json` ; `mapgenie.json` ne contient plus que les textes d'origine. Coordonnées, identifiants et clés de progression sont inchangés. Le changement de langue s'applique sans redémarrer, recherche comprise.
+- **Scripts** : `scripts/localize_mapgenie_fr.py` produit `markers.fr.json` (modèle Argos EN→FR, plus un glossaire manuel ; outils non versionnés) ; `scripts/make_marker_template.py <code>` prépare le fichier d'une nouvelle langue en gardant ses traductions existantes ; `scripts/check_translations.py` contrôle les fichiers (mêmes règles que le mod), lancé aussi par GitHub sur chaque pull request (`.github/workflows/translations.yml`) ; `scripts/snapshot_ui_texts.py` a relevé les textes de la 1.4 qui servent de référence de non-régression (`native-overlay/tests/data/`).
+- Guide pour les contributeurs : [TRADUIRE.md](TRADUIRE.md).
 
 ### Alignement des icônes en ultralarge
 
@@ -135,7 +134,9 @@ Prérequis : Visual Studio Build Tools 2022 (MSVC x64).
 .\build-fr\leonida_native_verify.exe <dossier LeonidaMap installé>
 ```
 
-Le programme de vérification (`native-overlay/tests/test_verify.cpp`) contrôle la configuration, la projection (dont les cas ultralarges), la synchronisation caméra, les données françaises, le suivi de collecte, la table des objets du jeu (familles, ensembles, compteurs de catégorie), le rattrapage au chargement (correspondances apprises, familles et catégories entières), le choix des objets proches pour la mini-carte, les règles d'icônes et d'étiquettes, et un rendu Direct2D hors écran. Il ne modifie ni `progress.json` ni le `.ini`.
+Lancé depuis la racine du dépôt, il compare aussi les textes aux relevés de la 1.4 (`native-overlay/tests/data/`). Les scripts Python ont leurs propres tests : `python -m unittest discover -s scripts/tests`.
+
+Le programme de vérification (`native-overlay/tests/test_verify.cpp`) contrôle la configuration, la projection (dont les cas ultralarges), la synchronisation caméra, les données françaises, le suivi de collecte, les fichiers de langue (lecture, repli sur l'anglais, contrôles des contributions, textes de la 1.4 inchangés en anglais, français et chinois, textes des marqueurs par langue), la table des objets du jeu (familles, ensembles, compteurs de catégorie), le rattrapage au chargement (correspondances apprises, familles et catégories entières), le choix des objets proches pour la mini-carte, les règles d'icônes et d'étiquettes, et un rendu Direct2D hors écran. Il ne modifie ni `progress.json` ni le `.ini`.
 
 ## Installer
 

@@ -85,7 +85,6 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
             g.source = src;
             g.name = jg.getString("name");
             g.wname = MapDataStore::utf8ToWide(g.name);
-            g.wnameFr = MapDataStore::utf8ToWide(jg.getString("nameFr"));
             g.rgb = parseHexRgb(jg.getString("color"), 0x38E8FF);
             g.expanded = false;
             int gIdx = static_cast<int>(groups.size());
@@ -98,7 +97,6 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
                     c.source = src;
                     c.name = jc.getString("name");
                     c.wname = MapDataStore::utf8ToWide(c.name);
-                    c.wnameFr = MapDataStore::utf8ToWide(jc.getString("nameFr"));
                     c.rgb = parseHexRgb(jc.getString("color"), g.rgb);
                     if (auto* r = jc.get("iconRect"); r && r->isArray() && r->arr.size() == 4) {
                         c.iconRect.x = static_cast<int>(r->arr[0].num);
@@ -144,11 +142,9 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
             m.progressKey = std::string(prefix) + std::to_string(m.id);
             m.title = jm.getString("title");
             m.wtitle = MapDataStore::utf8ToWide(m.title);
-            m.wtitleFr = MapDataStore::utf8ToWide(jm.getString("titleFr"));
             m.titleLower = MapDataStore::toLowerAscii(m.title);
             m.desc = jm.getString("desc");
             m.wdesc = MapDataStore::utf8ToWide(m.desc);
-            m.wdescFr = MapDataStore::utf8ToWide(jm.getString("descFr"));
             m.tx = jm.getNumber("tx");
             m.ty = jm.getNumber("ty");
             m.wx = jm.getNumber("wx");
@@ -283,6 +279,44 @@ bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
     return ok1 || ok2;
 }
 
+bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code) {
+    for (auto& g : mapgenie.groups) g.wnameLocal.clear();
+    for (auto& c : mapgenie.categories) c.wnameLocal.clear();
+    for (auto& m : mapgenie.markers) {
+        m.wtitleLocal.clear();
+        m.wdescLocal.clear();
+    }
+    if (code.empty()) return false;
+    std::ifstream f(dataDir / ("markers." + code + ".json"), std::ios::binary);
+    if (!f.is_open()) return false;
+    std::ostringstream ss;
+    ss << f.rdbuf();
+    Json root;
+    if (!Json::parse(ss.str(), root) || !root.isObject()) {
+        vh::log("Failed to parse JSON: markers.%s.json", code.c_str());
+        return false;
+    }
+    if (const Json* names = root.get("groups"); names && names->isObject()) {
+        for (auto& g : mapgenie.groups) {
+            if (const Json* t = names->get(g.name); t && t->isString()) g.wnameLocal = utf8ToWide(t->str);
+        }
+    }
+    if (const Json* names = root.get("categories"); names && names->isObject()) {
+        for (auto& c : mapgenie.categories) {
+            if (const Json* t = names->get(c.name); t && t->isString()) c.wnameLocal = utf8ToWide(t->str);
+        }
+    }
+    if (const Json* texts = root.get("markers"); texts && texts->isObject()) {
+        for (auto& m : mapgenie.markers) {
+            const Json* entry = texts->get(std::to_string(m.id));
+            if (!entry || !entry->isObject()) continue;
+            m.wtitleLocal = utf8ToWide(entry->getString("title"));
+            m.wdescLocal = utf8ToWide(entry->getString("desc"));
+        }
+    }
+    return true;
+}
+
 bool MapDataStore::toggleCollected(const MarkerRef& ref) {
     const Marker* m = getMarker(ref);
     if (!m) return false;
@@ -392,16 +426,17 @@ const Category* MapDataStore::getCategory(const MarkerRef& ref) const {
 
 void MapDataStore::search(MapSource activeSource, const std::string& utf8Query,
                           double playerWx, double playerWy, bool hideCollected,
-                          std::vector<MarkerRef>& outResults, size_t maxResults, UiLanguage language) const {
+                          std::vector<MarkerRef>& outResults, size_t maxResults, const std::wstring& locale) const {
     outResults.clear();
     std::string q = toLowerAscii(utf8Query);
     if (q.empty()) return;
-    const std::wstring frenchQuery = language == UiLanguage::Fr ? utf8ToWide(q) : std::wstring{};
-    auto matchFrench = [&](const std::wstring& text) {
-        if (frenchQuery.empty() || text.empty()) return -1;
-        return FindNLSStringEx(L"fr-FR", FIND_FROMSTART | NORM_IGNORECASE | NORM_IGNORENONSPACE,
+    // Texts of the interface language: accent- and case-blind, with the language's locale
+    const std::wstring localQuery = locale.empty() ? std::wstring{} : utf8ToWide(q);
+    auto matchLocal = [&](const std::wstring& text) {
+        if (localQuery.empty() || text.empty()) return -1;
+        return FindNLSStringEx(locale.c_str(), FIND_FROMSTART | NORM_IGNORECASE | NORM_IGNORENONSPACE,
                                text.c_str(), static_cast<int>(text.size()),
-                               frenchQuery.c_str(), static_cast<int>(frenchQuery.size()),
+                               localQuery.c_str(), static_cast<int>(localQuery.size()),
                                nullptr, nullptr, nullptr, 0);
     };
 
@@ -419,14 +454,14 @@ void MapDataStore::search(MapSource activeSource, const std::string& utf8Query,
             if (hideCollected && progress.isCollected(m.progressKey)) continue;
             int score = 0;
             const auto titleMatch = m.titleLower.find(q);
-            const int frenchTitleMatch = matchFrench(m.wtitleFr);
-            if (titleMatch != std::string::npos || frenchTitleMatch >= 0) {
-                score = (titleMatch == 0 || frenchTitleMatch == 0) ? 3 : 2;
+            const int localTitleMatch = matchLocal(m.wtitleLocal);
+            if (titleMatch != std::string::npos || localTitleMatch >= 0) {
+                score = (titleMatch == 0 || localTitleMatch == 0) ? 3 : 2;
             } else if (m.catIndex >= 0 && (toLowerAscii(ds.categories[m.catIndex].name).find(q) != std::string::npos ||
-                                          matchFrench(ds.categories[m.catIndex].wnameFr) >= 0)) {
+                                          matchLocal(ds.categories[m.catIndex].wnameLocal) >= 0)) {
                 score = 2;
             } else if ((!m.desc.empty() && toLowerAscii(m.desc).find(q) != std::string::npos) ||
-                       matchFrench(m.wdescFr) >= 0) {
+                       matchLocal(m.wdescLocal) >= 0) {
                 score = 1;
             }
             if (score > 0) {

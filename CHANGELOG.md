@@ -2,6 +2,13 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.5 — 14 décembre 2026
+
+- **Traductions ouvertes** : chaque langue est désormais un fichier texte (`data/lang/<code>.txt` pour l'interface, `data/markers.<code>.json` pour les marqueurs). Ajouter une langue ne demande ni programmation ni compilation ; le guide [TRADUIRE.md](TRADUIRE.md) explique comment la faire traduire par une IA, la tester et la proposer.
+- Le menu propose toutes les langues présentes ; ce qui n'est pas traduit s'affiche en anglais.
+- Vérification automatique des traductions proposées, sur GitHub et dans les tests du mod.
+- Aucun texte ne change en français, en anglais ou en chinois.
+
 ## 1.4 — 14 décembre 2026
 
 - **Rattrapage au chargement des familles par position** (art urbain, montres, tatouages, météorites, WAiNK…) :

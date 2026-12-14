@@ -1,9 +1,14 @@
-"""Add optional French display fields to a MapGenie dataset using a local Argos model."""
+"""Writes markers.fr.json, the French texts of a MapGenie dataset, using a local Argos model.
+
+    python scripts/localize_mapgenie_fr.py assets/data/mapgenie.json assets/data/markers.fr.json <model>
+"""
 
 import argparse
 import json
 import re
 from pathlib import Path
+
+from split_marker_texts import extract_french, write_markers_file
 
 import ctranslate2
 import sentencepiece
@@ -123,7 +128,7 @@ def title_in_french(title, is_card):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    parser.add_argument("output", type=Path)
+    parser.add_argument("output", type=Path, help="markers.fr.json to write")
     parser.add_argument("model", type=Path, help="Extracted Argos English-to-French package")
     args = parser.parse_args()
     data = json.loads(args.source.read_text(encoding="utf-8-sig"))
@@ -179,7 +184,7 @@ def main():
                     text_fr = translations.get(body, body)
                 lines_fr.append(bullet + (f"{label} :" if label else "") + (" " if label and text_fr else "") + text_fr)
             marker["descFr"] = "\n".join(lines_fr).strip()
-    args.output.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    write_markers_file(args.output, "fr", *extract_french(data))
 
 
 if __name__ == "__main__":

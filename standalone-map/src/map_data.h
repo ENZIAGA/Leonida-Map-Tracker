@@ -57,7 +57,7 @@ struct Marker {
     std::wstring wdesc;
     double tx = 0.0;       // normalized [0,1] in z=8 tile (127,127)
     double ty = 0.0;
-    double wx = 0.0;       // calibrated GTA VI world coords
+    double wx = 0.0;       // calibrated game world coords
     double wy = 0.0;
 };
 

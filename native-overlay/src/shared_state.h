@@ -27,6 +27,9 @@ struct TeleportRequest {
     double wx = 0.0;
     double wy = 0.0;
     std::string label;
+    // Texts of the player's language (UTF-8), chosen by the overlay thread for the script thread
+    std::string notReadyText;
+    std::string doneFormat;  // "%s (%.0f, %.0f, Z=%.1f)" conversions, as the English one
 };
 
 struct SharedBridge {
@@ -125,12 +128,15 @@ struct SharedBridge {
         return telemetry;
     }
 
-    void requestTeleport(double wx, double wy, const std::string& label) {
+    void requestTeleport(double wx, double wy, const std::string& label,
+                         const std::string& notReadyText, const std::string& doneFormat) {
         std::lock_guard<std::mutex> lk(tpMtx);
         tpReq.pending = true;
         tpReq.wx = wx;
         tpReq.wy = wy;
         tpReq.label = label;
+        tpReq.notReadyText = notReadyText;
+        tpReq.doneFormat = doneFormat;
     }
 
     bool takeTeleport(TeleportRequest& out) {
