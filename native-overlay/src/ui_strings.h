@@ -66,6 +66,14 @@ private:
 
 // The file for a Windows language name ("pt-BR", then "pt"), else "en".
 std::string chooseLanguageFor(const std::filesystem::path& langDir, const std::wstring& windowsLanguage);
+// Label of the language button: the file's "language.short", or the code in capitals when the
+// language file is missing (so it agrees with the "[code]" shown in the settings).
+std::wstring languageShortLabel(const Translations& texts);
+
+// The teleport message, whole: the label is never cut, inside a character or elsewhere.
+// format has the conversions of the English "Teleported to %s (%.0f, %.0f, Z=%.1f)".
+std::string formatTeleportDone(const std::string& format, const std::string& label, double x, double y, double z);
+
 // First run: chooseLanguageFor the Windows display language.
 std::string chooseInitialLanguage(const std::filesystem::path& langDir);
 

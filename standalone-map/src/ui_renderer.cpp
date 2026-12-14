@@ -298,8 +298,8 @@ void UiRenderer::renderMinimap(ID2D1DeviceContext* dc, OverlayAppState& st, Tile
     if (tel.valid) {
         st.cfg.cal.worldToTile01(tel.wx, tel.wy, ptx, pty);
     }
-    float playerCw = gtaHeadingToScreenCwRad(tel.pedHeadingRad);
-    float camCw    = gtaHeadingToScreenCwRad(tel.camHeadingRad);
+    float playerCw = headingToScreenCwRad(tel.pedHeadingRad);
+    float camCw    = headingToScreenCwRad(tel.camHeadingRad);
     float mapRotRad = st.cfg.minimapRotate ? -camCw : 0.0f;  // rotate map opposite camera yaw so forward is UP
     float mcx = (mapR.left + mapR.right) * 0.5f;
     float mcy = (mapR.top + mapR.bottom) * 0.5f;
@@ -622,7 +622,7 @@ void UiRenderer::renderBigMapMarkers(ID2D1DeviceContext* dc, OverlayAppState& st
         st.cfg.cal.worldToTile01(tel.wx, tel.wy, ptx, pty);
         float px = 0, py = 0;
         st.tile01ToScreen(ptx, pty, px, py);
-        renderPlayerArrow(dc, px, py, gtaHeadingToScreenCwRad(tel.pedHeadingRad), 11.5f);
+        renderPlayerArrow(dc, px, py, headingToScreenCwRad(tel.pedHeadingRad), 11.5f);
     }
 
     // 7. Gamepad center crosshair reticle (shown when using controller on map canvas)

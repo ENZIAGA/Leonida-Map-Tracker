@@ -7,6 +7,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include "../src/game_sync.h"
 #include "../src/ui_strings.h"
 #include "../src/json_mini.h"
@@ -151,6 +152,40 @@ int main(int argc, char** argv) {
         CHECK(lmap::chooseLanguageFor(langDir, L"pt-BR") == "pt-BR");
         CHECK(lmap::chooseLanguageFor(langDir, L"de-DE") == "en");
         CHECK(lmap::chooseLanguageFor(langDir, L"") == "en");
+        // Bytes that are not UTF-8 are reported, as scripts/check_translations.py does
+        writeFile("ww.txt", "@name = W\na.b = caf\xE9\n");
+        lmap::LanguageFile latin;
+        CHECK(lmap::parseLanguageFile(langDir / "ww.txt", latin));
+        CHECK(latin.problems.size() == 1 && latin.problems[0].find("UTF-8") != std::string::npos);
+        // The language button shows the code itself when the file is missing
+        static const lmap::UiStringDef shortTable[] = {{"language.short", L"EN"}};
+        tr.load(langDir, "es", shortTable, 1);
+        CHECK(lmap::languageShortLabel(tr) == L"ES");
+        tr.load(langDir, "xx", shortTable, 1);
+        CHECK(lmap::languageShortLabel(tr) == L"EN");  // xx.txt has no language.short: English
+        // The teleport message is never cut, even inside a long accented title
+        std::string longTitle;
+        for (int i = 0; i < 200; ++i) longTitle += "\xC3\xA9";  // "é" x 200
+        const std::string done = lmap::formatTeleportDone("Téléportation vers %s (%.0f, %.0f, Z=%.1f)", longTitle, 1.0, 2.0, 3.5);
+        CHECK(done.find(longTitle) != std::string::npos && done.size() > 400);
+        CHECK(done.size() > 18 && done.compare(done.size() - 14, 14, " (1, 2, Z=3.5)") == 0);
+        // Language cycling ignores case: "pt-BR" in the .ini, "pt-br.txt" on disk
+        {
+            const auto root = std::filesystem::temp_directory_path() / "leonida_cycle_test";
+            std::filesystem::remove_all(root);
+            std::filesystem::create_directories(root / "data" / "lang");
+            { std::ofstream(root / "data" / "lang" / "en.txt") << "@name = English\n"; }
+            { std::ofstream(root / "data" / "lang" / "pt-br.txt") << "@name = Português\n"; }
+            lmap::OverlayAppState cycle;
+            cycle.baseDir = root;
+            cycle.cfg.uiLanguage = "pt-BR";
+            CHECK(cycle.nextLanguage() == "en");
+            cycle.cfg.uiLanguage = "en";
+            CHECK(cycle.nextLanguage() == "pt-br");
+            cycle.cfg.uiLanguage = "es";  // not on disk: the first one after it
+            CHECK(cycle.nextLanguage() == "pt-br");
+            std::filesystem::remove_all(root);
+        }
         std::filesystem::remove_all(langDir);
     }
     std::printf("[PASS] Language files: parsing, fallback, format checks\n");
@@ -167,6 +202,7 @@ int main(int argc, char** argv) {
         CHECK(en.name == L"English" && fr.name == L"Français" && zh.name == L"简体中文");
         CHECK(fr.locale == L"fr-FR" && zh.locale == L"zh-CN");
         CHECK(en.entries.size() == lmap::kUiStringCount && lmap::kUiStringCount > 90);
+        for (const auto& [key, text] : en.entries) CHECK(text.find(L"GTA") == std::wstring::npos);
         for (size_t i = 0; i < lmap::kUiStringCount; ++i) {
             const auto& def = lmap::kUiStrings[i];
             CHECK(en.entries.count(def.key) == 1 && en.entries.at(def.key) == def.en);
@@ -194,6 +230,12 @@ int main(int argc, char** argv) {
             };
             std::string line;
             size_t checked = 0;
+            // English texts reworded on purpose since 1.4 (the game is no longer named): old -> new
+            const std::map<std::wstring, std::wstring> reworded = {
+                {L"○ Open GTA VI world map (M / Pause Map) to project pins", L"○ Open the game's world map (M / Pause Map) to project pins"},
+                {L"● Synced to GTA VI Native Map  (", L"● Synced to the game's map  ("},
+            };
+            size_t rewordedSeen = 0;
             while (std::getline(tsv, line)) {
                 if (!line.empty() && line.back() == '\r') line.pop_back();
                 if (line.empty() || line[0] == '#') continue;
@@ -202,16 +244,20 @@ int main(int argc, char** argv) {
                 const std::wstring wen = unescapeTsv(line.substr(0, t1));
                 const std::wstring wzh = unescapeTsv(line.substr(t1 + 1, t2 - t1 - 1));
                 const std::wstring wfr = unescapeTsv(line.substr(t2 + 1));
+                const auto newEn = reworded.find(wen);
+                const std::wstring expectedEn = newEn == reworded.end() ? wen : newEn->second;
+                rewordedSeen += newEn == reworded.end() ? 0 : 1;
                 bool found = en.name == wen && zh.name == wzh && fr.name == wfr;
                 for (const auto& [key, text] : en.entries) {
                     if (found) break;
-                    found = text == wen && zh.entries.count(key) && zh.entries.at(key) == wzh && fr.entries.at(key) == wfr;
+                    found = text == expectedEn && zh.entries.count(key) && zh.entries.at(key) == wzh && fr.entries.at(key) == wfr;
                 }
                 if (!found) std::fprintf(stderr, "[FAIL] 1.4 text not reproduced: %s\n", line.c_str());
                 CHECK(found);
                 ++checked;
             }
             CHECK(checked >= 100);
+            CHECK(rewordedSeen == reworded.size());
         }
     }
     std::printf("[PASS] Interface languages: en.txt = built-in table, fr.txt complete, 1.4 texts unchanged\n");
@@ -457,16 +503,25 @@ int main(int argc, char** argv) {
         CHECK(otis->displayTitle() == L"Otis Adams – Bleu sarcelle");
         CHECK(!st.data.applyMarkerLanguage(dataDir, "es"));
         CHECK(otis->displayTitle() == L"Otis Adams - Teal");
-        // Every id of markers.fr.json exists in mapgenie.json
+        // Every id of every markers.<code>.json exists in mapgenie.json
         {
-            std::ifstream raw(dataDir / "markers.fr.json", std::ios::binary);
-            std::ostringstream all;
-            all << raw.rdbuf();
-            lmap::Json fr;
-            CHECK(lmap::Json::parse(all.str(), fr) && fr.getString("language") == "fr");
             std::unordered_set<std::string> ids;
             for (const auto& marker : st.data.mapgenie.markers) ids.insert(std::to_string(marker.id));
-            for (const auto& [markerId, entry] : fr.get("markers")->obj) CHECK(ids.count(markerId) == 1);
+            size_t files = 0;
+            for (const auto& entry : std::filesystem::directory_iterator(dataDir)) {
+                const std::wstring name = entry.path().filename().wstring();
+                if (name.rfind(L"markers.", 0) != 0 || entry.path().extension() != L".json") continue;
+                std::ifstream raw(entry.path(), std::ios::binary);
+                std::ostringstream all;
+                all << raw.rdbuf();
+                lmap::Json texts;
+                CHECK(lmap::Json::parse(all.str(), texts) && texts.isObject());
+                if (const auto* markers = texts.get("markers")) {
+                    for (const auto& [markerId, value] : markers->obj) CHECK(ids.count(markerId) == 1);
+                }
+                ++files;
+            }
+            CHECK(files >= 1);
         }
         CHECK(st.data.applyMarkerLanguage(dataDir, "fr"));
         std::printf("[PASS] French MapGenie card, original text, search, and progress key\n");

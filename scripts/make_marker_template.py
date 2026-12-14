@@ -2,8 +2,10 @@
 
     python scripts/make_marker_template.py es [--data assets/data]
 
-Every group, category and marker of mapgenie.json is listed with its English text; the texts an
-existing markers.<code>.json already translates are kept, and markers no longer in the data dropped.
+Every group, category and marker of mapgenie.json is listed with its English text, and each marker
+keeps that English under "source" (a reference, never translated). On a new run, a text that differs
+from its "source" counts as translated and is kept; one still equal to it follows the new English;
+markers no longer in the data are dropped.
 """
 
 import argparse
@@ -38,12 +40,20 @@ def main(argv=None):
     for marker in dataset.get("markers", []):
         key = str(marker["id"])
         done = old_markers.get(key, {})
-        entry = {}
-        for field, source in (("title", marker.get("title", "")), ("desc", marker.get("desc", ""))):
-            text = done.get(field) or source
+        old_source = done.get("source")  # absent: a file not made by this script, all kept
+        entry, source = {}, {}
+        for field in ("title", "desc"):
+            english = marker.get(field, "")
+            text = done.get(field) or ""
+            untranslated = old_source is not None and text == old_source.get(field, "")
+            if not text or untranslated:
+                text = english
             if text:
                 entry[field] = text
+            if english:
+                source[field] = english
         if entry:
+            entry["source"] = source
             markers[key] = entry
 
     write_markers_file(target, args.code, groups, categories, markers)

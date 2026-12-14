@@ -1,6 +1,7 @@
 #include <windows.h>
 #include "ui_strings.h"
 #include <algorithm>
+#include <cstdio>
 #include <cwctype>
 #include <fstream>
 #include <sstream>
@@ -64,6 +65,10 @@ bool parseLanguageFile(const std::filesystem::path& path, LanguageFile& out) {
     std::string bytes = all.str();
     if (bytes.size() >= 3 && bytes.compare(0, 3, "\xEF\xBB\xBF") == 0) bytes.erase(0, 3);
 
+    if (!bytes.empty() && MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(),
+                                              static_cast<int>(bytes.size()), nullptr, 0) == 0) {
+        out.problems.push_back("not UTF-8: save the file as UTF-8");  // read anyway, bad bytes replaced
+    }
     std::istringstream in(bytes);
     std::string line;
     int number = 0;
@@ -186,6 +191,22 @@ std::vector<std::string> Translations::availableCodes(const std::filesystem::pat
     }
     std::sort(codes.begin(), codes.end());
     return codes;
+}
+
+std::wstring languageShortLabel(const Translations& texts) {
+    if (texts.fileFound()) return texts.text("language.short");
+    std::wstring code;
+    for (char c : texts.code()) code.push_back(static_cast<wchar_t>(std::toupper(static_cast<unsigned char>(c))));
+    return code;
+}
+
+std::string formatTeleportDone(const std::string& format, const std::string& label, double x, double y, double z) {
+    const int n = std::snprintf(nullptr, 0, format.c_str(), label.c_str(), x, y, z);
+    if (n <= 0) return label;
+    std::string out(static_cast<size_t>(n) + 1, '\0');
+    std::snprintf(out.data(), out.size(), format.c_str(), label.c_str(), x, y, z);
+    out.resize(static_cast<size_t>(n));
+    return out;
 }
 
 std::string chooseLanguageFor(const std::filesystem::path& langDir, const std::wstring& windowsLanguage) {

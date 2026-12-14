@@ -8,6 +8,8 @@ on:
       - "assets/data/markers.*.json"
       - "assets/data/mapgenie.json"
       - "scripts/check_translations.py"
+      - "scripts/make_marker_template.py"
+      - "scripts/split_marker_texts.py"
       - "scripts/tests/**"
   push:
     paths:
@@ -15,6 +17,8 @@ on:
       - "assets/data/markers.*.json"
       - "assets/data/mapgenie.json"
       - "scripts/check_translations.py"
+      - "scripts/make_marker_template.py"
+      - "scripts/split_marker_texts.py"
       - "scripts/tests/**"
 
 permissions:

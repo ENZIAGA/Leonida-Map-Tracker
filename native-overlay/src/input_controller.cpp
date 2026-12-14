@@ -90,8 +90,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             break;
         case BTN_LANG_TOGGLE:
         case SET_UI_LANGUAGE:
-            st.setLanguage(st.nextLanguage());
-            st.saveConfig();
+            st.setLanguage(st.nextLanguage());  // saves the setting
             st.showToast(tr(st, "language.toast"));
             break;
         case BTN_TAB_FILTERS:

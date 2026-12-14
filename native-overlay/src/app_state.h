@@ -175,8 +175,16 @@ struct OverlayAppState {
     std::string nextLanguage() const {
         const auto codes = Translations::availableCodes(langDir());
         if (codes.empty()) return cfg.uiLanguage;
-        auto it = std::upper_bound(codes.begin(), codes.end(), cfg.uiLanguage);
-        return it == codes.end() ? codes.front() : *it;
+        // Compared without case: "pt-BR" in the .ini is the file "pt-br.txt"
+        auto lower = [](std::string s) {
+            for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            return s;
+        };
+        const std::string current = lower(cfg.uiLanguage);
+        for (const auto& code : codes) {
+            if (lower(code) > current) return code;
+        }
+        return codes.front();
     }
 
     void setLanguage(const std::string& code) {

@@ -374,7 +374,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                  D2D1::RectF(x0, y, x1 - 76.0f, y + 24.0f), m_brush.Get());
 
     D2D1_RECT_F langR = D2D1::RectF(x1 - 74.0f, y, x1 - 30.0f, y + 24.0f);
-    drawPillButton(dc, st, BTN_LANG_TOGGLE, langR, tr(st, "language.short"), true,
+    drawPillButton(dc, st, BTN_LANG_TOGGLE, langR, languageShortLabel(st.texts).c_str(), true,
                    ptIn(langR, st.mouseX, st.mouseY), 0x38E8FF);
 
     D2D1_RECT_F closeR = D2D1::RectF(x1 - 26.0f, y, x1, y + 24.0f);

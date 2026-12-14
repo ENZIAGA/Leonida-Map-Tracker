@@ -2,6 +2,16 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.6 — 14 décembre 2026
+
+- Les deux textes anglais qui nommaient le jeu disent maintenant « the game's map ».
+- Bouton de langue : il affiche le code de la langue (par exemple `ES`) quand son fichier manque, et le changement de langue ignore les majuscules des noms de fichiers (`pt-BR` / `pt-br.txt`).
+- Message de téléportation jamais coupé, même avec un long titre accentué.
+- Contrôle des traductions : un fichier qui n'est pas en UTF-8 est signalé aussi par les tests du mod ; tous les fichiers `markers.*.json` sont vérifiés.
+- Modèle de traduction des marqueurs : chaque texte garde sa référence anglaise (`source`), pour qu'une mise à jour des données remplace les textes pas encore traduits.
+- Nettoyage : réglages écrits une seule fois par changement de langue ; un nom de fonction ne cite plus le jeu.
+- Vérifié en jeu : montres, lieux WAiNK, découvertes sous-marines et météorites sont cochés tout seuls au ramassage (le bon marqueur, à 0–2 m).
+
 ## 1.5 — 14 décembre 2026
 
 - **Traductions ouvertes** : chaque langue est désormais un fichier texte (`data/lang/<code>.txt` pour l'interface, `data/markers.<code>.json` pour les marqueurs). Ajouter une langue ne demande ni programmation ni compilation ; le guide [TRADUIRE.md](TRADUIRE.md) explique comment la faire traduire par une IA, la tester et la proposer.

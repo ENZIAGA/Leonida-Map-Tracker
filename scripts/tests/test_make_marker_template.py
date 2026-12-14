@@ -36,8 +36,9 @@ class MakeTemplateTest(unittest.TestCase):
         self.assertEqual(data["language"], "es")
         self.assertEqual(data["groups"], {"Exploration": "Exploration"})
         self.assertEqual(data["categories"], {"Watch": "Watch"})
-        self.assertEqual(data["markers"]["5"], {"title": "Gold watch", "desc": "On the table"})
-        self.assertEqual(data["markers"]["6"], {"title": "Silver watch"})
+        self.assertEqual(data["markers"]["5"], {"title": "Gold watch", "desc": "On the table",
+                                                "source": {"title": "Gold watch", "desc": "On the table"}})
+        self.assertEqual(data["markers"]["6"], {"title": "Silver watch", "source": {"title": "Silver watch"}})
 
     def test_existing_translations_are_kept(self):
         (self.dir / "markers.es.json").write_text(json.dumps({
@@ -46,8 +47,20 @@ class MakeTemplateTest(unittest.TestCase):
         self.assertEqual(make_marker_template.main(["es", "--data", str(self.dir)]), 0)
         data = self.read("es")
         self.assertEqual(data["categories"], {"Watch": "Reloj"})
-        self.assertEqual(data["markers"]["5"], {"title": "Reloj de oro", "desc": "On the table"})
+        self.assertEqual(data["markers"]["5"]["title"], "Reloj de oro")
+        self.assertEqual(data["markers"]["5"]["desc"], "On the table")
         self.assertNotIn("999", data["markers"])  # marker no longer in the data
+
+    def test_untranslated_copy_follows_new_english(self):
+        # A text still equal to its English source was never translated: a new English replaces it
+        (self.dir / "markers.es.json").write_text(json.dumps({"language": "es", "markers": {
+            "5": {"title": "Old gold watch", "desc": "Mesa", "source": {"title": "Old gold watch", "desc": "On the table"}}}}),
+            encoding="utf-8")
+        self.assertEqual(make_marker_template.main(["es", "--data", str(self.dir)]), 0)
+        entry = self.read("es")["markers"]["5"]
+        self.assertEqual(entry["title"], "Gold watch")      # English changed, was untranslated
+        self.assertEqual(entry["desc"], "Mesa")             # translated: kept
+        self.assertEqual(entry["source"], {"title": "Gold watch", "desc": "On the table"})
 
 
 if __name__ == "__main__":

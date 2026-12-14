@@ -69,11 +69,12 @@ Return the whole file, nothing else.
    ```text
    Translate the values of this JSON file of game map markers from English to <LANGUAGE>.
    Translate only the texts of "title", "desc" and the values under "groups" and "categories".
-   Never change the keys (names on the left, numbers), the structure, or "language".
+   Never change the keys (names on the left, numbers), the structure, "language", or anything
+   under "source" (the English reference, kept as it is).
    Keep "\n", bullet points, and the proper names of the game (places, characters, items).
    Return valid JSON only.
    ```
-3. Relancer la commande de l'étape 1 après une mise à jour des données ajoute les nouveaux marqueurs sans perdre vos traductions.
+3. Chaque marqueur garde son texte anglais sous `source` : c'est une référence, à ne pas traduire. Relancer la commande de l'étape 1 après une mise à jour des données ajoute les nouveaux marqueurs sans perdre vos traductions, et met à jour les textes pas encore traduits.
 
 ## 3. Tester en jeu
 

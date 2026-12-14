@@ -41,7 +41,7 @@ inline double distanceMeters(double wx1, double wy1, double wx2, double wy2) {
 
 // Convert the game's entity/camera heading (radians, 0 = North/+Y, CCW positive)
 // into screen clockwise rotation in radians (0 = Up/North, CW positive).
-inline float gtaHeadingToScreenCwRad(float rawHeading) {
+inline float headingToScreenCwRad(float rawHeading) {
     constexpr float kPi = 3.14159265358979323846f;
     float rad = rawHeading;
     if (std::fabs(rad) > 6.5f) {
