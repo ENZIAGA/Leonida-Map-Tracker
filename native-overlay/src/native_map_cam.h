@@ -84,12 +84,25 @@ struct NativeMapSnapshot {
         sy = ny * viewH;
     }
 
+    bool resolveProjectionExtent(float clientW, float clientH);
+
     bool projectWorldToDip(double wx, double wy, float viewW, float viewH, float& sx, float& sy) const {
         float nx = 0.0f, ny = 0.0f;
         if (!projectWorldToNorm(wx, wy, static_cast<double>(zPlane), nx, ny)) return false;
         normToDip(nx, ny, viewW, viewH, sx, sy);
         return true;
     }
+};
+
+class MapProjectionExtent {
+public:
+    // Retain the detected projection while the map pans or zooms.
+    void apply(NativeMapSnapshot& snap, int clientW, int clientH);
+
+private:
+    int m_clientW = 0, m_clientH = 0;
+    float m_viewportW = 0.0f, m_viewportH = 0.0f;
+    float m_projectionW = 0.0f, m_projectionH = 0.0f;
 };
 
 // Timestamped keyframe ring buffer that aligns overlay matrix presentation with the game's D3D12/DXGI render latency
@@ -105,6 +118,7 @@ public:
 
     // Sample interpolated (or smoothly extrapolated if delayMs < 0) snapshot at (nowSec - delayMs/1000.0)
     bool sample(double nowSec, int delayMs, NativeMapSnapshot& out) const;
+    bool holdLast(double nowSec, int delayMs, NativeMapSnapshot& out) const;
 
     size_t size() const { return m_samples.size(); }
 

@@ -1,110 +1,154 @@
-# Leonida Interactive Map Overlay (GTA VI PC / ViceHook)
+# Leonida-Map-Tracker
 
-> **⚠️ Important Notices / 重要声明**
-> - **100% AI-Generated / 全 AI 生成**：This entire project (C++ source code, Direct2D/DirectComposition overlay, data sync pipeline, UI, and documentation) was **generated entirely by AI**.
-> - **No Planned Updates — Free to Fork & Modify / 预计不会更新，可任意拿去修改**：Released under the permissive **MIT License**. You are completely free to fork, modify, redistribute, or extract any part of this project for your own needs. **No ongoing maintenance or future updates are planned** — if you want additional features, fixes, updated map data, or offsets for other builds/ports, feel free to fork this repo and customize it yourself!
-> - **No Game Files Included / 不包含任何游戏本体文件**：Contains only open-source C++ mod code, Python sync scripts, and third-party interactive map metadata/icons.
+French edition of Leonida Interactive Map: collectibles on the in-game map, with a tracker and game sync. By **Dimouch-Mod**.
 
-An in-game interactive collectibles & POI map overlay `.asi` plugin for **GTA VI PC ports** (`LarpCity` / `larp` + `ViceHook.dll`), combining **MapGenie (English)** and **Gamersky (Chinese)** datasets (~8,900+ markers), with **live English / 简体中文 UI switching**, collection progress tracking, search, walkthrough cards, and safe ground-probed teleportation.
+**Version `1.0.0-fr.10`** · [Français](#français) · [English](#english)
+
+> **Unofficial derivative.** This is a modified version **based on the original project LeonidaInteractiveMap 1.0.0** (MIT, © LeonidaInteractiveMap Contributors). It is not the original project and is not maintained by its authors. The original README is kept in [docs/README-upstream.md](docs/README-upstream.md).
 
 ---
 
-## Two Editions Included / 两个版本的区别
+## Français
 
-This repository provides **two independent `.asi` editions** that share the exact same `mods\LeonidaMap\` data folder and `progress.json` collection checklist. **Install only ONE `.asi` at a time** inside your `mods\` folder.
+Un plugin `.asi` qui affiche les objets à collectionner et les points d'intérêt **directement sur la carte du jeu**, en français, avec un suivi de ce qu'il reste à trouver.
 
-| Feature / 特性 | Edition 1: Native Map Overlay (`LeonidaNativeMap.asi`) ⭐ Recommended | Edition 2: Standalone Interactive Map (`LeonidaMap.asi`) |
+### Ce que cette édition ajoute
+
+- **Interface en français** (en plus de l'anglais et du chinois) et **3 155 descriptions MapGenie traduites**, ajoutées à côté des textes d'origine.
+- **Écrans ultralarges** sous VODKA : les icônes restent alignées sur la carte, sans clignotement pendant les déplacements.
+- **Suivi de collecte** : un panneau sur la carte indique, par groupe, ce qu'il reste à collecter. Il se déplace à la souris (menu ouvert).
+- **Synchronisation avec le jeu** : les cartes, flamants, boîtes à livres, doublons et une partie des paniers de basket que le jeu déclare trouvés se cochent tout seuls, y compris ceux ramassés avant d'installer le mod. Pour l'art urbain, les montres, les météorites et quelques autres familles, le marqueur le plus proche se coche au moment du ramassage.
+- **Import depuis la sauvegarde** (script optionnel) : magazines, braquages et cascades déjà faits.
+
+### Ce qui se coche tout seul, et ce qui ne le fait pas
+
+Le jeu ne dit pas tout : selon la famille d'objets, il indique lequel est trouvé, seulement qu'un objet l'est, ou rien du tout. Le comportement dépend donc de la famille.
+
+| Famille | Déjà ramassé avant d'installer le mod | Ramassé ensuite |
 |---|---|---|
-| **How it works / 实现方式** | **Projects markers 1:1 directly onto GTA VI's native world map** via read-only `MapCam` / `grcViewport` matrix reading (zero code hooks, no duplicate base map) | Draws an **independent full-screen interactive map + corner radar minimap** using bundled `4096×4096` Day/Night maps + optional online HD tiles (`z=13..15`) |
-| **Control UI / 控制方式** | Click-through on native map + compact left-side floating Control Menu (`N`) & hover detail card | Full standalone modal map (`N`) with left filter sidebar, detail card, and rotating/North-up corner minimap (`O`) |
-| **Input / 输入兼容** | **Pure Keyboard & Mouse** — intentionally removes all gamepad bindings so controller inputs are never hijacked from GTA VI | **Keyboard/Mouse + Full Gamepad** (Xbox & PlayStation via ViceHook SDL3/XInput: `LB+↓` map, `LB+↑` minimap, sticks, triggers, D-pad snap) |
-| **Motion Sync / 平移同步** | Tear-free matrix double-read + waitable DXGI swapchain (`MaxFrameLatency=1`) + live-tunable motion-sync buffer (`[` / `]` ±5ms) | Self-rendered smooth 60–144 FPS canvas |
-| **UI Language / 界面语言** | **English / 简体中文** (auto-detected on first launch + 1-click `EN`/`中文` switch, saved to `.ini`) | **English / 简体中文** (auto-detected on first launch + 1-click `EN`/`中文` switch, saved to `.ini`) |
-| **Build Dependency / 版本依赖** | Native camera offsets target GTA VI Xbox Series build `1.0.2.1` (`1794606036`); falls back gracefully if build differs | **No camera memory offsets needed** — uses only ViceHook natives (player/waypoint coords), more resilient across different builds |
-| **Asset Size / 资源体积** | Light (~2.8 MB: `data/` + `icons/` only, no base map tiles needed) | Standard (~4.4 MB: `data/` + `icons/` + `tiles/day_base.jpg` & `night_base.jpg`) |
+| Cartes à collectionner (480), flamants (125), boîtes à livres (7), doublons d'or (99), 46 des 100 paniers de basket | Coché au chargement de la partie | Coché tout seul |
+| Épaves de Kenton et leurs trésors | Coché en bloc : les 5 épaves espagnoles quand les 30 trésors sont trouvés, l'épave del Ocio quand ses 4 doublons le sont | Idem, pas trésor par trésor |
+| Variantes d'armes uniques (98), opérations illégales (38) | Coché seulement si un plugin de suivi les annonce sur le port local (par exemple `auto_tracker.asi` de LootGoblinTracker) | Idem |
+| Art urbain AHOL, montres, météorites, les 54 autres paniers de basket, tatouages et coiffures de magazine, lieux WAiNK et découvertes sous-marines, livres, BD et objets sans nom | **Non** : à cocher à la main (touche C) | Le marqueur non collecté le plus proche se coche au ramassage (60 m au plus) |
+| Magazines, braquages, cascades | Uniquement par le script d'import depuis la sauvegarde (outils tiers, voir la documentation technique) | À la main |
+| Véhicules remarquables, points de méditation, tout le reste | À la main | À la main |
+
+À savoir :
+
+- Le cochage par proximité n'a été vérifié en jeu que sur l'art urbain AHOL. Si vous vous téléportez juste après un ramassage, il peut ne rien cocher ou cocher un voisin de la même famille.
+- Le mod ne décoche jamais rien tout seul. Un point décoché à la main alors que le jeu le déclare trouvé sera recoché.
+- Trouver une solution pour les familles « à la main » est le prochain chantier.
+
+### Compatibilité
+
+| | |
+|---|---|
+| Jeu | build `1794606036` (Xbox Series 1.0.2.1) uniquement |
+| Environnement | VODKA avec ViceHook 0.3.3 (testé) ; LarpCity non testé avec cette édition |
+| Édition | NativeOverlay (`LeonidaNativeMap.asi`), clavier et souris |
+
+Sur un autre build, l'affichage sur la carte et la synchronisation se désactivent. Cette édition n'a été testée que sur une seule machine.
+
+### Installation
+
+1. Fermer le jeu.
+2. Télécharger l'archive depuis les *Releases* et copier le contenu de son dossier `mods` dans le dossier `mods` du jeu (à côté de `ViceHook.dll`) : `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
+3. Lancer le jeu et ouvrir la carte. Le fichier de réglages `LeonidaMap\LeonidaNativeMap.ini` est créé au premier lancement ; mettre `ui_language=fr` si l'interface n'est pas en français.
+
+N'installer qu'un seul `.asi` de carte à la fois.
+
+### Raccourcis
+
+| Touche | Action |
+|---|---|
+| N | Ouvrir ou fermer le menu (filtres, recherche, réglages) |
+| O | Afficher ou masquer les marqueurs |
+| C | Marquer le point survolé comme collecté |
+| G | Se téléporter au point survolé |
+| [ / ] | Ajuster le délai de synchronisation de la carte (±5 ms) |
+
+### Vie privée et sécurité
+
+- Le mod n'envoie rien sur Internet.
+- Il lit la mémoire du jeu sans la modifier et appelle une fonction du jeu pour savoir ce qui est trouvé.
+- Il écoute le port UDP 8766 sur la machine locale uniquement (127.0.0.1), en réception seule, pour les plugins de suivi qui y annoncent les objets trouvés.
+- Il n'écrit que dans son dossier `LeonidaMap` (réglages, progression, journaux optionnels).
+
+### Aller plus loin
+
+La documentation technique (fonctionnement, compilation, scripts, import depuis la sauvegarde) est dans [LISEZMOI-FR.md](LISEZMOI-FR.md).
 
 ---
 
-## Data Sources & Credits / 数据来源与致谢
+## English
 
-- **MapGenie GTA VI Leonida Interactive Map** (`https://mapgenie.io/grand-theft-auto-6/maps/leonida`, `mapId=1100`): English collectibles, POIs, regions (4,256 markers, 149 categories, 112 regions), official icon sprite atlas, and Day/Night map tiles.
-- **Gamersky GTA VI Interactive Map / 游民星空 GTA6 全收集互动地图** (`https://www.gamersky.com/tools/map/gta6/`, `gameMapId=261`): Chinese collectibles, POIs, walkthrough notes, and icons (4,652 markers, 109 categories, 36 regions).
-- **Coordinate Calibration & Ecosystem**: World-to-tile affine calibration derived from 99 landmark pairs referenced from the `Kerosene` community location list (`median residual < 9 m` across Leonida); built for `ViceHook.dll` and tested on `LarpCity` (`larp-v1.3.1-rc4` / `larp-amd`).
-- All map data, icons, and artwork belong to their respective owners (MapGenie, Gamersky, Rockstar Games). To refresh map data yourself, run `python scripts/sync_map_data.py`.
+An `.asi` plugin that draws collectibles and points of interest **directly on the in-game map**, with a French interface and a tracker of what is left to find. English and Chinese interfaces from the original project are kept.
 
----
+### What this edition adds
 
-## Installation / 安装步骤
+- **French interface** and **3,155 translated MapGenie descriptions**, stored next to the original texts.
+- **Ultrawide screens** under VODKA: icons stay aligned with the map and no longer flicker while panning.
+- **Collection tracker**: a panel on the map shows what is left per group. Drag it with the mouse while the menu is open.
+- **Game sync**: cards, flamingos, book swaps, doubloons and part of the basketball hoops that the game reports as found are ticked automatically, including those collected before installing the mod. For street art, watches, meteorites and a few other families, the nearest marker is ticked when you pick the item up.
+- **Save import** (optional script): magazines, robberies and stunts already done.
 
-1. Ensure your GTA VI PC port has **`ViceHook.dll`** installed inside the `mods\` folder.
-2. Download **ONE** of the two release archives (or build from source below):
-   - **Native Overlay (Recommended)**: Copy `LeonidaNativeMap.asi` and the `LeonidaMap\` folder (`data\` + `icons\`) into your game's `mods\` directory.
-   - **Standalone Map**: Copy `LeonidaMap.asi` and the `LeonidaMap\` folder (`data\` + `icons\` + `tiles\`) into your game's `mods\` directory.
-   ```text
-   <larp-folder>\
-   └── mods\
-       ├── ViceHook.dll
-       ├── LeonidaNativeMap.asi        <-- OR LeonidaMap.asi (pick one!)
-       └── LeonidaMap\
-           ├── data\                   (gamersky.json, mapgenie.json, calibration.json)
-           ├── icons\                  (gamersky_atlas.png, mapgenie_atlas.png)
-           └── tiles\                  (only needed for Standalone LeonidaMap.asi)
-   ```
-3. Launch the game. First run automatically selects **English** on non-Chinese Windows or **简体中文** on Chinese Windows — switch anytime via the **`EN` / `中文`** button inside the overlay.
+### What gets ticked automatically, and what does not
 
----
+The game does not tell everything: depending on the family, it says which item is found, only that one is, or nothing at all. So the behaviour depends on the family.
 
-## Controls / 操作说明
-
-### Edition 1: Native Map Overlay (`LeonidaNativeMap.asi` — Keyboard & Mouse Only)
-| Key | Action | 说明 |
+| Family | Already collected before installing the mod | Collected afterwards |
 |---|---|---|
-| `M` (game) | Open GTA VI native world map (pins project automatically) | 正常打开游戏原生地图，点位自动叠加 |
-| Hover Mouse | Highlight pin & show walkthrough detail card | 悬停点位高亮并弹出右侧攻略卡 |
-| `N` | Toggle left-side Control Menu (Filters / Search / Settings) | 打开 / 关闭左侧悬浮控制菜单 |
-| `O` | Toggle all overlay markers ON / OFF | 一键显示 / 隐藏所有叠加点位 |
-| `C` | Mark / unmark hovered or pinned marker as Collected | 标记 / 取消当前点位「已收集」 |
-| `G` | Safe ground-probed teleport to hovered or pinned marker | 安全传送至当前悬停或锁定点位 |
-| `Tab` | Cycle data source (Gamersky ZH → MapGenie EN → Merged) | 切换数据源（游民中文 / MapGenie 英文 / 双源合并） |
-| `[` / `]` | Live-tune motion-sync delay (`-5ms` / `+5ms`, auto-saved) | 实时微调移动同步延迟（点位超前按 `]`，落后按 `[`） |
-| `Esc` / Click map | Close Control Menu and return focus to game map | 关闭控制菜单并交还焦点给游戏地图 |
+| Collectible cards (480), flamingos (125), book swaps (7), gold doubloons (99), 46 of the 100 basketball hoops | Ticked when the save loads | Ticked automatically |
+| Kenton's wrecks and their treasures | Ticked as a block: the 5 Spanish wrecks once all 30 treasures are found, the del Ocio wreck once its 4 doubloons are | Same, not treasure by treasure |
+| Unique weapon variants (98), illegal operations (38) | Ticked only if a tracker plugin announces them on the local port (for example LootGoblinTracker's `auto_tracker.asi`) | Same |
+| AHOL street art, watches, meteorites, the other 54 basketball hoops, magazine tattoos and styles, WAiNK spots and underwater discoveries, books, comics and unnamed items | **No**: tick them by hand (C key) | The nearest uncollected marker is ticked on pickup (within 60 m) |
+| Magazines, robberies, stunts | Only through the save import script (third-party tools, see the technical documentation) | By hand |
+| Standout vehicles, meditation spots, everything else | By hand | By hand |
 
-### Edition 2: Standalone Interactive Map (`LeonidaMap.asi` — KB/M + Gamepad)
-| Keyboard / Mouse | Gamepad (Xbox / PS) | Action | 说明 |
-|---|---|---|---|
-| `N` | `LB + ↓` (`L1 + ↓`) | Open / close Standalone Big Map | 打开 / 关闭独立大地图 |
-| `O` | `LB + ↑` (`L1 + ↑`) | Toggle corner radar minimap | 开关角落雷达小地图 |
-| — | `LB + →` (`L1 + →`) | Cycle minimap zoom & rotation | 切换小地图缩放与北上/旋转 |
-| Drag / Wheel | `L-Stick` / `LT` `RT` | Pan & zoom map | 平移与缩放地图 |
-| Left-Click / Dbl-Click | `D-Pad` snap / `A` | Select pin / toggle collected | 选中点位 / 标记已收集 |
-| Right-Click / `G` | `X` (`□`) | Safe teleport to marker or cursor | 安全传送到点位或光标处 |
-| `Space` / `Tab` / `T` / `/` | `Y` / `RB` / `R3` / `LB` | Recenter / Source / Day-Night / Sidebar | 定位玩家 / 切源 / 日夜 / 侧栏 |
+Good to know:
+
+- Ticking by proximity has only been verified in game on AHOL street art. If you teleport right after a pickup, it may tick nothing, or a neighbour of the same family.
+- The mod never unticks anything by itself. A marker you untick while the game reports it as found gets ticked again.
+- Finding a solution for the "by hand" families is the next step.
+
+### Compatibility
+
+| | |
+|---|---|
+| Game | build `1794606036` (Xbox Series 1.0.2.1) only |
+| Runtime | VODKA with ViceHook 0.3.3 (tested); LarpCity untested with this edition |
+| Edition | NativeOverlay (`LeonidaNativeMap.asi`), keyboard and mouse |
+
+On any other build the map overlay and the game sync switch themselves off. This edition has only been tested on one machine.
+
+### Installation
+
+1. Close the game.
+2. Download the archive from *Releases* and copy the content of its `mods` folder into the game's `mods` folder (next to `ViceHook.dll`): `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
+3. Start the game and open the map. `LeonidaMap\LeonidaNativeMap.ini` is created on first launch; set `ui_language` to `fr`, `en` or `zh`.
+
+Install only one map `.asi` at a time.
+
+### Privacy and safety
+
+- The mod sends nothing over the Internet.
+- It reads the game's memory without changing it and calls one game function to know what is found.
+- It listens on UDP port 8766 on the local machine only (127.0.0.1), receive-only, for tracker plugins that announce found items there.
+- It only writes inside its own `LeonidaMap` folder (settings, progress, optional logs).
+
+### Building
+
+Visual Studio Build Tools 2022 (MSVC x64): run `build-fr\compile-local.cmd`, then `build-fr\leonida_native_verify.exe <installed LeonidaMap folder>`. See [LISEZMOI-FR.md](LISEZMOI-FR.md) (French) for details.
 
 ---
 
-## Building from Source / 从源码编译
+## Licences and credits
 
-Requires **Visual Studio 2022 (MSVC x64)** and **CMake 3.20+** (zero third-party C++ dependencies; links only standard Windows SDK Direct3D11 / Direct2D / DirectComposition / WIC libraries, static `/MT` CRT):
+- **Code**: MIT, see [LICENSE](LICENSE). Original project © LeonidaInteractiveMap Contributors; Leonida-Map-Tracker changes © Dimouch-Mod.
+- **`assets/data/game_items.txt`**: generated from the game ids listed by [Save Garage](https://github.com/NotHGM/save-garage) (NotHGM), and therefore distributed under **GPL-3.0**, see [assets/data/game_items.LICENSE.md](assets/data/game_items.LICENSE.md).
+- **Positions of doubloons and basketball hoops**: map data from [GTAVIMap](https://jeanropke.github.io/GTAVIMap/) by jeanropke.
+- **Map data and icons**: [MapGenie](https://mapgenie.io/grand-theft-auto-6/maps/leonida) and [Gamersky](https://www.gamersky.com/tools/map/gta6/), as shipped by the original project. French texts are translations of MapGenie's descriptions.
+- **Idea of syncing with the game's own collectible ids, and the list of still-unnamed collectible ids**: [LootGoblinTracker](https://github.com/Matotoru/LootGoblinTracker) by Matotoru. None of its code is included.
+- **Runtime**: [ViceHook](https://github.com/0x000NULL/vicehook), [VODKA](https://github.com/skuza-oss/vodka).
 
-```powershell
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release --parallel
-```
-
-Outputs in `build\Release\`:
-- `LeonidaNativeMap.asi` + `leonida_native_verify.exe`
-- `LeonidaMap.asi` + `leonida_verify.exe`
-
-To re-sync latest marker data & icons from Gamersky + MapGenie:
-```powershell
-pip install pillow
-python scripts/sync_map_data.py --zoom 12
-```
-
----
-
-## License & Verification / 许可与平台验证
-
-Released under the [MIT License](LICENSE). Feel free to fork, modify, and redistribute freely.
-
-portwatch-verify-hgnx9vrvyuwu
+All map data, icons and artwork belong to their respective owners (MapGenie, Gamersky, Rockstar Games). This project contains no game files. It is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, MapGenie or Gamersky. Use at your own risk.

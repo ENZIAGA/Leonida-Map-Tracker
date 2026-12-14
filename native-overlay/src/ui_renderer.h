@@ -25,6 +25,7 @@ private:
                           const PlayerTelemetry& tel);
     void renderNearbyHud(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                          const PlayerTelemetry& tel);
+    void renderCollectTracker(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons);
     void renderToast(ID2D1DeviceContext* dc, const OverlayAppState& st);
 
     void renderMarkerIcon(ID2D1DeviceContext* dc, IconAtlasManager& icons, MapSource src,

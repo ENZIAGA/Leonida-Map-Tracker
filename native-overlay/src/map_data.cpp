@@ -85,6 +85,7 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
             g.source = src;
             g.name = jg.getString("name");
             g.wname = MapDataStore::utf8ToWide(g.name);
+            g.wnameFr = MapDataStore::utf8ToWide(jg.getString("nameFr"));
             g.rgb = parseHexRgb(jg.getString("color"), 0x38E8FF);
             g.expanded = false;
             int gIdx = static_cast<int>(groups.size());
@@ -97,6 +98,7 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
                     c.source = src;
                     c.name = jc.getString("name");
                     c.wname = MapDataStore::utf8ToWide(c.name);
+                    c.wnameFr = MapDataStore::utf8ToWide(jc.getString("nameFr"));
                     c.rgb = parseHexRgb(jc.getString("color"), g.rgb);
                     if (auto* r = jc.get("iconRect"); r && r->isArray() && r->arr.size() == 4) {
                         c.iconRect.x = static_cast<int>(r->arr[0].num);
@@ -142,9 +144,11 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
             m.progressKey = std::string(prefix) + std::to_string(m.id);
             m.title = jm.getString("title");
             m.wtitle = MapDataStore::utf8ToWide(m.title);
+            m.wtitleFr = MapDataStore::utf8ToWide(jm.getString("titleFr"));
             m.titleLower = MapDataStore::toLowerAscii(m.title);
             m.desc = jm.getString("desc");
             m.wdesc = MapDataStore::utf8ToWide(m.desc);
+            m.wdescFr = MapDataStore::utf8ToWide(jm.getString("descFr"));
             m.tx = jm.getNumber("tx");
             m.ty = jm.getNumber("ty");
             m.wx = jm.getNumber("wx");
@@ -293,6 +297,56 @@ bool MapDataStore::toggleCollected(const MarkerRef& ref) {
     return nowCollected;
 }
 
+void MapDataStore::ensureKeyIndex() {
+    if (!m_keyIndex.empty()) return;
+    for (const Dataset* ds : {&gamersky, &mapgenie}) {
+        for (int i = 0; i < static_cast<int>(ds->markers.size()); ++i) {
+            m_keyIndex.emplace(ds->markers[i].progressKey, MarkerRef{ds->source, i});
+        }
+    }
+}
+
+std::string MapDataStore::nearestUncollectedKey(const std::vector<std::string>& keys, double wx, double wy,
+                                                double maxDist, double* outDist) {
+    ensureKeyIndex();
+    std::string best;
+    double bestDist = maxDist;
+    for (const auto& key : keys) {
+        auto it = m_keyIndex.find(key);
+        if (it == m_keyIndex.end() || progress.isCollected(key)) continue;
+        const Marker& m = datasetFor(it->second.source).markers[it->second.index];
+        const double dist = std::hypot(m.wx - wx, m.wy - wy);
+        if (dist <= bestDist) {
+            bestDist = dist;
+            best = key;
+        }
+    }
+    if (outDist && !best.empty()) *outDist = bestDist;
+    return best;
+}
+
+int MapDataStore::markCollectedKeys(const std::vector<std::string>& keys, bool saveToDisk) {
+    if (keys.empty()) return 0;
+    ensureKeyIndex();
+    int added = 0;
+    for (const auto& key : keys) {
+        auto it = m_keyIndex.find(key);
+        if (it == m_keyIndex.end() || progress.isCollected(key)) continue;
+        progress.collected.insert(key);
+        auto& ds = datasetFor(it->second.source);
+        const int catIndex = ds.markers[it->second.index].catIndex;
+        if (catIndex >= 0 && catIndex < static_cast<int>(ds.categories.size())) {
+            ds.categories[catIndex].collectedCount++;
+        }
+        ++added;
+    }
+    if (added > 0 && saveToDisk) {
+        std::lock_guard<std::mutex> lk(m_saveMtx);
+        progress.save(progressPath);
+    }
+    return added;
+}
+
 bool MapDataStore::isCollected(const MarkerRef& ref) const {
     const Marker* m = getMarker(ref);
     return m && progress.isCollected(m->progressKey);
@@ -315,10 +369,18 @@ const Category* MapDataStore::getCategory(const MarkerRef& ref) const {
 
 void MapDataStore::search(MapSource activeSource, const std::string& utf8Query,
                           double playerWx, double playerWy, bool hideCollected,
-                          std::vector<MarkerRef>& outResults, size_t maxResults) const {
+                          std::vector<MarkerRef>& outResults, size_t maxResults, UiLanguage language) const {
     outResults.clear();
     std::string q = toLowerAscii(utf8Query);
     if (q.empty()) return;
+    const std::wstring frenchQuery = language == UiLanguage::Fr ? utf8ToWide(q) : std::wstring{};
+    auto matchFrench = [&](const std::wstring& text) {
+        if (frenchQuery.empty() || text.empty()) return -1;
+        return FindNLSStringEx(L"fr-FR", FIND_FROMSTART | NORM_IGNORECASE | NORM_IGNORENONSPACE,
+                               text.c_str(), static_cast<int>(text.size()),
+                               frenchQuery.c_str(), static_cast<int>(frenchQuery.size()),
+                               nullptr, nullptr, nullptr, 0);
+    };
 
     struct Scored {
         MarkerRef ref;
@@ -333,11 +395,15 @@ void MapDataStore::search(MapSource activeSource, const std::string& utf8Query,
             const auto& m = ds.markers[i];
             if (hideCollected && progress.isCollected(m.progressKey)) continue;
             int score = 0;
-            if (m.titleLower.find(q) != std::string::npos) {
-                score = (m.titleLower.rfind(q, 0) == 0) ? 3 : 2;
-            } else if (m.catIndex >= 0 && toLowerAscii(ds.categories[m.catIndex].name).find(q) != std::string::npos) {
+            const auto titleMatch = m.titleLower.find(q);
+            const int frenchTitleMatch = matchFrench(m.wtitleFr);
+            if (titleMatch != std::string::npos || frenchTitleMatch >= 0) {
+                score = (titleMatch == 0 || frenchTitleMatch == 0) ? 3 : 2;
+            } else if (m.catIndex >= 0 && (toLowerAscii(ds.categories[m.catIndex].name).find(q) != std::string::npos ||
+                                          matchFrench(ds.categories[m.catIndex].wnameFr) >= 0)) {
                 score = 2;
-            } else if (!m.desc.empty() && toLowerAscii(m.desc).find(q) != std::string::npos) {
+            } else if ((!m.desc.empty() && toLowerAscii(m.desc).find(q) != std::string::npos) ||
+                       matchFrench(m.wdescFr) >= 0) {
                 score = 1;
             }
             if (score > 0) {
@@ -371,6 +437,39 @@ void MapDataStore::totalsFor(MapSource activeSource, int& outCollected, int& out
     };
     if (activeSource == MapSource::Gamersky || activeSource == MapSource::Both) addDs(gamersky);
     if (activeSource == MapSource::MapGenie || activeSource == MapSource::Both) addDs(mapgenie);
+}
+
+void MapDataStore::trackerEntries(MapSource activeSource, std::vector<TrackerEntry>& out,
+                                  int& outCollected, int& outTotal) const {
+    out.clear();
+    outCollected = 0;
+    outTotal = 0;
+    auto addDs = [&](const Dataset& ds) {
+        if (!ds.loaded) return;
+        for (int gi = 0; gi < static_cast<int>(ds.groups.size()); ++gi) {
+            TrackerEntry e{ds.source, gi, -1, 0, 0};
+            for (int ci : ds.groups[gi].categoryIndices) {
+                const auto& c = ds.categories[ci];
+                if (!c.enabled || c.totalCount <= 0) continue;
+                if (e.catIdx < 0) e.catIdx = ci;
+                e.total += c.totalCount;
+                e.collected += std::min(c.collectedCount, c.totalCount);
+            }
+            if (e.catIdx < 0) continue;
+            out.push_back(e);
+            outTotal += e.total;
+            outCollected += e.collected;
+        }
+    };
+    if (activeSource == MapSource::Gamersky || activeSource == MapSource::Both) addDs(gamersky);
+    if (activeSource == MapSource::MapGenie || activeSource == MapSource::Both) addDs(mapgenie);
+
+    auto rank = [](const TrackerEntry& e) {
+        if (e.collected >= e.total) return 2;
+        return e.collected > 0 ? 0 : 1;
+    };
+    std::stable_sort(out.begin(), out.end(),
+                     [&](const TrackerEntry& a, const TrackerEntry& b) { return rank(a) < rank(b); });
 }
 
 }  // namespace lmap

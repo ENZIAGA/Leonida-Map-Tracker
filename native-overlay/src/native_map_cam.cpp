@@ -141,25 +141,25 @@ bool readLiveMapCamSeh(uintptr_t base, RawMapCapture* out) {
                             }
                             YieldProcessor();
                         }
+                        if (!consistent) return true;
 
                         out->foundCam = true;
                         out->mapCamPtr = candCam;
                         out->vpCtxPtr = vpCtx;
                         out->vpW = vpW;
                         out->vpH = vpH;
-                        const float* ctr = consistent ? bCenter : aCenter;
-                        out->camCenterX = ctr[0];
-                        out->camCenterY = ctr[1];
-                        out->zPlane = ctr[2];
+                        out->camCenterX = bCenter[0];
+                        out->camCenterY = bCenter[1];
+                        out->zPlane = bCenter[2];
                         out->camZoom = *reinterpret_cast<const float*>(candCam + kMapCamZoomOffset);
                         out->camHeadingDeg = *reinterpret_cast<const float*>(candCam + kMapCamHeadingOffset);
                         out->inInterior = (*reinterpret_cast<const uint8_t*>(candCam + kMapCamInteriorOffset) != 0);
                         out->openingAnim = (*reinterpret_cast<const uint32_t*>(candCam + kMapCamOpeningOffset) != 0);
 
-                        std::memcpy(out->m00,  consistent ? b00  : a00,  64);
-                        std::memcpy(out->m40,  consistent ? b40  : a40,  64);
-                        std::memcpy(out->m80,  consistent ? b80  : a80,  64);
-                        std::memcpy(out->m200, consistent ? b200 : a200, 64);
+                        std::memcpy(out->m00, b00, 64);
+                        std::memcpy(out->m40, b40, 64);
+                        std::memcpy(out->m80, b80, 64);
+                        std::memcpy(out->m200, b200, 64);
                         return true;
                     }
                 }
@@ -184,10 +184,71 @@ NativeMapSnapshot lerpSnapshot(const NativeMapSnapshot& a, const NativeMapSnapsh
 
 }  // namespace
 
+bool NativeMapSnapshot::resolveProjectionExtent(float clientW, float clientH) {
+    float nx = 0.0f, ny = 0.0f;
+    if (!projectWorldToNorm(camCenterX, camCenterY, zPlane, nx, ny)) return false;
+    const float projectedW = 2.0f * nx * vpW;
+    const float projectedH = 2.0f * ny * vpH;
+
+    // MapCam's center maps to half the dimensions used by its screen transform.
+    // VODKA's ultrawide UI can report a different extent, while this transform
+    // uses either the output dimensions or the title's original display mode.
+    auto matchesCenter = [&](float w, float h) {
+        return std::abs(projectedW - w) <= 8.0f && std::abs(projectedH - h) <= 8.0f;
+    };
+    if (matchesCenter(vpW, vpH)) return false;
+
+    const float candidates[][2] = {
+        {clientW, clientH},
+        {3840.0f, 2160.0f}, {2560.0f, 1440.0f}, {1920.0f, 1080.0f},
+        {1664.0f, 936.0f}, {1280.0f, 720.0f},
+    };
+    for (const auto& extent : candidates) {
+        if (extent[0] > 1.0f && extent[1] > 1.0f && matchesCenter(extent[0], extent[1])) {
+            vpW = extent[0];
+            vpH = extent[1];
+            return true;
+        }
+    }
+    return false;
+}
+
+void MapProjectionExtent::apply(NativeMapSnapshot& snap, int clientW, int clientH) {
+    if (!snap.active || m_clientW != clientW || m_clientH != clientH ||
+        m_viewportW != snap.vpW || m_viewportH != snap.vpH) {
+        m_clientW = clientW;
+        m_clientH = clientH;
+        m_viewportW = snap.vpW;
+        m_viewportH = snap.vpH;
+        m_projectionW = m_projectionH = 0.0f;
+    }
+    if (!snap.active) return;
+
+    if (m_projectionW > 0.0f) {
+        snap.vpW = m_projectionW;
+        snap.vpH = m_projectionH;
+    } else if (snap.resolveProjectionExtent(static_cast<float>(clientW), static_cast<float>(clientH))) {
+        m_projectionW = snap.vpW;
+        m_projectionH = snap.vpH;
+    }
+}
+
+bool CameraSyncBuffer::holdLast(double nowSec, int delayMs, NativeMapSnapshot& out) const {
+    // A missed capture can occur while the native camera is being updated.
+    // Keep following the delayed timeline: returning the newest sample here would
+    // make every pin jump ahead by the sync delay for one frame during a pan.
+    if (m_samples.empty() || nowSec - m_lastSeenSameSec > 0.10) return false;
+    return sample(nowSec, delayMs, out);
+}
+
 void CameraSyncBuffer::push(double timeSec, const NativeMapSnapshot& snap) {
     if (!snap.active) {
         clear();
         return;
+    }
+    if (!m_samples.empty() && (m_samples.back().snap.vpW != snap.vpW ||
+                              m_samples.back().snap.vpH != snap.vpH)) {
+        clear();
     }
     if (m_samples.empty()) {
         m_samples.push_back({timeSec, snap});
@@ -315,9 +376,9 @@ bool NativeMapCamReader::poll(NativeMapSnapshot& out) {
     if (!m_verified || !m_base) return false;
 
     RawMapCapture raw{};
-    if (!readLiveMapCamSeh(m_base, &raw)) return false;
-
+    const bool captured = readLiveMapCamSeh(m_base, &raw);
     out.mapMgrOpen = raw.mapMgrOpen;
+    if (!captured) return false;
     if (!raw.foundCam) return true;
 
     Mat4Col m00{}, m40{}, m80{}, m200{};
@@ -354,15 +415,12 @@ bool NativeMapCamReader::poll(NativeMapSnapshot& out) {
 
 bool NativeMapCamReader::pollSynced(double nowSec, int syncDelayMs, NativeMapSnapshot& out) {
     NativeMapSnapshot fresh{};
-    if (!poll(fresh)) {
-        m_syncBuf.clear();
-        out = fresh;
-        return false;
-    }
+    const bool captured = poll(fresh);
     if (!fresh.active) {
+        if (fresh.mapMgrOpen && m_syncBuf.holdLast(nowSec, syncDelayMs, out)) return true;
         m_syncBuf.clear();
         out = fresh;
-        return true;
+        return captured;
     }
     m_syncBuf.push(nowSec, fresh);
     if (!m_syncBuf.sample(nowSec, syncDelayMs, out)) {

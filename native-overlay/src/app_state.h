@@ -83,6 +83,9 @@ enum ButtonId : int {
     SET_OFFSET_Y_PLUS = 52,
     SET_OFFSET_RESET = 53,
     SET_UI_LANGUAGE = 54,
+    SET_SHOW_TRACKER = 55,
+    SET_TRACKER_CORNER = 56,
+    SET_GAME_SYNC = 57,
 };
 
 struct ProjectedPin {
@@ -107,6 +110,7 @@ struct OverlayAppState {
     D2D1_RECT_F menuRect{};
     D2D1_RECT_F listRect{};
     D2D1_RECT_F detailRect{};
+    D2D1_RECT_F trackerRect{};  // empty when the collection tracker is not drawn this frame
     std::vector<HitButton> buttons;
 
     // Projected pins cached each frame for instant hover picking
@@ -190,7 +194,7 @@ struct OverlayAppState {
         } else if (activeTab == MenuTab::Search) {
             if (searchDirty) {
                 std::string q = MapDataStore::wideToUtf8(searchW);
-                data.search(cfg.source, q, tel.wx, tel.wy, cfg.hideCollected, searchResults, 120);
+                data.search(cfg.source, q, tel.wx, tel.wy, cfg.hideCollected, searchResults, 120, cfg.uiLanguage);
                 searchDirty = false;
             }
             for (const auto& ref : searchResults) {
@@ -208,6 +212,9 @@ struct OverlayAppState {
                 SET_DETAIL_ON_HOVER,
                 SET_HIDE_COLLECTED,
                 SET_SHOW_BANNER,
+                SET_SHOW_TRACKER,
+                SET_TRACKER_CORNER,
+                SET_GAME_SYNC,
                 SET_SHOW_NEARBY_HUD,
                 SET_SYNC_DELAY_PLUS,
                 SET_ICON_SCALE,

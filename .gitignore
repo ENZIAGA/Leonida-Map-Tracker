@@ -20,3 +20,8 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# Local build folder: keep only the build script
+build-fr/*
+!build-fr/compile-local.cmd
+*.obj

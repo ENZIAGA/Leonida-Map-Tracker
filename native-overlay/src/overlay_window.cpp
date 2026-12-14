@@ -3,6 +3,9 @@
 #include <windowsx.h>
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
+#include <fstream>
+#include <unordered_map>
 
 namespace lmap {
 
@@ -296,9 +299,10 @@ void OverlayWindow::syncToGameWindow() {
     if (cur.left != tl.x || cur.top != tl.y || (cur.right - cur.left) != w || (cur.bottom - cur.top) != h) {
         SetWindowPos(m_hwnd, HWND_TOPMOST, tl.x, tl.y, w, h,
                      SWP_NOACTIVATE | SWP_NOOWNERZORDER);
-        if (w != m_width || h != m_height) {
-            resizeSwapChain(w, h);
-        }
+    }
+    const UINT dpi = GetDpiForWindow(m_hwnd);
+    if (w != m_width || h != m_height || (dpi >= 72 && dpi <= 384 && dpi != m_dpi)) {
+        resizeSwapChain(w, h);
     }
 }
 
@@ -312,6 +316,27 @@ void OverlayWindow::threadMain() {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
     m_state.data.loadAll(m_state.baseDir);
+    GameItemMap gameItems;
+    const bool hasGameItems = gameItems.load(m_state.baseDir / "data" / "game_items.txt");
+    if (m_bridge) m_bridge->gameSyncEnabled.store(m_state.cfg.gameSync, std::memory_order_relaxed);
+    vh::log("Game sync: %zu known items, feed socket %s, %s", gameItems.items().size(),
+            (m_bridge && m_bridge->gameFeed.isOpen()) ? "listening on 127.0.0.1:8766" : "unavailable",
+            m_state.cfg.gameSync ? "enabled" : "disabled in settings");
+    std::vector<uint32_t> foundHashes;
+    std::vector<std::string> foundKeys;
+    GameSyncResolver gameSyncResolver;
+    std::vector<SharedBridge::FoundAt> foundAt;
+    int positionMarked = 0;
+    // Research log (feed_log=1): announcements whose item is not in game_items.txt, at most
+    // three lines per item and 5000 in all per session.
+    std::vector<std::string> feedTexts;
+    std::unordered_map<uint32_t, int> feedLogCounts;
+    int feedLogLines = 0;
+    std::ofstream feedLog;
+    if (m_state.cfg.feedLog) {
+        feedLog.open(m_state.baseDir / "feed_unknown.log", std::ios::app);
+        vh::log("Game sync: logging unrecognised announcements to feed_unknown.log");
+    }
     if (m_bridge) {
         m_mapCam.init(m_bridge->gameBase, m_bridge->gameVersion);
     }
@@ -351,6 +376,8 @@ void OverlayWindow::threadMain() {
             m_state.cfg.menuKeyName.c_str(), m_state.cfg.overlayToggleKeyName.c_str());
 
     auto lastTime = std::chrono::steady_clock::now();
+    MapProjectionExtent projectionExtent;
+    float loggedProjectionW = 0.0f, loggedProjectionH = 0.0f;
     MSG msg{};
     while (m_running.load() && (!m_bridge || !m_bridge->shutdownRequested.load())) {
         // Wait for previous flip scanout BEFORE sampling camera so our matrix timestamp has minimal jitter
@@ -382,7 +409,72 @@ void OverlayWindow::threadMain() {
             m_bridge->nativeMapOpen.store(m_state.nativeMap.active, std::memory_order_relaxed);
         }
 
+        // Game progress sync: hashes found by the script thread's scan and by auto_tracker's feed.
+        if (m_bridge) {
+            foundHashes.clear();
+            feedTexts.clear();
+            m_bridge->gameFeed.drain(foundHashes, feedLog.is_open() ? &feedTexts : nullptr);
+            for (size_t i = 0; i < feedTexts.size(); ++i) {
+                if (gameItems.find(foundHashes[i]) || feedLogLines >= 5000 || ++feedLogCounts[foundHashes[i]] > 3) continue;
+                SYSTEMTIME localNow{};
+                GetLocalTime(&localNow);
+                char stamp[32];
+                std::snprintf(stamp, sizeof(stamp), "%02d:%02d:%02d.%03d ", localNow.wHour, localNow.wMinute, localNow.wSecond, localNow.wMilliseconds);
+                feedLog << stamp << feedTexts[i] << '\n';
+                feedLog.flush();
+                ++feedLogLines;
+            }
+            m_bridge->takeFound(foundHashes);
+            foundAt.clear();
+            m_bridge->takeFoundAt(foundAt);
+            if ((!foundHashes.empty() || !foundAt.empty()) && hasGameItems && m_state.cfg.gameSync) {
+                foundKeys.clear();
+                gameSyncResolver.resolve(gameItems, foundHashes, foundKeys);
+                // Items with no name on the map: the nearest uncollected marker of their pool
+                for (const auto& at : foundAt) {
+                    const GameItem* item = gameItems.find(at.hash);
+                    const auto* pool = item ? gameItems.pool(item->progressKey) : nullptr;
+                    if (!pool) continue;
+                    double dist = 0.0;
+                    const std::string key = m_state.data.nearestUncollectedKey(*pool, at.wx, at.wy, 60.0, &dist);
+                    if (key.empty()) {
+                        vh::log("Game sync: %08X (%s) found at (%.0f, %.0f) but no uncollected marker within 60 m",
+                                at.hash, item->progressKey.c_str(), at.wx, at.wy);
+                        continue;
+                    }
+                    vh::log("Game sync: %08X (%s) matched by position to %s, %.0f m away",
+                            at.hash, item->progressKey.c_str(), key.c_str(), dist);
+                    // Marked one at a time so that two pickups in a row cannot take the same marker.
+                    foundKeys.push_back(key);
+                    positionMarked += m_state.data.markCollectedKeys({key});
+                }
+                const int added = m_state.data.markCollectedKeys(foundKeys) + positionMarked;
+                positionMarked = 0;
+                if (added > 0) {
+                    vh::log("Game sync: %d marker(s) marked as collected from the game", added);
+                    wchar_t toast[128];
+                    const wchar_t* fmt = L"Synced with the game: +%d collected";
+                    if (m_state.cfg.uiLanguage == UiLanguage::Fr) fmt = L"Synchronisé avec le jeu : +%d collecté(s)";
+                    else if (m_state.cfg.uiLanguage == UiLanguage::Zh) fmt = L"已与游戏同步：+%d 个已收集";
+                    std::swprintf(toast, 128, fmt, added);
+                    m_state.showToast(toast, 4.0);
+                    m_state.searchDirty = true;
+                }
+            }
+        }
+
         syncToGameWindow();
+
+        const float cameraViewportW = m_state.nativeMap.vpW;
+        const float cameraViewportH = m_state.nativeMap.vpH;
+        projectionExtent.apply(m_state.nativeMap, m_width, m_height);
+        if ((m_state.nativeMap.vpW != cameraViewportW || m_state.nativeMap.vpH != cameraViewportH) &&
+            (loggedProjectionW != m_state.nativeMap.vpW || loggedProjectionH != m_state.nativeMap.vpH)) {
+            loggedProjectionW = m_state.nativeMap.vpW;
+            loggedProjectionH = m_state.nativeMap.vpH;
+            vh::log("NativeMapCam: projection %.0fx%.0f, camera viewport %.0fx%.0f, output client %dx%d, DPI %.0f",
+                    loggedProjectionW, loggedProjectionH, cameraViewportW, cameraViewportH, m_width, m_height, m_dpi);
+        }
 
         PlayerTelemetry tel = m_bridge ? m_bridge->readTelemetry() : PlayerTelemetry{};
         if (m_bridge) {
@@ -405,6 +497,7 @@ void OverlayWindow::threadMain() {
     }
 
     if (m_state.menuOpen) setMenuMode(false);
+    if (m_bridge) m_bridge->gameFeed.close();
     releaseGraphics();
     if (m_hwnd) {
         DestroyWindow(m_hwnd);
@@ -456,8 +549,19 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             if (m_state.menuOpen && m_bridge) {
                 m_input.onLButtonDown(m_state, *m_bridge, m_bridge->readTelemetry(),
                                       pxToDip(GET_X_LPARAM(lParam)), pxToDip(GET_Y_LPARAM(lParam)));
+                if (m_input.draggingTracker()) SetCapture(hwnd);
                 return 0;
             }
+            break;
+        case WM_LBUTTONUP:
+            if (m_input.draggingTracker()) {
+                m_input.onLButtonUp(m_state);
+                ReleaseCapture();
+                return 0;
+            }
+            break;
+        case WM_CAPTURECHANGED:
+            if (m_input.draggingTracker()) m_input.onLButtonUp(m_state);
             break;
         case WM_MOUSEWHEEL:
             if (m_state.menuOpen) {

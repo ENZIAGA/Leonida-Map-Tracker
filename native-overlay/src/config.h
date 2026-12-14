@@ -17,11 +17,15 @@ enum class MapSource : int {
 enum class UiLanguage : int {
     Zh = 0,  // 简体中文
     En = 1,  // English
+    Fr = 2,  // Français
 };
 
 inline UiLanguage detectSystemUiLanguage() {
-    LANGID lang = GetUserDefaultUILanguage();
-    return (PRIMARYLANGID(lang) == LANG_CHINESE) ? UiLanguage::Zh : UiLanguage::En;
+    switch (PRIMARYLANGID(GetUserDefaultUILanguage())) {
+        case LANG_CHINESE: return UiLanguage::Zh;
+        case LANG_FRENCH: return UiLanguage::Fr;
+        default: return UiLanguage::En;
+    }
 }
 
 struct Config {
@@ -37,12 +41,18 @@ struct Config {
 
     // Overlay display & motion-sync settings
     UiLanguage uiLanguage  = detectSystemUiLanguage();
-    MapSource source       = (detectSystemUiLanguage() == UiLanguage::En) ? MapSource::MapGenie : MapSource::Gamersky;
+    MapSource source       = (uiLanguage == UiLanguage::Zh) ? MapSource::Gamersky : MapSource::MapGenie;
     bool overlayEnabled    = true;
     bool showDetailOnHover = true;
     bool hideCollected     = false;
     bool showNearbyHud     = false;
     bool showMapBanner     = true;
+    bool showTracker       = true;
+    bool gameSync          = true;   // tick markers the game itself reports as found
+    bool feedLog           = false;  // research: write unrecognised auto_tracker announcements to feed_unknown.log
+    float trackerX         = -1.0f;  // free position in DIPs after a mouse drag; negative = use trackerCorner
+    float trackerY         = -1.0f;
+    int trackerCorner      = 1;  // 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right
     float iconScale        = 1.0f;
     float overlayOpacity   = 0.94f;
     float menuOpacity      = 0.94f;

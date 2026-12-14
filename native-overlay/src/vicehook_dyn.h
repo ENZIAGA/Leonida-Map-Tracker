@@ -145,6 +145,8 @@ constexpr uint64_t ID_IS_WAYPOINT_ACTIVE                = 0x3954A11BDFD4E440ull;
 constexpr uint64_t ID_GET_WAYPOINT_COORDS               = 0x3C0878C4D64CF2F8ull;
 constexpr uint64_t ID_SET_WAYPOINT_OFF                  = 0xFDF2CBC60573BE17ull;
 constexpr uint64_t ID_IS_SCREEN_FADED_OUT               = 0x20D007B80AB8D37Full;
+// COLLECTABLE::_COLLECTABLE_GET_NUM_FOUND(uint itemHash) -> int, build 1794606036
+constexpr uint64_t ID_COLLECTABLE_GET_NUM_FOUND         = 0xB2C37E9607C2C225ull;
 
 inline Ped playerPedId() { return invoke<Ped>(ID_PLAYER_PED_ID); }
 inline BOOL doesEntityExist(Entity e) { return invoke<BOOL>(ID_DOES_ENTITY_EXIST, e); }

@@ -1,3 +1,4 @@
+#include "ui_language.h"
 #include "input_controller.h"
 #include "vicehook_dyn.h"
 #include <algorithm>
@@ -11,12 +12,8 @@ bool ptInRect(const D2D1_RECT_F& r, float x, float y) {
     return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 }
 
-inline bool isEn(const OverlayAppState& st) {
-    return st.cfg.uiLanguage == UiLanguage::En;
-}
-
-inline const wchar_t* tr(const OverlayAppState& st, const wchar_t* en, const wchar_t* zh) {
-    return isEn(st) ? en : zh;
+const wchar_t* tr(const OverlayAppState& st, const wchar_t* en, const wchar_t* zh, const wchar_t* fr) {
+    return uiText(st.cfg.uiLanguage, en, zh, fr);
 }
 
 constexpr float kRowH = 31.0f;
@@ -29,18 +26,24 @@ const wchar_t* kQuickSearchTagsEn[5] = {
 };
 }  // namespace
 
-MarkerRef InputController::pickProjectedPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip) const {
+MarkerRef InputController::pickProjectedPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip,
+                                               MarkerRef currentHover) const {
     MarkerRef best{};
     float bestD2 = radiusDip * radiusDip;
+    const float releaseRadius = radiusDip + 4.0f;
+    float hoverD2 = releaseRadius * releaseRadius;
     for (const auto& pin : st.visiblePins) {
         float dx = pin.sx - sx;
         float dy = pin.sy - sy;
         float d2 = dx * dx + dy * dy;
+        if (pin.ref == currentHover && d2 < hoverD2) hoverD2 = d2;
         if (d2 < bestD2) {
             bestD2 = d2;
             best = pin.ref;
         }
     }
+    if (hoverD2 < releaseRadius * releaseRadius &&
+        (!best.valid() || std::sqrt(hoverD2) <= std::sqrt(bestD2) + 3.0f)) return currentHover;
     return best;
 }
 
@@ -49,11 +52,10 @@ void InputController::nudgeSyncDelay(OverlayAppState& st, int steps) {
     st.cfg.syncDelayMs = std::clamp(st.cfg.syncDelayMs + steps * 5, -50, 150);
     st.saveConfig();
     wchar_t buf[160];
-    if (isEn(st)) {
-        std::swprintf(buf, 160, L"Motion sync delay: %d ms (pins ahead: ], behind: [)", st.cfg.syncDelayMs);
-    } else {
-        std::swprintf(buf, 160, L"移动同步延迟补偿: %d ms（点位超前按 ]，落后按 [）", st.cfg.syncDelayMs);
-    }
+    std::swprintf(buf, 160, tr(st, L"Motion sync delay: %d ms (pins ahead: ], behind: [)",
+                             L"移动同步延迟补偿: %d ms（点位超前按 ]，落后按 [）",
+                             L"Délai de synchronisation : %d ms (en avance : ], en retard : [)"),
+                  st.cfg.syncDelayMs);
     st.showToast(buf, 2.4);
 }
 
@@ -62,9 +64,9 @@ void InputController::performQuickCollect(OverlayAppState& st) {
     if (!target.valid()) return;
     bool nowC = st.data.toggleCollected(target);
     const Marker* m = st.data.getMarker(target);
-    std::wstring prefix = nowC ? tr(st, L"✓ Collected: ", L"✓ 已标记收集: ")
-                               : tr(st, L"Unmarked: ", L"已取消收集: ");
-    std::wstring msg = prefix + (m ? m->wtitle : L"");
+    std::wstring prefix = nowC ? tr(st, L"✓ Collected: ", L"✓ 已标记收集: ", L"✓ Collecté : ")
+                               : tr(st, L"Unmarked: ", L"已取消收集: ", L"Collecte annulée : ");
+    std::wstring msg = prefix + (m ? m->displayTitle(st.cfg.uiLanguage) : L"");
     st.showToast(msg, 2.2);
     vh::notify(MapDataStore::wideToUtf8(msg));
 }
@@ -75,8 +77,9 @@ void InputController::performQuickTeleport(OverlayAppState& st, SharedBridge& br
     if (const Marker* m = st.data.getMarker(target)) {
         double wx = 0.0, wy = 0.0;
         st.markerWorldPos(*m, wx, wy);
-        bridge.requestTeleport(wx, wy, m->title);
-        st.showToast(std::wstring(tr(st, L"⚡ Teleporting to: ", L"⚡ 正在传送: ")) + m->wtitle, 2.5);
+        const auto& title = m->displayTitle(st.cfg.uiLanguage);
+        bridge.requestTeleport(wx, wy, MapDataStore::wideToUtf8(title));
+        st.showToast(std::wstring(tr(st, L"⚡ Teleporting to: ", L"⚡ 正在传送: ", L"⚡ Téléportation vers : ")) + title, 2.5);
         if (st.menuOpen && m_onToggleMenu) m_onToggleMenu(false);
     }
 }
@@ -88,9 +91,14 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             break;
         case BTN_LANG_TOGGLE:
         case SET_UI_LANGUAGE:
-            st.cfg.uiLanguage = (st.cfg.uiLanguage == UiLanguage::En) ? UiLanguage::Zh : UiLanguage::En;
+            switch (st.cfg.uiLanguage) {
+                case UiLanguage::En: st.cfg.uiLanguage = UiLanguage::Fr; break;
+                case UiLanguage::Fr: st.cfg.uiLanguage = UiLanguage::Zh; break;
+                case UiLanguage::Zh: st.cfg.uiLanguage = UiLanguage::En; break;
+            }
+            st.searchDirty = true;
             st.saveConfig();
-            st.showToast(isEn(st) ? L"UI Language: English" : L"界面语言: 简体中文");
+            st.showToast(tr(st, L"UI Language: English", L"界面语言: 简体中文", L"Langue : français"));
             break;
         case BTN_TAB_FILTERS:
             st.activeTab = MenuTab::Filters;
@@ -114,36 +122,36 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.searchDirty = true;
             st.listScroll = 0.0f;
             st.saveConfig();
-            st.showToast(tr(st, L"Data Source: Gamersky (ZH)", L"已切换数据源: 游民星空 (中文)"));
+            st.showToast(tr(st, L"Data Source: Gamersky (ZH)", L"已切换数据源: 游民星空 (中文)", L"Source : Gamersky (ZH)"));
             break;
         case BTN_SRC_MAPGENIE:
             st.cfg.source = MapSource::MapGenie;
             st.searchDirty = true;
             st.listScroll = 0.0f;
             st.saveConfig();
-            st.showToast(tr(st, L"Data Source: MapGenie (EN)", L"已切换数据源: MapGenie (英文)"));
+            st.showToast(tr(st, L"Data Source: MapGenie (EN)", L"已切换数据源: MapGenie (英文)", L"Source : MapGenie (EN)"));
             break;
         case BTN_SRC_BOTH:
             st.cfg.source = MapSource::Both;
             st.searchDirty = true;
             st.listScroll = 0.0f;
             st.saveConfig();
-            st.showToast(tr(st, L"Data Source: Gamersky + MapGenie (Merged)", L"已切换数据源: 游民星空 + MapGenie 双源合并"));
+            st.showToast(tr(st, L"Data Source: Gamersky + MapGenie (Merged)", L"已切换数据源: 游民星空 + MapGenie 双源合并", L"Sources fusionnées : Gamersky et MapGenie"));
             break;
         case BTN_PRESET_CORE:
             st.data.gamersky.applyPresetCoreCollectibles();
             st.data.mapgenie.applyPresetCoreCollectibles();
-            st.showToast(tr(st, L"Preset applied: Core Collectibles", L"已应用预设: 核心收集点位"));
+            st.showToast(tr(st, L"Preset applied: Core Collectibles", L"已应用预设: 核心收集点位", L"Filtre appliqué : objets essentiels"));
             break;
         case BTN_PRESET_ALL:
             st.data.gamersky.setAllCategories(true);
             st.data.mapgenie.setAllCategories(true);
-            st.showToast(tr(st, L"All marker categories enabled", L"已显示全部分类点位"));
+            st.showToast(tr(st, L"All marker categories enabled", L"已显示全部分类点位", L"Toutes les catégories sont affichées"));
             break;
         case BTN_PRESET_NONE:
             st.data.gamersky.setAllCategories(false);
             st.data.mapgenie.setAllCategories(false);
-            st.showToast(tr(st, L"All markers hidden", L"已清空全部点位显示"));
+            st.showToast(tr(st, L"All markers hidden", L"已清空全部点位显示", L"Tous les marqueurs sont masqués"));
             break;
         case BTN_HIDE_COLLECTED:
         case SET_HIDE_COLLECTED:
@@ -151,8 +159,8 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.searchDirty = true;
             st.saveConfig();
             st.showToast(st.cfg.hideCollected
-                ? tr(st, L"Hiding collected markers", L"已隐藏已收集点位")
-                : tr(st, L"Showing collected markers", L"显示包含已收集点位"));
+                ? tr(st, L"Hiding collected markers", L"已隐藏已收集点位", L"Points collectés masqués")
+                : tr(st, L"Showing collected markers", L"显示包含已收集点位", L"Points collectés affichés"));
             break;
         case BTN_SEARCH_BOX:
             st.activeTab = MenuTab::Search;
@@ -170,7 +178,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         case BTN_QUICK_TAG_3:
         case BTN_QUICK_TAG_4: {
             int idx = btnId - BTN_QUICK_TAG_0;
-            bool useEnTags = (st.cfg.source == MapSource::MapGenie) || (st.cfg.source == MapSource::Both && isEn(st));
+            bool useEnTags = (st.cfg.source == MapSource::MapGenie) || (st.cfg.source == MapSource::Both && st.cfg.uiLanguage != UiLanguage::Zh);
             st.searchW = useEnTags ? kQuickSearchTagsEn[idx] : kQuickSearchTagsZh[idx];
             st.searchDirty = true;
             st.listScroll = 0.0f;
@@ -194,11 +202,11 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
                     st.cfg.offsetWy = std::clamp(tel.wy - m->wy, -500.0, 500.0);
                     st.saveConfig();
                     st.showToast(tr(st, L"⊕ Offset aligned to current player position & saved",
-                                        L"⊕ 已将点位偏移对齐至玩家当前坐标并保存"), 2.8);
+                                        L"⊕ 已将点位偏移对齐至玩家当前坐标并保存", L"⊕ Alignement sur le joueur enregistré"), 2.8);
                 }
             } else {
                 st.showToast(tr(st, L"Enter gameplay and select a marker first",
-                                    L"请先进入游戏并选中一个点位"));
+                                    L"请先进入游戏并选中一个点位", L"Reprends la partie et sélectionne un point"));
             }
             break;
         }
@@ -206,8 +214,8 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.cfg.overlayEnabled = !st.cfg.overlayEnabled;
             st.saveConfig();
             st.showToast(st.cfg.overlayEnabled
-                ? tr(st, L"Native Map Overlay: ON", L"原生地图覆盖层: 已开启")
-                : tr(st, L"Native Map Overlay: HIDDEN", L"原生地图覆盖层: 已隐藏"));
+                ? tr(st, L"Native Map Overlay: ON", L"原生地图覆盖层: 已开启", L"Marqueurs sur la carte : affichés")
+                : tr(st, L"Native Map Overlay: HIDDEN", L"原生地图覆盖层: 已隐藏", L"Marqueurs sur la carte : masqués"));
             break;
         case SET_DETAIL_ON_HOVER:
             st.cfg.showDetailOnHover = !st.cfg.showDetailOnHover;
@@ -217,12 +225,29 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.cfg.showMapBanner = !st.cfg.showMapBanner;
             st.saveConfig();
             break;
+        case SET_SHOW_TRACKER:
+            st.cfg.showTracker = !st.cfg.showTracker;
+            st.saveConfig();
+            break;
+        case SET_GAME_SYNC:
+            st.cfg.gameSync = !st.cfg.gameSync;
+            bridge.gameSyncEnabled.store(st.cfg.gameSync, std::memory_order_relaxed);
+            st.saveConfig();
+            break;
+        case SET_TRACKER_CORNER:
+            // Picking a corner also drops a position set by dragging the panel.
+            if (st.cfg.trackerX < 0.0f || st.cfg.trackerY < 0.0f) {
+                st.cfg.trackerCorner = (std::clamp(st.cfg.trackerCorner, 0, 3) + (dir >= 0 ? 1 : 3)) % 4;
+            }
+            st.cfg.trackerX = st.cfg.trackerY = -1.0f;
+            st.saveConfig();
+            break;
         case SET_SHOW_NEARBY_HUD:
             st.cfg.showNearbyHud = !st.cfg.showNearbyHud;
             st.saveConfig();
             st.showToast(st.cfg.showNearbyHud
-                ? tr(st, L"Nearby Collectibles HUD: ON", L"游玩时附近收集提示: 已开启")
-                : tr(st, L"Nearby Collectibles HUD: OFF", L"游玩时附近收集提示: 已关闭"));
+                ? tr(st, L"Nearby Collectibles HUD: ON", L"游玩时附近收集提示: 已开启", L"Objets à proximité : affichés")
+                : tr(st, L"Nearby Collectibles HUD: OFF", L"游玩时附近收集提示: 已关闭", L"Objets à proximité : masqués"));
             break;
         case SET_SYNC_DELAY_MINUS:
             nudgeSyncDelay(st, -1);
@@ -270,7 +295,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.cfg.syncDelayMs = 40;
             st.saveConfig();
             st.showToast(tr(st, L"Reset world offset (0, 0) & sync delay (40ms)",
-                                L"已重置世界坐标偏移 (0, 0) 与同步延迟 (40ms)"));
+                                L"已重置世界坐标偏移 (0, 0) 与同步延迟 (40ms)", L"Décalage (0, 0) et délai (40 ms) réinitialisés"));
             break;
         default:
             break;
@@ -299,11 +324,9 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
             }
             st.pinnedMarker = row.markerRef;
             st.detailScroll = 0.0f;
-            if (isEn(st)) {
-                st.showToast(L"Pinned: " + m->wtitle + L" (view details on right or press G to teleport)", 2.5);
-            } else {
-                st.showToast(L"已锁定点位: " + m->wtitle + L"（可在右侧查看攻略或按 G 传送）", 2.5);
-            }
+            st.showToast(tr(st, L"Pinned: ", L"已锁定点位: ", L"Épinglé : ") + m->displayTitle(st.cfg.uiLanguage) +
+                         tr(st, L" (view details on right or press G to teleport)",
+                            L"（可在右侧查看攻略或按 G 传送）", L" (fiche à droite, G pour se téléporter)"), 2.5);
         }
     } else if (row.kind == MenuListRow::Kind::SettingItem) {
         executeButton(st, bridge, tel, row.settingId, dir);
@@ -351,6 +374,9 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
     GetWindowThreadProcessId(GetForegroundWindow(), &fgPid);
     bool ourProcFg = (fgPid == GetCurrentProcessId());
 
+    // The menu closed mid-drag (key press, focus loss): keep where the panel was dropped.
+    if (m_dragTracker && !st.menuOpen) onLButtonUp(st);
+
     // 2. Track live OS mouse hover over GTA VI's native world map EVEN WHILE CLICK-THROUGH!
     if (ourProcFg && st.nativeMap.active && st.cfg.overlayEnabled && !st.menuOpen && gameHwnd) {
         POINT pt{};
@@ -358,7 +384,7 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
             st.mouseX = static_cast<float>(pt.x) * (96.0f / dpi);
             st.mouseY = static_cast<float>(pt.y) * (96.0f / dpi);
         }
-        MarkerRef picked = pickProjectedPinNear(st, st.mouseX, st.mouseY, 20.0f);
+        MarkerRef picked = pickProjectedPinNear(st, st.mouseX, st.mouseY, 20.0f, st.hoveredMarker);
         if (picked != st.hoveredMarker) {
             st.hoveredMarker = picked;
             st.detailScroll = 0.0f;
@@ -403,9 +429,19 @@ void InputController::onMouseMove(OverlayAppState& st, float x, float y) {
     st.mouseX = x;
     st.mouseY = y;
 
+    if (m_dragTracker) {
+        st.cfg.trackerX = std::max(0.0f, x - m_dragOffsetX);
+        st.cfg.trackerY = std::max(0.0f, y - m_dragOffsetY);
+        return;
+    }
+
     if (st.nativeMap.active && !ptInRect(st.menuRect, x, y) &&
         !(st.activeDetailMarker().valid() && ptInRect(st.detailRect, x, y))) {
-        st.hoveredMarker = pickProjectedPinNear(st, x, y, 20.0f);
+        MarkerRef picked = pickProjectedPinNear(st, x, y, 20.0f, st.hoveredMarker);
+        if (picked != st.hoveredMarker) {
+            st.hoveredMarker = picked;
+            st.detailScroll = 0.0f;
+        }
     }
 }
 
@@ -419,6 +455,14 @@ void InputController::onLButtonDown(OverlayAppState& st, SharedBridge& bridge, c
             executeButton(st, bridge, tel, btn.id, +1);
             return;
         }
+    }
+
+    if (st.trackerRect.right > st.trackerRect.left && ptInRect(st.trackerRect, x, y) &&
+        !ptInRect(st.menuRect, x, y)) {
+        m_dragTracker = true;
+        m_dragOffsetX = x - st.trackerRect.left;
+        m_dragOffsetY = y - st.trackerRect.top;
+        return;
     }
 
     if (st.activeDetailMarker().valid() && ptInRect(st.detailRect, x, y)) {
@@ -451,6 +495,15 @@ void InputController::onLButtonDown(OverlayAppState& st, SharedBridge& bridge, c
     }
 
     if (m_onToggleMenu) m_onToggleMenu(false);
+}
+
+void InputController::onLButtonUp(OverlayAppState& st) {
+    if (!m_dragTracker) return;
+    m_dragTracker = false;
+    // Store the position as drawn (the renderer keeps the panel inside the view).
+    st.cfg.trackerX = st.trackerRect.left;
+    st.cfg.trackerY = st.trackerRect.top;
+    st.saveConfig();
 }
 
 void InputController::onMouseWheel(OverlayAppState& st, float x, float y, int delta) {

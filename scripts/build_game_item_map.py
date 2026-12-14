@@ -1,0 +1,215 @@
+"""Build data/game_items.txt: game collectible id -> MapGenie progress key.
+
+The ids and their names come from Save Garage (https://github.com/NotHGM/save-garage, GPL-3):
+its engine lists the game's collectibles, cards, weapon kits and gang locations, and its
+ui/map/places.json (GTAVIMap data by jeanropke) gives exact positions for the doubloons and
+part of the basketball hoops. Give its checkout with --save-garage; nothing of it is copied
+into this repository except the ids that end up in the generated table, which is therefore
+distributed under GPL-3 (see assets/data/game_items.LICENSE.md).
+
+The link from each id to a marker of the map is made here, with the rules of game_item_rules.py.
+
+Line format: <id as 8 hex digits> <c|w|s|p> <progress key, set name or pool name>
+  c = collectible, asked to the game with _COLLECTABLE_GET_NUM_FOUND
+  w = weapon variant or illegal operation, only learnt from a tracker plugin's UDP feed or a save
+  s = member of a set; "= <set name> <progress key>" lines give the markers to tick once every
+      member of the set is found
+  p = item with no name in common with the map; "@ <pool name> <progress key>" lines list the
+      pool's markers. When the game starts reporting such an item as found during play, the mod
+      ticks the nearest uncollected marker of the pool around the player (checked in game on
+      AHOL street art: the announcement comes with the player 3 to 5 m from the right marker)
+"""
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # also when run with python -I
+from game_item_rules import KENTON_SET, build_matches, kenton_block  # noqa: E402
+
+# Markers of the mixed pools (several map categories the game does not tell apart):
+# MapGenie group or category names, or a callable on (group, category, marker).
+MIXED_POOLS = {
+    # 145 "scan targets" of the game for 108 WAiNK locations and 33 underwater discoveries
+    "scan": lambda g, c, m: g == "WAiNK Locations" or c == "Underwater Discoveries",
+    # books, comics and other one-off finds the game only knows by an unnamed id
+    "misc": lambda g, c, m: c in ("Magazine, Book, or Comic", "Unique Playlist", "1010 Mural", "Unique Clothing")
+    or (c == "Kenton's Treasure" and "Dive Site" in m["desc"]),
+}
+
+# item name prefix -> (pool name, MapGenie group or None, MapGenie category or None)
+POOLS = (
+    ("Scan targets #", "scan", None, None),
+    ("Unidentified reading material #", "misc", None, None),
+    ("Unnamed collectible #", "misc", None, None),
+    ("streetartaholtrashloc", "ahol", "AHOL Street Art - Geographies of Trash", None),
+    ("watchcrowex", "watch", None, "Watch"),
+    ("watchblancgiroux", "watch", None, "Watch"),
+    ("watchnovak", "watch", None, "Watch"),
+    ("basketballhoop", "hoop", None, "Basketball Hoop"),
+    ("uniquelooktattoo", "tattoo", None, "Magazine Tattoo"),
+    ("uniquelookhairstylefemale", "lucia_style", None, "Lucia's Magazine Style"),
+    ("uniquelookmakeup", "lucia_style", None, "Lucia's Magazine Style"),
+    ("uniquelookhairstylemale", "jason_style", None, "Jason's Magazine Style"),
+    ("golddoubloonlocation", "doubloon", None, "Gold Doubloon"),
+    ("Meteorite #", "meteorite", None, "Meteorite"),
+)
+
+
+def exact_by_position(places, mapgenie, sg_category, mg_category, key_to_name, max_dist):
+    """Pair Save Garage places that carry the save's own key with the map's markers, one to one,
+    nearest pairs first. Returns {game name: marker}."""
+    categories = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
+    markers = [m for m in mapgenie["markers"] if categories[m["catId"]] == mg_category]
+    points = places["pts"][sg_category]
+    pairs = []
+    for index, key in points.get("k", {}).items():
+        x, y = points["p"][3 * int(index)], points["p"][3 * int(index) + 1]
+        for marker in markers:
+            dist = math.hypot(marker["wx"] - x, marker["wy"] - y)
+            if dist <= max_dist:
+                pairs.append((dist, key_to_name(key), marker["id"], marker))
+    result, used = {}, set()
+    for _dist, name, marker_id, marker in sorted(pairs, key=lambda p: p[:3]):
+        if name not in result and marker_id not in used:
+            result[name] = marker
+            used.add(marker_id)
+    return result
+
+
+def save_garage_names(engine_dir):
+    """(collectibles, weapons, operations) as lists of (id, name), names in the form the rules expect."""
+    sys.path.insert(0, str(engine_dir))
+    import carddata  # noqa: E402
+    import collectibles2 as coll  # noqa: E402
+    import gamelabels  # noqa: E402
+    import gangs  # noqa: E402
+    import weapontypes  # noqa: E402
+
+    items = [(key, label) for key, _item, _team, _player, label in carddata.CARDS]
+    items += [(key, "pinkflamingoslocation" + suffix) for suffix, key in coll.FLAMINGOS.items()]
+    items += [(key, "collectiblelibrarybook" + number) for number, key in coll.BOOKSWAPS.items()]
+    items += [(key, "Kenton's Treasure #%d" % n) for n, key in enumerate(coll.KENTON_TREASURES, 1)]
+    items += [(key, "streetartaholtrashloc%03d" % n) for n, key in enumerate(coll.AHOL, 1)]
+    items += [(key, "basketballhoop%d" % n) for n, key in enumerate(coll.HOOPS)]
+    items += [(key, "golddoubloonlocation%03d" % n) for n, key in enumerate(coll.GOLD_DOUBLOONS, 1)]
+    items += [(key, "watch" + name) for name, key in coll.WATCHES.items()]
+    items += [(key, "uniquelook" + name) for name, key in coll.MAGSTYLES.items()]
+    items += [(key, "Meteorite #%d" % n) for n, key in enumerate(coll.INF303, 1)]
+    items += [(key, "Scan targets #%d" % n) for n, key in enumerate(coll.SCAN146, 1)]
+    items += [(key, "Ocio doubloons #%d" % n) for n, key in enumerate(coll.DOUBLOONS_OCIO, 1)]
+    items += [(key, "Unidentified reading material #%d" % n) for n, key in enumerate(coll.MAGAZINE_UNNAMED.values(), 1)]
+    weapons = [(key, gamelabels.QUALIFIER_LABELS[key]) for key in weapontypes.KITS if key in gamelabels.QUALIFIER_LABELS]
+    operations = [(key, value[1] if isinstance(value, (tuple, list)) else str(value)) for key, value in gangs._MAP.items()]
+    return items, weapons, operations
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--save-garage", required=True, help="checkout of Save Garage (its engine/ and ui/map/)")
+    parser.add_argument("--mapgenie", required=True, help="mapgenie.json")
+    parser.add_argument("--out", required=True, help="game_items.txt to write")
+    parser.add_argument("--unnamed-ids", help="JSON list of hex ids of collectibles nobody has named yet "
+                        "(server/unnamed_collectibles.json of LootGoblinTracker by Matotoru): added to the "
+                        "'misc' position pool")
+    args = parser.parse_args()
+
+    root = Path(args.save_garage)
+    collectibles, weapons, operations = save_garage_names(root / "engine")
+    if args.unnamed_ids:
+        known = {item_hash for item_hash, _name in collectibles}
+        for number, hex_id in enumerate(json.loads(Path(args.unnamed_ids).read_text(encoding="utf-8")), 1):
+            if int(hex_id, 16) not in known:
+                known.add(int(hex_id, 16))
+                collectibles.append((int(hex_id, 16), "Unnamed collectible #%d" % number))
+    mapgenie = json.loads(Path(args.mapgenie).read_text(encoding="utf-8"))
+
+    places_path = root / "ui" / "map" / "places.json"
+    lines, seen_keys, per_category = [], set(), {}
+    passes = (
+        ("c", "collectibles", collectibles),
+        ("w", "weapons", weapons),
+        ("w", "gang_operations", operations),
+    )
+    for kind, category, entries in passes:
+        found = {item_hash: category for item_hash, _name in entries}
+        matched, _unmatched = build_matches(entries, found, mapgenie)
+        by_name = {}
+        for name, marker, cat in matched:
+            by_name.setdefault(name, (marker, cat))
+        for item_hash, name in entries:
+            if name not in by_name:
+                continue
+            marker, cat = by_name[name]
+            key = "mg:%d" % marker["id"]
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            lines.append("%08X %s %s" % (item_hash, kind, key))
+            per_category[cat[1]] = per_category.get(cat[1], 0) + 1
+
+    block_hashes, block_markers = kenton_block(collectibles, mapgenie)
+    if block_markers:
+        lines += ["%08X s %s" % (item_hash, KENTON_SET) for item_hash in block_hashes]
+        lines += ["= %s mg:%d" % (KENTON_SET, marker["id"]) for marker in block_markers]
+        per_category["Kenton's wrecks and treasures (set)"] = len(block_markers)
+
+    if places_path.is_file():
+        places = json.loads(places_path.read_text(encoding="utf-8"))
+        exact = {}
+        exact.update(exact_by_position(places, mapgenie, "doubloons", "Gold Doubloon",
+                                       lambda k: "golddoubloonlocation%03d" % int(k), 60.0))
+        exact.update(exact_by_position(places, mapgenie, "hoops", "Basketball Hoop",
+                                       lambda k: "basketballhoop%d" % int(k), 30.0))
+        for item_hash, name in collectibles:
+            marker = exact.get(name)
+            if marker and "mg:%d" % marker["id"] not in seen_keys:
+                seen_keys.add("mg:%d" % marker["id"])
+                lines.append("%08X c mg:%d" % (item_hash, marker["id"]))
+                per_category["exact position (doubloons, hoops)"] = per_category.get("exact position (doubloons, hoops)", 0) + 1
+
+    categories = {c["id"]: (g["name"], c["name"]) for g in mapgenie["groups"] for c in g["categories"]}
+    # The four doubloon finds of the Nuestra Señora del Ocio wreck: unnamed, so all or nothing,
+    # like Kenton's other wrecks.
+    ocio_ids = [item_hash for item_hash, name in collectibles if name.startswith("Ocio doubloons #")]
+    ocio_markers = [m for m in mapgenie["markers"]
+                    if (categories[m["catId"]][1] == "Kenton's Treasure" and m["title"].startswith("Gold Doubloon"))
+                    or (categories[m["catId"]][1] == "Shipwreck" and m["title"].endswith("del Ocio"))]
+    if len(ocio_ids) == 4 and len(ocio_markers) == 5:
+        lines += ["%08X s ocio_wreck" % item_hash for item_hash in ocio_ids]
+        lines += ["= ocio_wreck mg:%d" % marker["id"] for marker in ocio_markers]
+        per_category["Ocio wreck (set)"] = len(ocio_markers)
+    used_hashes = {int(line.split()[0], 16) for line in lines if not line.startswith("=")}
+    pool_markers = {}
+    for item_hash, name in collectibles:
+        for prefix, pool, group, category in POOLS:
+            if not name.startswith(prefix) or item_hash in used_hashes:
+                continue
+            used_hashes.add(item_hash)
+            lines.append("%08X p %s" % (item_hash, pool))
+            mixed = MIXED_POOLS.get(pool)
+            pool_markers.setdefault(pool, [
+                m for m in mapgenie["markers"]
+                if (mixed and mixed(categories[m["catId"]][0], categories[m["catId"]][1], m))
+                or (group and categories[m["catId"]][0] == group) or (category and categories[m["catId"]][1] == category)
+            ])
+            per_category["pool " + pool] = per_category.get("pool " + pool, 0) + 1
+            break
+    for pool, markers in pool_markers.items():
+        lines += ["@ %s mg:%d" % (pool, marker["id"]) for marker in markers]
+
+    header = [
+        "# Generated by scripts/build_game_item_map.py. Game ids from Save Garage (NotHGM, GPL-3);",
+        "# positions of doubloons and hoops from GTAVIMap (jeanropke); unnamed ids of the 'misc' pool",
+        "# listed by LootGoblinTracker (Matotoru). GPL-3: see game_items.LICENSE.md",
+    ]
+    Path(args.out).write_text("\n".join(header + lines) + "\n", encoding="ascii")
+    print("%d items written to %s" % (len(lines), args.out))
+    for category, count in sorted(per_category.items()):
+        print("  %4d  %s" % (count, category))
+
+
+if __name__ == "__main__":
+    main()

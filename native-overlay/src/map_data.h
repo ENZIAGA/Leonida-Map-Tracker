@@ -20,6 +20,10 @@ struct Category {
     MapSource source = MapSource::Gamersky;
     std::string name;
     std::wstring wname;
+    std::wstring wnameFr;
+    const std::wstring& displayName(UiLanguage language) const {
+        return language == UiLanguage::Fr && !wnameFr.empty() ? wnameFr : wname;
+    }
     uint32_t rgb = 0x38E8FF;
     IconRect iconRect;
     bool enabled = false;
@@ -32,6 +36,10 @@ struct CategoryGroup {
     MapSource source = MapSource::Gamersky;
     std::string name;
     std::wstring wname;
+    std::wstring wnameFr;
+    const std::wstring& displayName(UiLanguage language) const {
+        return language == UiLanguage::Fr && !wnameFr.empty() ? wnameFr : wname;
+    }
     uint32_t rgb = 0x38E8FF;
     bool expanded = false;
     std::vector<int> categoryIndices;  // indices into Dataset::categories
@@ -52,13 +60,22 @@ struct Marker {
     std::string progressKey;
     std::string title;
     std::wstring wtitle;
+    std::wstring wtitleFr;
     std::string titleLower;
     std::string desc;
     std::wstring wdesc;
+    std::wstring wdescFr;
     double tx = 0.0;       // normalized [0,1] in z=8 tile (127,127)
     double ty = 0.0;
     double wx = 0.0;       // calibrated GTA VI world coords
     double wy = 0.0;
+
+    const std::wstring& displayTitle(UiLanguage language) const {
+        return language == UiLanguage::Fr && !wtitleFr.empty() ? wtitleFr : wtitle;
+    }
+    const std::wstring& displayDescription(UiLanguage language) const {
+        return language == UiLanguage::Fr && !wdescFr.empty() ? wdescFr : wdesc;
+    }
 };
 
 struct Dataset {
@@ -98,6 +115,12 @@ public:
     bool loadAll(const std::filesystem::path& baseDir);
     bool toggleCollected(const MarkerRef& ref);
     bool isCollected(const MarkerRef& ref) const;
+    // Among these progress keys, the uncollected marker nearest to (wx, wy) within maxDist metres;
+    // empty if none. outDist receives its distance.
+    std::string nearestUncollectedKey(const std::vector<std::string>& keys, double wx, double wy,
+                                      double maxDist, double* outDist = nullptr);
+    // Add-only: marks the markers owning these progress keys, never unmarks. Returns how many were new.
+    int markCollectedKeys(const std::vector<std::string>& keys, bool saveToDisk = true);
 
     const Dataset& datasetFor(MapSource src) const {
         return src == MapSource::MapGenie ? mapgenie : gamersky;
@@ -111,9 +134,22 @@ public:
 
     void search(MapSource activeSource, const std::string& utf8Query,
                 double playerWx, double playerWy, bool hideCollected,
-                std::vector<MarkerRef>& outResults, size_t maxResults = 120) const;
+                std::vector<MarkerRef>& outResults, size_t maxResults = 120,
+                UiLanguage language = UiLanguage::En) const;
 
     void totalsFor(MapSource activeSource, int& outCollected, int& outTotal) const;
+
+    // One row per category group of the active source for the on-map collection tracker,
+    // counting only its enabled categories: started groups first, then untouched, completed last.
+    struct TrackerEntry {
+        MapSource source = MapSource::Gamersky;
+        int groupIdx = -1;
+        int catIdx = -1;      // first enabled category of the group, used for the row icon
+        int collected = 0;
+        int total = 0;
+    };
+    void trackerEntries(MapSource activeSource, std::vector<TrackerEntry>& out,
+                        int& outCollected, int& outTotal) const;
 
     static std::wstring utf8ToWide(const std::string& s);
     static std::string wideToUtf8(const std::wstring& w);
@@ -121,6 +157,8 @@ public:
 
 private:
     mutable std::mutex m_saveMtx;
+    std::unordered_map<std::string, MarkerRef> m_keyIndex;  // built on first use
+    void ensureKeyIndex();
 };
 
 }  // namespace lmap

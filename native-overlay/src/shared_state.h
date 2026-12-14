@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <mutex>
 #include <string>
+#include <vector>
+#include "game_sync.h"
 
 namespace lmap {
 
@@ -46,6 +48,43 @@ struct SharedBridge {
     std::atomic<bool> quickSourceRequested{false};
     std::atomic<int>  syncDelayNudge{0};  // +/- steps from '[' and ']' hotkeys
     std::atomic<bool> shutdownRequested{false};
+
+    // Game progress sync: the script thread queues hashes the game reports as found,
+    // the overlay thread turns them into collected markers.
+    std::atomic<bool> gameSyncEnabled{true};
+    std::mutex foundMtx;
+    std::vector<uint32_t> foundHashes;
+    GameFeedSocket gameFeed;  // opened by the script thread, drained and closed by the overlay thread
+
+    // Items matched by position: hash plus where the player stood when the game first reported it.
+    struct FoundAt {
+        uint32_t hash = 0;
+        double wx = 0.0;
+        double wy = 0.0;
+    };
+    std::vector<FoundAt> foundAt;
+
+    void pushFoundAt(uint32_t hash, double wx, double wy) {
+        std::lock_guard<std::mutex> lk(foundMtx);
+        foundAt.push_back({hash, wx, wy});
+    }
+
+    void takeFoundAt(std::vector<FoundAt>& out) {
+        std::lock_guard<std::mutex> lk(foundMtx);
+        out.insert(out.end(), foundAt.begin(), foundAt.end());
+        foundAt.clear();
+    }
+
+    void pushFound(uint32_t hash) {
+        std::lock_guard<std::mutex> lk(foundMtx);
+        foundHashes.push_back(hash);
+    }
+
+    void takeFound(std::vector<uint32_t>& out) {
+        std::lock_guard<std::mutex> lk(foundMtx);
+        out.insert(out.end(), foundHashes.begin(), foundHashes.end());
+        foundHashes.clear();
+    }
 
     void updateTelemetry(const PlayerTelemetry& t) {
         std::lock_guard<std::mutex> lk(telemetryMtx);

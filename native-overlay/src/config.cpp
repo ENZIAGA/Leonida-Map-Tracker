@@ -1,4 +1,5 @@
 #include "config.h"
+#include "ui_language.h"
 #include "json_mini.h"
 #include <algorithm>
 #include <cctype>
@@ -84,6 +85,7 @@ bool Config::load(const std::filesystem::path& iniPath) {
             std::string l = toLower(v);
             if (l == "en" || l == "english") uiLanguage = UiLanguage::En;
             else if (l == "zh" || l == "cn" || l == "chinese") uiLanguage = UiLanguage::Zh;
+            else if (l == "fr" || l == "french") uiLanguage = UiLanguage::Fr;
         } else if (k == "source") {
             std::string l = toLower(v);
             if (l == "mapgenie" || l == "en") source = MapSource::MapGenie;
@@ -99,6 +101,21 @@ bool Config::load(const std::filesystem::path& iniPath) {
             showNearbyHud = parseBool(v, false);
         } else if (k == "show_map_banner") {
             showMapBanner = parseBool(v, true);
+        } else if (k == "show_tracker") {
+            showTracker = parseBool(v, true);
+        } else if (k == "feed_log") {
+            feedLog = parseBool(v, false);
+        } else if (k == "game_sync") {
+            gameSync = parseBool(v, true);
+        } else if (k == "tracker_x") {
+            trackerX = std::clamp(static_cast<float>(std::atof(v.c_str())), -1.0f, 16384.0f);
+        } else if (k == "tracker_y") {
+            trackerY = std::clamp(static_cast<float>(std::atof(v.c_str())), -1.0f, 16384.0f);
+        } else if (k == "tracker_corner") {
+            if (v == "top-left") trackerCorner = 0;
+            else if (v == "bottom-left") trackerCorner = 2;
+            else if (v == "bottom-right") trackerCorner = 3;
+            else trackerCorner = 1;
         } else if (k == "icon_scale") {
             iconScale = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.5f, 2.0f);
         } else if (k == "overlay_opacity") {
@@ -146,13 +163,22 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "quick_teleport_key=" << quickTeleportKeyName << "\n\n";
 
     f << "[overlay]\n";
-    f << "ui_language=" << (uiLanguage == UiLanguage::En ? "en" : "zh") << "\n";
+    f << "ui_language=" << uiText(uiLanguage, "en", "zh", "fr") << "\n";
     f << "source=" << srcStr << "\n";
     f << "overlay_enabled=" << (overlayEnabled ? 1 : 0) << "\n";
     f << "show_detail_on_hover=" << (showDetailOnHover ? 1 : 0) << "\n";
     f << "hide_collected=" << (hideCollected ? 1 : 0) << "\n";
     f << "show_nearby_hud=" << (showNearbyHud ? 1 : 0) << "\n";
     f << "show_map_banner=" << (showMapBanner ? 1 : 0) << "\n";
+    f << "show_tracker=" << (showTracker ? 1 : 0) << "\n";
+    {
+        const char* corners[] = {"top-left", "top-right", "bottom-left", "bottom-right"};
+        f << "tracker_corner=" << corners[std::clamp(trackerCorner, 0, 3)] << "\n";
+    }
+    f << "game_sync=" << (gameSync ? 1 : 0) << "\n";
+    f << "feed_log=" << (feedLog ? 1 : 0) << "\n";
+    f << "tracker_x=" << trackerX << "\n";
+    f << "tracker_y=" << trackerY << "\n";
     f << "icon_scale=" << iconScale << "\n";
     f << "overlay_opacity=" << overlayOpacity << "\n";
     f << "menu_opacity=" << menuOpacity << "\n";

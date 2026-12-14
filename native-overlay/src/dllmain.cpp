@@ -3,9 +3,13 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <string>
+#include <vector>
+#include "game_sync.h"
 #include "overlay_window.h"
 #include "shared_state.h"
+#include "ui_language.h"
 #include "vicehook_dyn.h"
 
 namespace {
@@ -49,11 +53,12 @@ void onViceHookKey(DWORD key, WORD /*repeats*/, BYTE /*scanCode*/, BOOL /*isExte
 
 void executeSafeTeleport(const lmap::TeleportRequest& req) {
     using namespace vh::natives;
-    bool en = (g_overlay.config().uiLanguage == lmap::UiLanguage::En);
+    const auto language = g_overlay.config().uiLanguage;
     vh::Ped ped = playerPedId();
     if (!ped.valid() || !doesEntityExist(ped)) {
-        vh::notify(en ? "LeonidaNativeMap: Cannot teleport (player ped not ready)"
-                      : "LeonidaNativeMap: 无法传送（未检测到玩家角色）");
+        vh::notify(lmap::uiText(language, "LeonidaNativeMap: Cannot teleport (player ped not ready)",
+                               "LeonidaNativeMap: 无法传送（未检测到玩家角色）",
+                               "LeonidaNativeMap : personnage indisponible pour la téléportation"));
         return;
     }
 
@@ -102,10 +107,32 @@ void executeSafeTeleport(const lmap::TeleportRequest& req) {
 
     char msg[256];
     std::snprintf(msg, sizeof(msg),
-                  en ? "Teleported to %s (%.0f, %.0f, Z=%.1f)"
-                     : "已传送至 %s (%.0f, %.0f, Z=%.1f)",
+                  lmap::uiText(language, "Teleported to %s (%.0f, %.0f, Z=%.1f)",
+                               "已传送至 %s (%.0f, %.0f, Z=%.1f)",
+                               "Téléportation vers %s (%.0f, %.0f, Z=%.1f)"),
                   req.label.c_str(), x, y, finalZ);
     vh::notify(msg);
+}
+
+uint32_t joaat(const std::string& text) {
+    uint32_t h = 0;
+    for (unsigned char c : text) {
+        if (c >= 'A' && c <= 'Z') c = static_cast<unsigned char>(c - 'A' + 'a');
+        h += c;
+        h += h << 10;
+        h ^= h >> 6;
+    }
+    h += h << 3;
+    h ^= h >> 11;
+    h += h << 15;
+    return h;
+}
+
+// Runs once at plugin load, well before the first script tick, so that auto_tracker's
+// start-up announcement is queued in the socket until the overlay reads it.
+DWORD WINAPI openGameFeedEarly(LPVOID) {
+    g_bridge.gameFeed.open();
+    return 0;
 }
 
 void scriptMain() {
@@ -115,8 +142,11 @@ void scriptMain() {
     g_bridge.gameBase = vh::api().getGameBase ? vh::api().getGameBase() : nullptr;
     g_bridge.gameVersion = vh::api().getGameVersion ? vh::api().getGameVersion() : 0u;
 
+    // Normally already open (see openGameFeedEarly); no-op then.
+    g_bridge.gameFeed.open();
+
     auto dataDir = resolvePluginDataDir(g_module);
-    vh::log("Initializing LeonidaNativeMap v1.0 (base=0x%llX build=%u data=%s)",
+    vh::log("Initializing LeonidaNativeMap v1.0.0-fr.10 (base=0x%llX build=%u data=%s)",
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
             dataDir.string().c_str());
@@ -126,6 +156,46 @@ void scriptMain() {
     bool hasFade   = vh::nativeAvailable(ID_IS_SCREEN_FADED_OUT);
     bool hasSpeed  = vh::nativeAvailable(ID_GET_ENTITY_SPEED);
     bool hasInVeh  = vh::nativeAvailable(ID_IS_PED_SITTING_IN_ANY_VEHICLE);
+
+    // Collectibles the game can be asked about directly (cards, flamingos, book swaps).
+    // Only on the build whose native table was checked, a few items per tick, repeated
+    // so that pickups made during play get ticked too.
+    constexpr uint32_t kSyncBuild = 1794606036u;
+    std::vector<uint32_t> scanHashes;
+    std::vector<bool> scanByPosition;  // 'p' items: reported with the player position, never from the first pass
+    std::vector<bool> scanReported;
+    {
+        lmap::GameItemMap gameItems;
+        if (g_bridge.gameVersion == kSyncBuild && vh::nativeAvailable(ID_COLLECTABLE_GET_NUM_FOUND) &&
+            gameItems.load(dataDir / "data" / "game_items.txt")) {
+            for (const auto& item : gameItems.items()) {
+                if (item.kind == 'c' || item.kind == 's' || item.kind == 'p') {
+                    scanHashes.push_back(item.hash);
+                    scanByPosition.push_back(item.kind == 'p');
+                }
+            }
+            scanReported.assign(scanHashes.size(), false);
+        }
+        vh::log("Game sync: scanning %zu collectibles through the game", scanHashes.size());
+    }
+    // Research aid: if data/../probe_names.txt exists, ask the game about each candidate
+    // collectible name once per session and write what it answers to probe_results.txt.
+    std::vector<std::string> probeNames;
+    std::vector<int> probeValues;
+    if (!scanHashes.empty()) {
+        std::ifstream probeFile(dataDir / "probe_names.txt");
+        std::string line;
+        while (probeFile.is_open() && std::getline(probeFile, line)) {
+            while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+            if (!line.empty() && line[0] != '#') probeNames.push_back(line);
+        }
+        if (!probeNames.empty()) vh::log("Game probe: %zu candidate names to try", probeNames.size());
+    }
+    size_t probeCursor = 0;
+    size_t scanCursor = 0;
+    bool scanBaselineDone = false;  // first full pass: what was already found before this session
+    uint64_t scanResumeTick = 0;
+    uint64_t pedValidTicks = 0;
 
     while (!g_bridge.shutdownRequested.load(std::memory_order_relaxed)) {
         ++ticks;
@@ -164,6 +234,46 @@ void scriptMain() {
         }
 
         g_bridge.updateTelemetry(tel);
+
+        // 4. Ask the game which collectibles are found (once a save is running)
+        pedValidTicks = tel.valid ? pedValidTicks + 1 : 0;
+        if (!scanHashes.empty() && pedValidTicks > 120 && ticks >= scanResumeTick &&
+            g_bridge.gameSyncEnabled.load(std::memory_order_relaxed)) {
+            for (int n = 0; n < 12 && scanCursor < scanHashes.size(); ++n, ++scanCursor) {
+                if (scanReported[scanCursor]) continue;
+                if (vh::invoke<int>(ID_COLLECTABLE_GET_NUM_FOUND, scanHashes[scanCursor]) > 0) {
+                    scanReported[scanCursor] = true;
+                    if (!scanByPosition[scanCursor]) {
+                        g_bridge.pushFound(scanHashes[scanCursor]);
+                    } else if (scanBaselineDone && tel.valid) {
+                        g_bridge.pushFoundAt(scanHashes[scanCursor], tel.wx, tel.wy);
+                    }
+                }
+            }
+            if (scanCursor >= scanHashes.size()) {
+                scanCursor = 0;
+                scanBaselineDone = true;
+                scanResumeTick = ticks + 90;  // short pause: a pickup must be seen while the player is still there
+            }
+        }
+
+        // 5. Optional research probe (see probe_names.txt above)
+        if (probeCursor < probeNames.size() && pedValidTicks > 240) {
+            for (int n = 0; n < 40 && probeCursor < probeNames.size(); ++n, ++probeCursor) {
+                probeValues.push_back(vh::invoke<int>(ID_COLLECTABLE_GET_NUM_FOUND, joaat(probeNames[probeCursor])));
+            }
+            if (probeCursor >= probeNames.size()) {
+                size_t found = 0;
+                std::ofstream out(dataDir / "probe_results.txt");
+                for (size_t i = 0; i < probeNames.size(); ++i) {
+                    if (probeValues[i] != 0) ++found;
+                    out << probeValues[i] << ' ' << probeNames[i] << '\n';
+                }
+                vh::log("Game probe: done, %zu of %zu names answered non-zero (probe_results.txt)",
+                        found, probeNames.size());
+            }
+        }
+
         vh::wait(0);
     }
 }
@@ -185,6 +295,9 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved) {
         }
         vh::api().scriptRegister(hModule, scriptMain);
         g_registered.store(true, std::memory_order_release);
+        if (HANDLE early = CreateThread(nullptr, 0, openGameFeedEarly, nullptr, 0, nullptr)) {
+            CloseHandle(early);
+        }
     } else if (reason == DLL_PROCESS_DETACH) {
         g_bridge.shutdownRequested.store(true, std::memory_order_release);
         if (g_registered.exchange(false)) {
@@ -197,6 +310,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved) {
         }
         if (lpReserved == nullptr) {
             g_overlay.stop(true);
+            g_bridge.gameFeed.close();  // frees the port if the overlay thread never ran
         }
     }
     return TRUE;

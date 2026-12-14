@@ -18,6 +18,7 @@ add_library(LeonidaNativeMap SHARED
     native-overlay/src/native_map_cam.cpp
     native-overlay/src/config.cpp
     native-overlay/src/map_data.cpp
+    native-overlay/src/game_sync.cpp
     native-overlay/src/tile_manager.cpp
     native-overlay/src/input_controller.cpp
     native-overlay/src/ui_renderer.cpp
@@ -41,7 +42,7 @@ if (MSVC)
     )
 endif()
 target_link_libraries(LeonidaNativeMap PRIVATE
-    user32 gdi32 d3d11 dxgi d2d1 dwrite dcomp windowscodecs ole32
+    user32 gdi32 d3d11 dxgi d2d1 dwrite dcomp windowscodecs ole32 ws2_32
 )
 
 add_executable(leonida_native_verify
@@ -50,6 +51,7 @@ add_executable(leonida_native_verify
     native-overlay/src/native_map_cam.cpp
     native-overlay/src/config.cpp
     native-overlay/src/map_data.cpp
+    native-overlay/src/game_sync.cpp
     native-overlay/src/tile_manager.cpp
     native-overlay/src/ui_renderer.cpp
 )
@@ -61,7 +63,7 @@ if (MSVC)
     target_compile_options(leonida_native_verify PRIVATE /utf-8 /W4 /wd4100 /wd4244 /wd4267 /wd4996 /EHsc)
 endif()
 target_link_libraries(leonida_native_verify PRIVATE
-    user32 gdi32 d3d11 dxgi d2d1 dwrite windowscodecs ole32
+    user32 gdi32 d3d11 dxgi d2d1 dwrite windowscodecs ole32 ws2_32
 )
 
 # ==============================================================================

@@ -1,3 +1,4 @@
+#include "ui_language.h"
 #include "ui_renderer.h"
 #include <algorithm>
 #include <cmath>
@@ -22,16 +23,14 @@ std::wstring formatDist(double meters) {
     return buf;
 }
 
-inline bool isEn(const OverlayAppState& st) {
-    return st.cfg.uiLanguage == UiLanguage::En;
-}
-
-inline const wchar_t* tr(const OverlayAppState& st, const wchar_t* en, const wchar_t* zh) {
-    return isEn(st) ? en : zh;
+const wchar_t* tr(const OverlayAppState& st, const wchar_t* en, const wchar_t* zh, const wchar_t* fr) {
+    return uiText(st.cfg.uiLanguage, en, zh, fr);
 }
 
 const wchar_t* kQuickTagsZh[5] = {L"收藏卡", L"火烈鸟", L"改款武器", L"藏身处", L"出众载具"};
 const wchar_t* kQuickTagsEn[5] = {L"Card", L"Mural", L"Stunt", L"Safehouse", L"ATM"};
+const wchar_t* kQuickTagsFrFromZh[5] = {L"Cartes", L"Flamants", L"Armes", L"Planques", L"Véhicules"};
+const wchar_t* kQuickTagsFrFromEn[5] = {L"Cartes", L"Fresques", L"Cascades", L"Planques", L"DAB"};
 }  // namespace
 
 D2D1_COLOR_F UiRenderer::rgba(uint32_t rgb, float a) {
@@ -96,6 +95,7 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
     st.viewH = viewH;
     st.buttons.clear();
     st.visiblePins.clear();
+    st.trackerRect = D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
 
     dc->BeginDraw();
     dc->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -109,6 +109,9 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
             }
             if (st.cfg.showMapBanner) {
                 renderNativeMapBanner(dc, st);
+            }
+            if (st.cfg.showTracker && st.cfg.overlayEnabled) {
+                renderCollectTracker(dc, st, icons);
             }
         } else if (!st.menuOpen && st.cfg.showNearbyHud && tel.valid) {
             renderNearbyHud(dc, st, icons, tel);
@@ -232,11 +235,13 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
             float sx = 0, sy = 0;
             if (st.nativeMap.projectWorldToDip(wx, wy, st.viewW, st.viewH, sx, sy)) {
                 const Category* cat = st.data.getCategory(st.hoveredMarker);
-                renderMarkerIcon(dc, icons, st.hoveredMarker.source, cat, sx, sy, baseR + 2.0f,
-                                 st.data.progress.isCollected(m->progressKey), true, 1.0f);
+                renderMarkerIcon(dc, icons, st.hoveredMarker.source, cat, sx, sy, baseR,
+                                 st.data.progress.isCollected(m->progressKey), true, alpha);
 
-                std::wstring tip = m->wtitle;
-                if (cat && !cat->wname.empty()) tip = L"[" + cat->wname + L"] " + tip;
+                std::wstring tip = m->displayTitle(st.cfg.uiLanguage);
+                if (cat && !cat->displayName(st.cfg.uiLanguage).empty()) {
+                    tip = L"[" + cat->displayName(st.cfg.uiLanguage) + L"] " + tip;
+                }
                 float w = std::clamp(static_cast<float>(tip.size()) * 11.5f + 22.0f, 110.0f, 360.0f);
                 D2D1_RECT_F tr = D2D1::RectF(sx - w * 0.5f, sy - baseR - 34.0f, sx + w * 0.5f, sy - baseR - 10.0f);
                 m_brush->SetColor(rgba(0x0B101C, 0.94f));
@@ -286,25 +291,20 @@ void UiRenderer::renderNativeMapBanner(ID2D1DeviceContext* dc, OverlayAppState& 
     const wchar_t* srcLbl = (st.cfg.source == MapSource::MapGenie)
         ? L"MapGenie EN"
         : (st.cfg.source == MapSource::Both
-            ? tr(st, L"Gamersky + MapGenie", L"游民+MapGenie 双源")
-            : tr(st, L"Gamersky ZH", L"游民星空 中文"));
+            ? tr(st, L"Gamersky + MapGenie", L"游民+MapGenie 双源", L"Gamersky + MapGenie")
+            : tr(st, L"Gamersky ZH", L"游民星空 中文", L"Gamersky (ZH)"));
 
     wchar_t buf[256];
-    if (isEn(st)) {
-        std::swprintf(buf, 256,
-                      L"LEONIDA OVERLAY  ·  %s  |  %s (%zu)  |  %d/%d  |  [%s] Menu  [%s] Toggle  [[/]] Sync(%dms)",
-                      srcLbl, st.cfg.overlayEnabled ? L"ON" : L"HIDDEN", st.visiblePins.size(), coll, total,
-                      MapDataStore::utf8ToWide(st.cfg.menuKeyName).c_str(),
-                      MapDataStore::utf8ToWide(st.cfg.overlayToggleKeyName).c_str(),
-                      st.cfg.syncDelayMs);
-    } else {
-        std::swprintf(buf, 256,
-                      L"LEONIDA 覆盖层  ·  %s  |  %s (%zu点)  |  已收集 %d/%d  |  [%s] 菜单  [%s] 开关  [[/]] 同步(%dms)",
-                      srcLbl, st.cfg.overlayEnabled ? L"叠加:开" : L"叠加:已隐藏", st.visiblePins.size(), coll, total,
-                      MapDataStore::utf8ToWide(st.cfg.menuKeyName).c_str(),
-                      MapDataStore::utf8ToWide(st.cfg.overlayToggleKeyName).c_str(),
-                      st.cfg.syncDelayMs);
-    }
+    const wchar_t* visibility = st.cfg.overlayEnabled
+        ? tr(st, L"ON", L"叠加:开", L"Visibles")
+        : tr(st, L"HIDDEN", L"叠加:已隐藏", L"Masqués");
+    std::swprintf(buf, 256, tr(st,
+                  L"LEONIDA OVERLAY  ·  %ls  |  %ls (%zu)  |  %d/%d  |  [%ls] Menu  [%ls] Toggle  [[/]] Sync(%dms)",
+                  L"LEONIDA 覆盖层  ·  %ls  |  %ls (%zu点)  |  已收集 %d/%d  |  [%ls] 菜单  [%ls] 开关  [[/]] 同步(%dms)",
+                  L"CARTE LEONIDA  ·  %ls  |  %ls (%zu)  |  %d/%d  |  [%ls] Menu  [%ls] Affichage  [[/]] Sync. %d ms"),
+                  srcLbl, visibility, st.visiblePins.size(), coll, total,
+                  MapDataStore::utf8ToWide(st.cfg.menuKeyName).c_str(),
+                  MapDataStore::utf8ToWide(st.cfg.overlayToggleKeyName).c_str(), st.cfg.syncDelayMs);
 
     float w = std::min(st.viewW - 60.0f, 820.0f);
     float x = (st.viewW - w) * 0.5f;
@@ -357,14 +357,14 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
     float x1 = st.menuRect.right - 12.0f;
     float y = st.menuRect.top + 12.0f;
 
-    // Header: Title + quick EN/中文 language toggle + Close button
-    std::wstring titleStr = tr(st, L"LEONIDA OVERLAY", L"LEONIDA 地图覆盖层");
+    // Header: Title, language selector and close button
+    std::wstring titleStr = tr(st, L"LEONIDA OVERLAY", L"LEONIDA 地图覆盖层", L"CARTE LEONIDA");
     m_brush->SetColor(rgba(0x38E8FF, 1.0f));
     dc->DrawText(titleStr.c_str(), static_cast<UINT32>(titleStr.size()), m_fontTitle.Get(),
                  D2D1::RectF(x0, y, x1 - 76.0f, y + 24.0f), m_brush.Get());
 
     D2D1_RECT_F langR = D2D1::RectF(x1 - 74.0f, y, x1 - 30.0f, y + 24.0f);
-    drawPillButton(dc, st, BTN_LANG_TOGGLE, langR, isEn(st) ? L"EN" : L"中文", true,
+    drawPillButton(dc, st, BTN_LANG_TOGGLE, langR, tr(st, L"EN", L"中文", L"FR"), true,
                    ptIn(langR, st.mouseX, st.mouseY), 0x38E8FF);
 
     D2D1_RECT_F closeR = D2D1::RectF(x1 - 26.0f, y, x1, y + 24.0f);
@@ -372,16 +372,12 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
     y += 26.0f;
 
     // Live sync status subline
-    std::wstring syncText;
-    if (isEn(st)) {
-        syncText = st.nativeMap.active
-            ? (L"● Synced to GTA VI Native Map  (" + std::to_wstring(st.visiblePins.size()) + L" pins visible)")
-            : L"○ Open GTA VI world map (M / Pause Map) to project pins";
-    } else {
-        syncText = st.nativeMap.active
-            ? (L"● 已同步游戏原生世界地图  (" + std::to_wstring(st.visiblePins.size()) + L" 点位显示中)")
-            : L"○ 打开游戏原生地图 (M / 菜单地图) 即自动叠加点位";
-    }
+    std::wstring syncText = st.nativeMap.active
+        ? tr(st, L"● Synced to GTA VI Native Map  (", L"● 已同步游戏原生世界地图  (", L"● Carte synchronisée (")
+            + std::to_wstring(st.visiblePins.size())
+            + tr(st, L" pins visible)", L" 点位显示中)", L" marqueurs)")
+        : tr(st, L"○ Open GTA VI world map (M / Pause Map) to project pins",
+             L"○ 打开游戏原生地图 (M / 菜单地图) 即自动叠加点位", L"○ Ouvre la carte du jeu pour voir les marqueurs");
     m_brush->SetColor(st.nativeMap.active ? rgba(0x38D9A9, 0.96f) : rgba(0x9BB0CE, 0.90f));
     dc->DrawText(syncText.c_str(), static_cast<UINT32>(syncText.size()), m_fontSmall.Get(),
                  D2D1::RectF(x0, y, x1, y + 18.0f), m_brush.Get());
@@ -393,9 +389,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         D2D1_RECT_F r = D2D1::RectF(x0 + idx * (tabW + 5.0f), y, x0 + idx * (tabW + 5.0f) + tabW, y + 28.0f);
         drawPillButton(dc, st, id, r, lbl, st.activeTab == tab, ptIn(r, st.mouseX, st.mouseY), 0xFF4DA6);
     };
-    tabBtn(0, BTN_TAB_FILTERS,  tr(st, L"Filters",  L"分类筛选"), MenuTab::Filters);
-    tabBtn(1, BTN_TAB_SEARCH,   tr(st, L"Search",   L"搜索点位"), MenuTab::Search);
-    tabBtn(2, BTN_TAB_SETTINGS, tr(st, L"Settings", L"显示设置"), MenuTab::Settings);
+    tabBtn(0, BTN_TAB_FILTERS,  tr(st, L"Filters",  L"分类筛选", L"Filtres"), MenuTab::Filters);
+    tabBtn(1, BTN_TAB_SEARCH,   tr(st, L"Search",   L"搜索点位", L"Recherche"), MenuTab::Search);
+    tabBtn(2, BTN_TAB_SETTINGS, tr(st, L"Settings", L"显示设置", L"Réglages"), MenuTab::Settings);
     y += 36.0f;
 
     // Tab-specific top controls
@@ -406,9 +402,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
             D2D1_RECT_F r = D2D1::RectF(x0 + idx * (sw + 5.0f), y, x0 + idx * (sw + 5.0f) + sw, y + 26.0f);
             drawPillButton(dc, st, id, r, lbl, st.cfg.source == s, ptIn(r, st.mouseX, st.mouseY), acc);
         };
-        sbtn(0, BTN_SRC_GAMERSKY, tr(st, L"Gamersky", L"游民 中文"), MapSource::Gamersky, 0xFF4DA6);
+        sbtn(0, BTN_SRC_GAMERSKY, tr(st, L"Gamersky", L"游民 中文", L"Gamersky"), MapSource::Gamersky, 0xFF4DA6);
         sbtn(1, BTN_SRC_MAPGENIE, L"MapGenie",                        MapSource::MapGenie, 0x38E8FF);
-        sbtn(2, BTN_SRC_BOTH,     tr(st, L"Merged",   L"双源合并"),  MapSource::Both,     0xC070FF);
+        sbtn(2, BTN_SRC_BOTH,     tr(st, L"Merged",   L"双源合并", L"Fusionnées"),  MapSource::Both,     0xC070FF);
         y += 32.0f;
 
         // Preset buttons row
@@ -417,10 +413,10 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
             D2D1_RECT_F r = D2D1::RectF(x0 + idx * (pw + 4.0f), y, x0 + idx * (pw + 4.0f) + pw, y + 25.0f);
             drawPillButton(dc, st, id, r, lbl, act, ptIn(r, st.mouseX, st.mouseY), acc);
         };
-        pbtn(0, BTN_PRESET_CORE,    tr(st, L"Core",   L"核心收集"), false, 0xFF4DA6);
-        pbtn(1, BTN_PRESET_ALL,     tr(st, L"All",    L"全选"),     false, 0x38D9A9);
-        pbtn(2, BTN_PRESET_NONE,    tr(st, L"None",   L"清空"),     false, 0xFF6B6B);
-        pbtn(3, BTN_HIDE_COLLECTED, tr(st, L"Unseen", L"隐已收集"), st.cfg.hideCollected, 0xFFAA3B);
+        pbtn(0, BTN_PRESET_CORE,    tr(st, L"Core",   L"核心收集", L"Essentiels"), false, 0xFF4DA6);
+        pbtn(1, BTN_PRESET_ALL,     tr(st, L"All",    L"全选", L"Tous"),     false, 0x38D9A9);
+        pbtn(2, BTN_PRESET_NONE,    tr(st, L"None",   L"清空", L"Aucun"),     false, 0xFF6B6B);
+        pbtn(3, BTN_HIDE_COLLECTED, tr(st, L"Unseen", L"隐已收集", L"À collecter"), st.cfg.hideCollected, 0xFFAA3B);
         y += 32.0f;
     } else if (st.activeTab == MenuTab::Search) {
         // Search box
@@ -432,7 +428,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         dc->DrawRoundedRectangle(D2D1::RoundedRect(sr, 6.0f, 6.0f), m_brush.Get(), st.searchFocused ? 1.5f : 1.0f);
 
         std::wstring disp = st.searchW.empty()
-            ? (st.searchFocused ? L"|" : tr(st, L"🔍 Search markers / categories (/ or click)", L"🔍 输入点位/分类/攻略 (点击或按 / )"))
+            ? (st.searchFocused ? L"|" : tr(st, L"🔍 Search markers / categories (/ or click)", L"🔍 输入点位/分类/攻略 (点击或按 / )", L"🔍 Rechercher un point ou une catégorie"))
             : (st.searchFocused ? (st.searchW + L"|") : st.searchW);
         m_brush->SetColor(st.searchW.empty() ? rgba(0x7084A6, 0.95f) : rgba(0xFFFFFF, 1.0f));
         dc->DrawText(disp.c_str(), static_cast<UINT32>(disp.size()), m_fontBody.Get(),
@@ -445,11 +441,13 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
 
         // Quick tags row
         float tw = (x1 - x0 - 16.0f) / 5.0f;
-        bool useEnTags = (st.cfg.source == MapSource::MapGenie) || (st.cfg.source == MapSource::Both && isEn(st));
-        const wchar_t** tags = useEnTags ? kQuickTagsEn : kQuickTagsZh;
+        bool useEnTags = (st.cfg.source == MapSource::MapGenie) || (st.cfg.source == MapSource::Both && st.cfg.uiLanguage != UiLanguage::Zh);
+        const wchar_t* const* tags = useEnTags ? kQuickTagsEn : kQuickTagsZh;
+        const wchar_t* const* labels = st.cfg.uiLanguage == UiLanguage::Fr
+            ? (useEnTags ? kQuickTagsFrFromEn : kQuickTagsFrFromZh) : tags;
         for (int i = 0; i < 5; ++i) {
             D2D1_RECT_F r = D2D1::RectF(x0 + i * (tw + 4.0f), y, x0 + i * (tw + 4.0f) + tw, y + 24.0f);
-            drawPillButton(dc, st, BTN_QUICK_TAG_0 + i, r, tags[i], st.searchW == tags[i],
+            drawPillButton(dc, st, BTN_QUICK_TAG_0 + i, r, labels[i], st.searchW == tags[i],
                            ptIn(r, st.mouseX, st.mouseY), 0x38E8FF);
         }
         y += 30.0f;
@@ -499,9 +497,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
             m_brush->SetColor(rgba(g.rgb, 0.95f));
             dc->FillRectangle(D2D1::RectF(rr.left + 3.0f, rr.top + 5.0f, rr.left + 6.0f, rr.bottom - 5.0f), m_brush.Get());
 
-            std::wstring label = (g.expanded ? L"▾ " : L"▸ ") + g.wname;
+            std::wstring label = (g.expanded ? L"▾ " : L"▸ ") + g.displayName(st.cfg.uiLanguage);
             if (st.cfg.source == MapSource::Both) {
-                label += (row.source == MapSource::Gamersky) ? tr(st, L" [GS]", L" [游民]") : L" [MG]";
+                label += (row.source == MapSource::Gamersky) ? tr(st, L" [GS]", L" [游民]", L" [GS]") : L" [MG]";
             }
             m_brush->SetColor(rgba(0xEDF5FF, 1.0f));
             dc->DrawText(label.c_str(), static_cast<UINT32>(label.size()), m_fontBody.Get(),
@@ -532,12 +530,12 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
             renderMarkerIcon(dc, icons, row.source, &c, rr.left + 44.0f, (rr.top + rr.bottom) * 0.5f,
                              8.0f, false, false, c.enabled ? 1.0f : 0.45f);
             m_brush->SetColor(c.enabled ? rgba(0xE8F1FF, 1.0f) : rgba(0x7C8CA8, 0.92f));
-            dc->DrawText(c.wname.c_str(), static_cast<UINT32>(c.wname.size()), m_fontSmall.Get(),
+            const auto& categoryName = c.displayName(st.cfg.uiLanguage);
+            dc->DrawText(categoryName.c_str(), static_cast<UINT32>(categoryName.size()), m_fontSmall.Get(),
                          D2D1::RectF(rr.left + 58.0f, rr.top, rr.right - 58.0f, rr.bottom), m_brush.Get());
 
             wchar_t cnt[32];
-            if (c.collectedCount > 0) std::swprintf(cnt, 32, L"%d/%d", c.collectedCount, c.totalCount);
-            else std::swprintf(cnt, 32, L"%d", c.totalCount);
+            std::swprintf(cnt, 32, L"%d/%d", c.collectedCount, c.totalCount);
             m_brush->SetColor(c.collectedCount == c.totalCount && c.totalCount > 0 ? rgba(0x38D9A9, 1.0f) : rgba(0x8CA0C2, 0.92f));
             dc->DrawText(cnt, static_cast<UINT32>(std::wcslen(cnt)), m_fontSmallCenter.Get(),
                          D2D1::RectF(rr.right - 56.0f, rr.top, rr.right - 4.0f, rr.bottom), m_brush.Get());
@@ -548,7 +546,8 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 renderMarkerIcon(dc, icons, row.source, cat, rr.left + 18.0f, (rr.top + rr.bottom) * 0.5f,
                                  8.0f, coll, row.markerRef == st.pinnedMarker);
                 m_brush->SetColor(coll ? rgba(0x7D92A8, 0.85f) : rgba(0xFFFFFF, 1.0f));
-                dc->DrawText(m->wtitle.c_str(), static_cast<UINT32>(m->wtitle.size()), m_fontSmall.Get(),
+                const auto& title = m->displayTitle(st.cfg.uiLanguage);
+                dc->DrawText(title.c_str(), static_cast<UINT32>(title.size()), m_fontSmall.Get(),
                              D2D1::RectF(rr.left + 32.0f, rr.top, rr.right - 58.0f, rr.bottom), m_brush.Get());
                 if (tel.valid) {
                     double wx = 0, wy = 0;
@@ -567,45 +566,62 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
             wchar_t vbuf[64];
             switch (row.settingId) {
                 case SET_UI_LANGUAGE:
-                    name = tr(st, L"Language / 界面语言", L"界面语言 / Language"); on = true;
-                    val = isEn(st) ? L"English" : L"简体中文"; break;
+                    name = tr(st, L"Language / 界面语言", L"界面语言 / Language", L"Langue de l’interface"); on = true;
+                    val = tr(st, L"English", L"简体中文", L"Français"); break;
                 case SET_OVERLAY_ENABLED:
-                    name = tr(st, L"Native Map Marker Overlay", L"原生世界地图点位覆盖层");
-                    on = st.cfg.overlayEnabled; val = on ? tr(st, L"ON", L"开启") : tr(st, L"OFF", L"关闭"); break;
+                    name = tr(st, L"Native Map Marker Overlay", L"原生世界地图点位覆盖层", L"Marqueurs sur la carte du jeu");
+                    on = st.cfg.overlayEnabled; val = on ? tr(st, L"ON", L"开启", L"Activé") : tr(st, L"OFF", L"关闭", L"Désactivé"); break;
                 case SET_DETAIL_ON_HOVER:
-                    name = tr(st, L"Show Detail Card on Hover", L"悬停点位自动显示攻略卡");
-                    on = st.cfg.showDetailOnHover; val = on ? tr(st, L"ON", L"开启") : tr(st, L"OFF", L"关闭"); break;
+                    name = tr(st, L"Show Detail Card on Hover", L"悬停点位自动显示攻略卡", L"Fiche au survol");
+                    on = st.cfg.showDetailOnHover; val = on ? tr(st, L"ON", L"开启", L"Activé") : tr(st, L"OFF", L"关闭", L"Désactivé"); break;
                 case SET_HIDE_COLLECTED:
-                    name = tr(st, L"Hide Collected Markers", L"隐藏已收集的点位");
-                    on = st.cfg.hideCollected; val = on ? tr(st, L"ON", L"开启") : tr(st, L"OFF", L"关闭"); break;
+                    name = tr(st, L"Hide Collected Markers", L"隐藏已收集的点位", L"Masquer les points collectés");
+                    on = st.cfg.hideCollected; val = on ? tr(st, L"ON", L"开启", L"Activé") : tr(st, L"OFF", L"关闭", L"Désactivé"); break;
                 case SET_SHOW_BANNER:
-                    name = tr(st, L"Top Status Banner on Map", L"原生地图顶部状态提示条");
-                    on = st.cfg.showMapBanner; val = on ? tr(st, L"ON", L"开启") : tr(st, L"OFF", L"关闭"); break;
+                    name = tr(st, L"Top Status Banner on Map", L"原生地图顶部状态提示条", L"Bandeau d’état sur la carte");
+                    on = st.cfg.showMapBanner; val = on ? tr(st, L"ON", L"开启", L"Activé") : tr(st, L"OFF", L"关闭", L"Désactivé"); break;
+                case SET_SHOW_TRACKER:
+                    name = tr(st, L"Collection Tracker on Map", L"地图收集进度面板", L"Suivi de collecte sur la carte");
+                    on = st.cfg.showTracker; val = on ? tr(st, L"ON", L"开启", L"Activé") : tr(st, L"OFF", L"关闭", L"Désactivé"); break;
+                case SET_GAME_SYNC:
+                    name = tr(st, L"Sync Collected Items from Game", L"从游戏同步已收集物品", L"Synchronisation avec le jeu");
+                    on = st.cfg.gameSync; val = on ? tr(st, L"ON", L"开启", L"Activé") : tr(st, L"OFF", L"关闭", L"Désactivé"); break;
+                case SET_TRACKER_CORNER: {
+                    name = tr(st, L"Collection Tracker Position", L"收集进度面板位置", L"Position du suivi de collecte"); on = true;
+                    const wchar_t* en[] = {L"Top left", L"Top right", L"Bot. left", L"Bot. right"};
+                    const wchar_t* zh[] = {L"左上", L"右上", L"左下", L"右下"};
+                    const wchar_t* fr[] = {L"Haut g.", L"Haut dr.", L"Bas g.", L"Bas dr."};
+                    const int corner = std::clamp(st.cfg.trackerCorner, 0, 3);
+                    val = (st.cfg.trackerX >= 0.0f && st.cfg.trackerY >= 0.0f)
+                        ? tr(st, L"Custom", L"自定义", L"Libre")
+                        : tr(st, en[corner], zh[corner], fr[corner]);
+                    break;
+                }
                 case SET_SHOW_NEARBY_HUD:
-                    name = tr(st, L"Nearby Collectibles HUD", L"平时游玩显示附近收集提示");
-                    on = st.cfg.showNearbyHud; val = on ? tr(st, L"ON", L"开启") : tr(st, L"OFF", L"关闭"); break;
+                    name = tr(st, L"Nearby Collectibles HUD", L"平时游玩显示附近收集提示", L"Objets à collecter à proximité");
+                    on = st.cfg.showNearbyHud; val = on ? tr(st, L"ON", L"开启", L"Activé") : tr(st, L"OFF", L"关闭", L"Désactivé"); break;
                 case SET_SYNC_DELAY_PLUS:
-                    name = tr(st, L"Motion Sync Delay ([ / ])", L"移动同步延迟 (键 [ / ])");
+                    name = tr(st, L"Motion Sync Delay ([ / ])", L"移动同步延迟 (键 [ / ])", L"Délai de synchronisation ([ / ])");
                     on = (st.cfg.syncDelayMs != 0);
                     minusBtnId = SET_SYNC_DELAY_MINUS; plusBtnId = SET_SYNC_DELAY_PLUS;
                     std::swprintf(vbuf, 64, L"%dms", st.cfg.syncDelayMs); val = vbuf; break;
                 case SET_ICON_SCALE:
-                    name = tr(st, L"Marker Icon Scale", L"地图图标尺寸"); on = true;
+                    name = tr(st, L"Marker Icon Scale", L"地图图标尺寸", L"Taille des icônes"); on = true;
                     std::swprintf(vbuf, 64, L"%.2fx", st.cfg.iconScale); val = vbuf; break;
                 case SET_OVERLAY_OPACITY:
-                    name = tr(st, L"Marker Opacity", L"图标透明度"); on = true;
+                    name = tr(st, L"Marker Opacity", L"图标透明度", L"Opacité des marqueurs"); on = true;
                     std::swprintf(vbuf, 64, L"%.0f%%", st.cfg.overlayOpacity * 100.0f); val = vbuf; break;
                 case SET_OFFSET_X_PLUS:
-                    name = tr(st, L"World X Offset (±10m)", L"世界坐标 X 微调 (±10m)"); on = (st.cfg.offsetWx != 0.0);
+                    name = tr(st, L"World X Offset (±10m)", L"世界坐标 X 微调 (±10m)", L"Décalage X (±10 m)"); on = (st.cfg.offsetWx != 0.0);
                     minusBtnId = SET_OFFSET_X_MINUS; plusBtnId = SET_OFFSET_X_PLUS;
                     std::swprintf(vbuf, 64, L"%+.0fm", st.cfg.offsetWx); val = vbuf; break;
                 case SET_OFFSET_Y_PLUS:
-                    name = tr(st, L"World Y Offset (±10m)", L"世界坐标 Y 微调 (±10m)"); on = (st.cfg.offsetWy != 0.0);
+                    name = tr(st, L"World Y Offset (±10m)", L"世界坐标 Y 微调 (±10m)", L"Décalage Y (±10 m)"); on = (st.cfg.offsetWy != 0.0);
                     minusBtnId = SET_OFFSET_Y_MINUS; plusBtnId = SET_OFFSET_Y_PLUS;
                     std::swprintf(vbuf, 64, L"%+.0fm", st.cfg.offsetWy); val = vbuf; break;
                 case SET_OFFSET_RESET:
-                    name = tr(st, L"Reset Offset & Sync Delay", L"重置偏移与同步延迟默认值");
-                    on = false; val = tr(st, L"Reset", L"重置"); break;
+                    name = tr(st, L"Reset Offset & Sync Delay", L"重置偏移与同步延迟默认值", L"Réinitialiser décalage et délai");
+                    on = false; val = tr(st, L"Reset", L"重置", L"Réinit."); break;
                 default: break;
             }
 
@@ -657,7 +673,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                  D2D1::Point2F(st.menuRect.right - 10.0f, footR.top), m_brush.Get(), 1.0f);
     std::wstring footTxt = tr(st,
         L"Click map to return · Tab Source · / Search · [/] Sync · N/Esc Close",
-        L"点右侧空白返回游戏地图 · Tab 切源 · / 搜索 · [ / ] 同步微调 · N/Esc 关");
+        L"点右侧空白返回游戏地图 · Tab 切源 · / 搜索 · [ / ] 同步微调 · N/Esc 关", L"Tab Source · / Chercher · [/] Sync. · N/Échap Fermer");
     m_brush->SetColor(rgba(0x8FA5C8, 0.95f));
     dc->DrawText(footTxt.c_str(), static_cast<UINT32>(footTxt.size()), m_fontSmallCenter.Get(), footR, m_brush.Get());
 }
@@ -674,6 +690,14 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
     float cardW = std::clamp(st.viewW * 0.21f, 320.0f, 390.0f);
     float cardH = st.menuOpen ? 410.0f : 310.0f;
     st.detailRect = D2D1::RectF(st.viewW - cardW - 22.0f, 58.0f, st.viewW - 22.0f, 58.0f + cardH);
+    // Keep the card beside the collection tracker instead of on top of it.
+    const auto& tk = st.trackerRect;
+    if (tk.right > tk.left && tk.left < st.detailRect.right && tk.right > st.detailRect.left &&
+        tk.top < st.detailRect.bottom && tk.bottom > st.detailRect.top) {
+        const float right = tk.left - 10.0f;
+        st.detailRect.left = right - cardW;
+        st.detailRect.right = right;
+    }
 
     D2D1_ROUNDED_RECT rr = D2D1::RoundedRect(st.detailRect, 10.0f, 10.0f);
     m_brush->SetColor(rgba(0x0C1220, 0.94f));
@@ -687,9 +711,12 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
 
     renderMarkerIcon(dc, icons, ref.source, cat, x0 + 13.0f, y + 16.0f, 12.5f, coll, false);
 
-    std::wstring srcTag = (ref.source == MapSource::Gamersky) ? tr(st, L"Gamersky", L"游民星空") : L"MapGenie";
-    if (isPinned) srcTag += tr(st, L" · Pinned", L" · 已锁定");
-    std::wstring catLine = srcTag + (cat ? (L"  ·  " + cat->wname) : L"");
+    std::wstring srcTag = (ref.source == MapSource::Gamersky) ? tr(st, L"Gamersky", L"游民星空", L"Gamersky") : L"MapGenie";
+    if (isPinned) srcTag += tr(st, L" · Pinned", L" · 已锁定", L" · Épinglé");
+    std::wstring catLine = srcTag + (cat ? (L"  ·  " + cat->displayName(st.cfg.uiLanguage)) : L"");
+    if (cat && cat->totalCount > 0) {
+        catLine += L"  ·  " + std::to_wstring(cat->collectedCount) + L"/" + std::to_wstring(cat->totalCount);
+    }
     m_brush->SetColor(rgba(cat ? cat->rgb : 0x38E8FF, 1.0f));
     dc->DrawText(catLine.c_str(), static_cast<UINT32>(catLine.size()), m_fontSmall.Get(),
                  D2D1::RectF(x0 + 34.0f, y, x1 - 28.0f, y + 16.0f), m_brush.Get());
@@ -700,29 +727,24 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
     }
 
     m_brush->SetColor(rgba(0xFFFFFF, 1.0f));
-    dc->DrawText(m->wtitle.c_str(), static_cast<UINT32>(m->wtitle.size()), m_fontTitle.Get(),
+    const auto& title = m->displayTitle(st.cfg.uiLanguage);
+    dc->DrawText(title.c_str(), static_cast<UINT32>(title.size()), m_fontTitle.Get(),
                  D2D1::RectF(x0 + 34.0f, y + 16.0f, x1 - 24.0f, y + 38.0f), m_brush.Get());
     y += 44.0f;
 
     double wx = 0, wy = 0;
     st.markerWorldPos(*m, wx, wy);
     wchar_t meta[128];
-    if (isEn(st)) {
-        if (tel.valid) {
-            std::swprintf(meta, 128, L"Coords (%.0f, %.0f)  ·  Dist %s  ·  %s",
-                          wx, wy, formatDist(distanceMeters(tel.wx, tel.wy, wx, wy)).c_str(),
-                          coll ? L"Collected ✓" : L"Uncollected");
-        } else {
-            std::swprintf(meta, 128, L"Coords (%.0f, %.0f)  ·  %s", wx, wy, coll ? L"Collected ✓" : L"Uncollected");
-        }
+    const wchar_t* status = coll ? tr(st, L"Collected ✓", L"已收集 ✓", L"Collecté ✓")
+                                 : tr(st, L"Uncollected", L"未收集", L"À collecter");
+    if (tel.valid) {
+        std::swprintf(meta, 128, tr(st, L"Coords (%.0f, %.0f)  ·  Dist %ls  ·  %ls",
+                                   L"坐标 (%.0f, %.0f)   ·   距离 %ls   ·   %ls",
+                                   L"Coord. (%.0f, %.0f)  ·  %ls  ·  %ls"),
+                      wx, wy, formatDist(distanceMeters(tel.wx, tel.wy, wx, wy)).c_str(), status);
     } else {
-        if (tel.valid) {
-            std::swprintf(meta, 128, L"坐标 (%.0f, %.0f)   ·   距离 %s   ·   %s",
-                          wx, wy, formatDist(distanceMeters(tel.wx, tel.wy, wx, wy)).c_str(),
-                          coll ? L"已收集 ✓" : L"未收集");
-        } else {
-            std::swprintf(meta, 128, L"坐标 (%.0f, %.0f)   ·   %s", wx, wy, coll ? L"已收集 ✓" : L"未收集");
-        }
+        std::swprintf(meta, 128, tr(st, L"Coords (%.0f, %.0f)  ·  %ls",
+                                   L"坐标 (%.0f, %.0f)   ·   %ls", L"Coord. (%.0f, %.0f)  ·  %ls"), wx, wy, status);
     }
     m_brush->SetColor(coll ? rgba(0x38D9A9, 0.96f) : rgba(0x95B2D6, 0.95f));
     dc->DrawText(meta, static_cast<UINT32>(std::wcslen(meta)), m_fontSmall.Get(),
@@ -736,11 +758,12 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
     float bottomReserved = st.menuOpen ? 76.0f : 34.0f;
     D2D1_RECT_F descClip = D2D1::RectF(x0, y, x1, st.detailRect.bottom - bottomReserved - 8.0f);
     dc->PushAxisAlignedClip(descClip, D2D1_ANTIALIAS_MODE_ALIASED);
-    std::wstring body = m->wdesc.empty()
+    const auto& description = m->displayDescription(st.cfg.uiLanguage);
+    std::wstring body = description.empty()
         ? tr(st, L"(No extra guide text for this marker. You can mark collected or teleport below.)",
-                 L"（该点位暂无文字攻略，可直接标记已收集或传送）")
-        : m->wdesc;
-    m_brush->SetColor(m->wdesc.empty() ? rgba(0x7083A3, 0.90f) : rgba(0xDCE8F8, 0.96f));
+                 L"（该点位暂无文字攻略，可直接标记已收集或传送）", L"(Aucun guide pour ce point. Tu peux le marquer comme collecté ou t’y téléporter.)")
+        : description;
+    m_brush->SetColor(description.empty() ? rgba(0x7083A3, 0.90f) : rgba(0xDCE8F8, 0.96f));
     dc->DrawText(body.c_str(), static_cast<UINT32>(body.size()), m_fontDesc.Get(),
                  D2D1::RectF(descClip.left, descClip.top - st.detailScroll, descClip.right, descClip.top - st.detailScroll + 1200.0f),
                  m_brush.Get());
@@ -752,18 +775,18 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
         D2D1_RECT_F collR = D2D1::RectF(x0, by1, x0 + halfW, by1 + 32.0f);
         D2D1_RECT_F tpR   = D2D1::RectF(x0 + halfW + 8.0f, by1, x1, by1 + 32.0f);
         drawPillButton(dc, st, BTN_DETAIL_COLLECT, collR,
-                       coll ? tr(st, L"✓ Collected (C)", L"✓ 已收集 (C)")
-                            : tr(st, L"○ Mark Collected (C)", L"○ 标记收集 (C)"),
+                       coll ? tr(st, L"✓ Collected (C)", L"✓ 已收集 (C)", L"✓ Collecté (C)")
+                            : tr(st, L"○ Mark Collected (C)", L"○ 标记收集 (C)", L"○ Marquer collecté (C)"),
                        coll, ptIn(collR, st.mouseX, st.mouseY), 0x38D9A9);
         drawPillButton(dc, st, BTN_DETAIL_TELEPORT, tpR,
-                       tr(st, L"⚡ Teleport Here (G)", L"⚡ 传送到此处 (G)"),
+                       tr(st, L"⚡ Teleport Here (G)", L"⚡ 传送到此处 (G)", L"⚡ Se téléporter (G)"),
                        true, ptIn(tpR, st.mouseX, st.mouseY), 0xFF4DA6);
 
         float by2 = by1 + 38.0f;
         D2D1_RECT_F calR = D2D1::RectF(x0, by2, x1, by2 + 26.0f);
         drawPillButton(dc, st, BTN_DETAIL_ALIGN_PLAYER, calR,
                        tr(st, L"⊕ Calibrate: Align this pin to player position",
-                              L"⊕ 微调对齐：将此点对齐至当前玩家坐标"),
+                              L"⊕ 微调对齐：将此点对齐至当前玩家坐标", L"⊕ Aligner ce point sur le joueur"),
                        false, ptIn(calR, st.mouseX, st.mouseY), 0xFFAA3B);
     } else {
         // Non-intrusive quick shortcut hint bar while hovering over native game map
@@ -771,17 +794,121 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
         m_brush->SetColor(rgba(0x162033, 0.90f));
         dc->FillRoundedRectangle(D2D1::RoundedRect(hr, 5.0f, 5.0f), m_brush.Get());
         wchar_t qh[128];
-        if (isEn(st)) {
-            std::swprintf(qh, 128, L"[%s] Toggle Collected   ·   [%s] Teleport",
-                          MapDataStore::utf8ToWide(st.cfg.quickCollectKeyName).c_str(),
-                          MapDataStore::utf8ToWide(st.cfg.quickTeleportKeyName).c_str());
-        } else {
-            std::swprintf(qh, 128, L"[%s] 标记已收集   ·   [%s] 传送",
-                          MapDataStore::utf8ToWide(st.cfg.quickCollectKeyName).c_str(),
-                          MapDataStore::utf8ToWide(st.cfg.quickTeleportKeyName).c_str());
-        }
+        std::swprintf(qh, 128, tr(st, L"[%ls] Toggle Collected   ·   [%ls] Teleport",
+                                  L"[%ls] 标记已收集   ·   [%ls] 传送",
+                                  L"[%ls] Marquer la collecte   ·   [%ls] Se téléporter"),
+                      MapDataStore::utf8ToWide(st.cfg.quickCollectKeyName).c_str(),
+                      MapDataStore::utf8ToWide(st.cfg.quickTeleportKeyName).c_str());
         m_brush->SetColor(rgba(0x38E8FF, 0.96f));
         dc->DrawText(qh, static_cast<UINT32>(std::wcslen(qh)), m_fontSmallCenter.Get(), hr, m_brush.Get());
+    }
+}
+
+void UiRenderer::renderCollectTracker(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons) {
+    std::vector<MapDataStore::TrackerEntry> entries;
+    int coll = 0, total = 0;
+    st.data.trackerEntries(st.cfg.source, entries, coll, total);
+    if (entries.empty()) return;
+
+    const float rowH = 24.0f;
+    const float headerH = 46.0f;
+    const float w = 292.0f;
+    const int corner = std::clamp(st.cfg.trackerCorner, 0, 3);
+    // Top right sits below the game's two money lines (cash and bank).
+    const float topY = (corner == 1) ? 200.0f : 58.0f;
+    const float bottomMargin = 64.0f;
+    const float maxH = std::max(headerH + rowH, st.viewH - 58.0f - 120.0f);
+    int maxRows = std::clamp(static_cast<int>((maxH - headerH - 8.0f) / rowH), 1, 12);
+    const int count = static_cast<int>(entries.size());
+    const bool overflow = count > maxRows;
+    const int shown = overflow ? maxRows - 1 : count;
+    const float h = headerH + static_cast<float>(shown + (overflow ? 1 : 0)) * rowH + 8.0f;
+
+    float x = (corner == 1 || corner == 3) ? st.viewW - w - 22.0f : 22.0f;
+    float y = (corner >= 2) ? std::max(topY, st.viewH - h - bottomMargin) : topY;
+    if (st.cfg.trackerX >= 0.0f && st.cfg.trackerY >= 0.0f) {
+        // Dragged with the mouse: keep the whole panel inside the view.
+        x = std::clamp(st.cfg.trackerX, 0.0f, std::max(0.0f, st.viewW - w));
+        y = std::clamp(st.cfg.trackerY, 0.0f, std::max(0.0f, st.viewH - h));
+    }
+    D2D1_RECT_F panel = D2D1::RectF(x, y, x + w, y + h);
+    st.trackerRect = panel;
+    const bool grabbable = st.menuOpen && ptIn(panel, st.mouseX, st.mouseY) && !ptIn(st.menuRect, st.mouseX, st.mouseY);
+    D2D1_ROUNDED_RECT prr = D2D1::RoundedRect(panel, 10.0f, 10.0f);
+    m_brush->SetColor(rgba(0x0C1220, 0.90f));
+    dc->FillRoundedRectangle(prr, m_brush.Get());
+    m_brush->SetColor(grabbable ? rgba(0xFF4DA6, 0.95f) : rgba(0x38E8FF, 0.70f));
+    dc->DrawRoundedRectangle(prr, m_brush.Get(), grabbable ? 2.0f : 1.2f);
+
+    const float x0 = panel.left + 12.0f;
+    const float x1 = panel.right - 12.0f;
+    const float valueW = 104.0f;
+
+    std::wstring title = st.menuOpen
+        ? tr(st, L"TRACKER  ·  drag to move", L"收集进度  ·  拖动以移动", L"SUIVI  ·  glisser pour déplacer")
+        : tr(st, L"COLLECTION TRACKER", L"收集进度", L"SUIVI DE COLLECTE");
+    m_brush->SetColor(rgba(0x38E8FF, 1.0f));
+    dc->DrawText(title.c_str(), static_cast<UINT32>(title.size()), m_fontSmallCenter.Get(),
+                 D2D1::RectF(x0, panel.top + 6.0f, x1, panel.top + 22.0f), m_brush.Get());
+
+    wchar_t buf[96];
+    std::swprintf(buf, 96, tr(st, L"%d left  ·  %d/%d collected", L"剩余 %d  ·  已收集 %d/%d",
+                              L"%d à collecter  ·  %d/%d"), total - coll, coll, total);
+    m_brush->SetColor(rgba(0xFFFFFF, 1.0f));
+    dc->DrawText(buf, static_cast<UINT32>(std::wcslen(buf)), m_fontBodyCenter.Get(),
+                 D2D1::RectF(x0, panel.top + 22.0f, x1, panel.top + 40.0f), m_brush.Get());
+    m_brush->SetColor(rgba(0x24314A, 1.0f));
+    dc->DrawLine(D2D1::Point2F(x0, panel.top + headerH - 2.0f), D2D1::Point2F(x1, panel.top + headerH - 2.0f),
+                 m_brush.Get(), 1.0f);
+
+    float ry = panel.top + headerH;
+    for (int i = 0; i < shown; ++i, ry += rowH) {
+        const auto& ds = st.data.datasetFor(entries[i].source);
+        const auto& c = ds.categories[entries[i].catIdx];
+        const auto& g = ds.groups[entries[i].groupIdx];
+        const int collected = entries[i].collected;
+        const int totalCount = entries[i].total;
+        const int left = std::max(0, totalCount - collected);
+        const bool done = (left == 0);
+
+        renderMarkerIcon(dc, icons, entries[i].source, &c, x0 + 8.0f, ry + rowH * 0.5f - 1.0f, 7.0f,
+                         false, false, done ? 0.45f : 1.0f);
+
+        const auto& name = g.displayName(st.cfg.uiLanguage);
+        m_brush->SetColor(done ? rgba(0x7C8CA8, 0.92f) : rgba(0xE8F1FF, 1.0f));
+        dc->DrawText(name.c_str(), static_cast<UINT32>(name.size()), m_fontSmall.Get(),
+                     D2D1::RectF(x0 + 22.0f, ry, x1 - valueW - 4.0f, ry + rowH - 4.0f), m_brush.Get(),
+                     D2D1_DRAW_TEXT_OPTIONS_CLIP);
+
+        if (done) {
+            std::swprintf(buf, 96, L"✓ %d/%d", collected, totalCount);
+        } else {
+            std::swprintf(buf, 96, tr(st, L"%d left · %d/%d", L"剩 %d · %d/%d", L"reste %d · %d/%d"),
+                          left, collected, totalCount);
+        }
+        m_brush->SetColor(done ? rgba(0x38D9A9, 1.0f) : rgba(0xFFD166, 1.0f));
+        dc->DrawText(buf, static_cast<UINT32>(std::wcslen(buf)), m_fontSmallCenter.Get(),
+                     D2D1::RectF(x1 - valueW, ry, x1, ry + rowH - 4.0f), m_brush.Get(),
+                     D2D1_DRAW_TEXT_OPTIONS_CLIP);
+
+        // Thin per-category progress bar
+        const float barY = ry + rowH - 4.0f;
+        m_brush->SetColor(rgba(0x1B2336, 0.95f));
+        dc->FillRectangle(D2D1::RectF(x0 + 22.0f, barY, x1, barY + 2.0f), m_brush.Get());
+        const float frac = static_cast<float>(collected) / static_cast<float>(totalCount);
+        if (frac > 0.0f) {
+            m_brush->SetColor(rgba(done ? 0x38D9A9 : g.rgb, 0.95f));
+            dc->FillRectangle(D2D1::RectF(x0 + 22.0f, barY, x0 + 22.0f + (x1 - x0 - 22.0f) * std::min(1.0f, frac),
+                                          barY + 2.0f), m_brush.Get());
+        }
+    }
+
+    if (overflow) {
+        std::swprintf(buf, 96, tr(st, L"+ %d more groups (see Filters)", L"+ 另有 %d 个分组（见筛选）",
+                                  L"+ %d autres groupes (voir Filtres)"), count - shown);
+        m_brush->SetColor(rgba(0x8FA5C8, 0.95f));
+        dc->DrawText(buf, static_cast<UINT32>(std::wcslen(buf)), m_fontSmallCenter.Get(),
+                     D2D1::RectF(x0, ry, x1, ry + rowH - 2.0f), m_brush.Get());
     }
 }
 
@@ -826,7 +953,7 @@ void UiRenderer::renderNearbyHud(ID2D1DeviceContext* dc, OverlayAppState& st, Ic
     m_brush->SetColor(rgba(0x38E8FF, 0.60f));
     dc->DrawRoundedRectangle(D2D1::RoundedRect(r, 9.0f, 9.0f), m_brush.Get(), 1.1f);
 
-    std::wstring nearTitle = tr(st, L"Nearby Collectibles", L"附近未收集点位");
+    std::wstring nearTitle = tr(st, L"Nearby Collectibles", L"附近未收集点位", L"À collecter à proximité");
     m_brush->SetColor(rgba(0x38E8FF, 0.95f));
     dc->DrawText(nearTitle.c_str(), static_cast<UINT32>(nearTitle.size()), m_fontSmall.Get(),
                  D2D1::RectF(r.left + 12.0f, r.top + 4.0f, r.right - 12.0f, r.top + 24.0f), m_brush.Get());
@@ -839,7 +966,8 @@ void UiRenderer::renderNearbyHud(ID2D1DeviceContext* dc, OverlayAppState& st, Ic
         float ry = r.top + 28.0f + i * 28.0f;
         renderMarkerIcon(dc, icons, it.ref.source, cat, r.left + 20.0f, ry + 13.0f, 8.0f, false, false, 0.95f);
         m_brush->SetColor(rgba(0xEDF5FF, 0.95f));
-        dc->DrawText(m->wtitle.c_str(), static_cast<UINT32>(m->wtitle.size()), m_fontSmall.Get(),
+        const auto& title = m->displayTitle(st.cfg.uiLanguage);
+        dc->DrawText(title.c_str(), static_cast<UINT32>(title.size()), m_fontSmall.Get(),
                      D2D1::RectF(r.left + 34.0f, ry, r.right - 60.0f, ry + 26.0f), m_brush.Get());
         std::wstring ds = formatDist(it.dist);
         m_brush->SetColor(rgba(0x38D9A9, 0.95f));

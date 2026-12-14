@@ -20,12 +20,15 @@ public:
     // Win32 handlers (active while Control Menu is open)
     void onMouseMove(OverlayAppState& st, float x, float y);
     void onLButtonDown(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, float x, float y);
+    void onLButtonUp(OverlayAppState& st);
+    bool draggingTracker() const { return m_dragTracker; }
     void onMouseWheel(OverlayAppState& st, float x, float y, int delta);
     void onKeyDown(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, WPARAM vk);
     void onChar(OverlayAppState& st, wchar_t ch);
 
 private:
-    MarkerRef pickProjectedPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip) const;
+    MarkerRef pickProjectedPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip,
+                                   MarkerRef currentHover = {}) const;
     void executeButton(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int btnId, int dir = 1);
     void activateMenuRow(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int rowIdx, bool toggleGroupBox, int dir = 1);
     void nudgeSyncDelay(OverlayAppState& st, int steps);
@@ -33,6 +36,11 @@ private:
     void performQuickTeleport(OverlayAppState& st, SharedBridge& bridge);
 
     ToggleMenuFn m_onToggleMenu;
+
+    // Collection tracker drag (Control Menu open): cursor offset inside the panel
+    bool m_dragTracker = false;
+    float m_dragOffsetX = 0.0f;
+    float m_dragOffsetY = 0.0f;
 
     bool m_prevMenuKey = false;
     bool m_prevOverlayKey = false;
