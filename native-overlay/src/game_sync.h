@@ -17,7 +17,10 @@ struct GameItem {
     // 's' member of a set (the game can be asked; progressKey holds the set name),
     // 'p' item matched by position (the game can be asked; progressKey holds the pool name),
     // 'n' game category counter (progressKey holds the pool name; reported without a position
-    //     only once the whole category is found)
+    //     only once the whole category is found),
+    // 't' stunt (the game can be asked through its "completionstate" stat; exact marker),
+    // 'j' stunt matched by position (same stat; progressKey holds the pool name),
+    // 'm' meditation spot matched by position (bool stat 0xA74BEE3D; progressKey holds the pool name)
     char kind = 'c';
     std::string progressKey;
 };
@@ -39,7 +42,7 @@ public:
         auto it = m_pools.find(name);
         return it == m_pools.end() ? nullptr : &it->second;
     }
-    // Number of 'p' items of a pool.
+    // Number of position items ('p', 'j', 'm') of a pool.
     size_t poolItemCount(const std::string& name) const {
         auto it = m_poolItems.find(name);
         return it == m_poolItems.end() ? 0 : it->second;
@@ -52,6 +55,20 @@ private:
     std::unordered_map<std::string, size_t> m_poolItems;
     std::unordered_map<uint32_t, size_t> m_byHash;
 };
+
+// Kinds whose markers come from a position pool: the nearest uncollected marker, learnt markers,
+// and the whole pool once every id is found.
+inline bool isPoolKind(char kind) { return kind == 'p' || kind == 'j' || kind == 'm'; }
+
+// Statistic id as the game's STAT_ID_* functions read it: 32-bit fields {base, qualifier, owner}.
+// A gang location is the owner of its stats, with no qualifier; stunts and meditation spots are
+// qualifiers of the owner story000 (research probe of 1.7, Save Garage's stat tables).
+inline void makeStatId(uint32_t base, uint32_t qualifier, uint32_t owner, uint64_t out[4]) {
+    out[0] = static_cast<uint64_t>(base) | (static_cast<uint64_t>(qualifier) << 32);
+    out[1] = owner;
+    out[2] = 0;
+    out[3] = 0;
+}
 
 // Jenkins one-at-a-time hash of the lower-case text, as the game hashes its names.
 inline uint32_t joaat(const std::string& text) {
@@ -113,6 +130,18 @@ private:
     std::filesystem::path m_path;
     std::unordered_map<uint32_t, std::string> m_keys;
 };
+
+// One line of data/stat_probe.txt (research, stat_probe=1): "<label> <int|bool> <base 0xHEX> <qualifier 0xHEX>",
+// written by scripts/make_stat_probe.py. False for comments, blank or malformed lines.
+struct StatProbeEntry {
+    std::string label;
+    bool isBool = false;
+    uint32_t base = 0;
+    uint32_t qualifier = 0;
+};
+bool parseStatProbeLine(const std::string& line, StatProbeEntry& out);
+// The label without its last ".<8 hex digits>" part, to sum results per family ("stunt.jump").
+std::string statProbeGroup(const std::string& label);
 
 // Turns hashes the game reports as found into progress keys: one key per plain item, the keys
 // of a set once all its members have been seen, the learnt marker of a 'p' item, every marker of

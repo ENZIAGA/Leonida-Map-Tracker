@@ -42,6 +42,7 @@ struct Config {
     int minimapBlipRange   = 300;    // metres around the player
     std::string minimapBlipStyle = "blip_style_pickup_object";
     int cursorProbe = 0;  // research: 1 marks the map centre and pan target on the map, 2 also logs map object changes (cursor_probe.txt)
+    bool statProbe = false;  // research: read the statistics of data/stat_probe.txt once, results to stat_probe_results.txt
     bool minimapBlipCatalog = false;  // research: show the candidates of data/minimap_catalog.txt around the player once
     float trackerX         = -1.0f;  // free position in DIPs after a mouse drag; negative = use trackerCorner
     float trackerY         = -1.0f;

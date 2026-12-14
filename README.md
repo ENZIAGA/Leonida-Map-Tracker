@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Version 1.6</b> ·
+  <b>Version 1.7</b> ·
   build du jeu <code>1794606036</code> ·
   VODKA + ViceHook 0.3.3 ·
   par <b>Dimouch-Mod</b><br>
@@ -62,6 +62,7 @@ Le mod demande au jeu lui-même ce que vous avez trouvé, sans autre plugin. Ce 
 | Lieux WAiNK, découvertes sous-marines | appareil photo |
 | Art urbain AHOL | yeux |
 | Flamants | cœur |
+| Style : montres, vêtements, looks de magazine | lunettes de soleil |
 
 - Un objet ramassé ou coché perd son repère, et le suivant le plus proche en reçoit un.
 - Sur la grande carte, la **fiche du jeu** donne le **nom de l'arme** pour les variantes d'armes (par exemple « 1922 L'argenté »), « Pick-up » pour le reste.
@@ -91,8 +92,11 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 | Variantes d'armes uniques (98) | ✅ quand l'arme est dans l'inventaire du personnage joué | ✅ à l'obtention |
 | Magazines, livres et BD | ✋ à la main | ✅ par le compteur du jeu, le plus proche dans un rayon de 60 m |
 | Art urbain AHOL, montres, météorites, autres paniers, tatouages et coiffures de magazine, lieux WAiNK, découvertes sous-marines, objets sans nom | ✋ à la main, sauf : famille entièrement trouvée (art urbain, montres, tatouages, styles de Lucia, quatre séries de cartes) et objet déjà reconnu une fois par le mod | ✅ le plus proche dans un rayon de 60 m |
-| Braquages, cascades | ✋ à la main (ou script d'import depuis la sauvegarde) | ✋ à la main |
-| Véhicules remarquables, points de méditation, le reste | ✋ à la main | ✋ à la main |
+| Cascades : sauts acrobatiques, passages sous un pont, vols sur la tranche (372) | ✅ au chargement de la partie | ✅ tout seul |
+| Base jumps (25) | ✋ à la main, sauf tous faits | ✅ le départ le plus proche sur le trajet des deux dernières minutes |
+| Points de méditation | ✋ à la main | ✅ le plus proche dans un rayon de 60 m |
+| Braquages | ✋ à la main (ou script d'import depuis la sauvegarde) | ✋ à la main |
+| Véhicules remarquables, le reste | ✋ à la main | ✋ à la main |
 
 À savoir :
 - **Délai** : comptez de quelques secondes à une minute entre le ramassage et le cochage. Restez à proximité : le cochage par proximité prend le marqueur le plus proche de vous.
@@ -122,7 +126,7 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
         └── icons\                  icônes des marqueurs
 ```
 
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.6`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.7`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini` et `progress.json` : ce sont vos réglages et votre progression.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer.
 - **Désinstaller** : supprimer `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
@@ -192,7 +196,7 @@ A `.asi` plugin that shows collectibles and points of interest **right on the ga
 - **On the pause map**: 4,000+ MapGenie markers (plus Gamersky's) at the right place, ultrawide included, no flicker while panning. A detailed card on hover (title, location, distance, collected or not), **with the mouse or the controller's map selector**. Menu (`N`) with filters, search and settings; teleport (`G`) and manual marking (`C`).
 - **Collection tracker**: a panel showing what is left, group by group, with progress bars. Drag it with the mouse while the menu is open.
 - **Game sync**: the mod asks the game itself what you have found, with no other plugin. What the game reports as found is ticked; the mod never unticks anything.
-- **Minimap blips**: the game itself shows the **5, 10 or 20 nearest uncollected items** on its minimap (within 300 m), with **one icon per family** taken from the game's own icons (pistol for weapons, cash for robberies, diamond for jewelry stores, star for cards, fire for meteorites, camera for WAiNK spots, eyes for street art, heart for flamingos, skull for illegal operations, and more). On the pause map, the game's card shows the **weapon's name** for weapon variants and "Pick-up" for the rest. "Minimap blips" setting in the menu, **off by default**.
+- **Minimap blips**: the game itself shows the **5, 10 or 20 nearest uncollected items** on its minimap (within 300 m), with **one icon per family** taken from the game's own icons (pistol for weapons, cash for robberies, diamond for jewelry stores, star for cards, fire for meteorites, camera for WAiNK spots, eyes for street art, heart for flamingos, sunglasses for the Style family (watches, clothes, magazine looks), skull for illegal operations, and more). On the pause map, the game's card shows the **weapon's name** for weapon variants and "Pick-up" for the rest. "Minimap blips" setting in the menu, **off by default**.
 
 ### What gets ticked automatically
 
@@ -204,8 +208,11 @@ A `.asi` plugin that shows collectibles and points of interest **right on the ga
 | Unique weapon variants (98) | ✅ when the weapon is in the played character's inventory | ✅ when obtained |
 | Magazines, books and comics | ✋ by hand | ✅ through the game's counter, nearest one within 60 m |
 | AHOL street art, watches, meteorites, other hoops, magazine tattoos and styles, WAiNK spots, underwater discoveries, unnamed items | ✋ by hand, except: whole family found (street art, watches, tattoos, Lucia's styles, four card series) and items the mod has already recognised once | ✅ nearest one within 60 m |
-| Robberies, stunts | ✋ by hand (or the save import script) | ✋ by hand |
-| Standout vehicles, meditation spots, the rest | ✋ by hand | ✋ by hand |
+| Stunts: stunt jumps, under the bridge, knife flights (372) | ✅ when the save loads | ✅ automatically |
+| Base jumps (25) | ✋ by hand, unless all done | ✅ nearest take-off along the last two minutes' path |
+| Meditation spots | ✋ by hand | ✅ nearest one within 60 m |
+| Robberies | ✋ by hand (or the save import script) | ✋ by hand |
+| Standout vehicles, the rest | ✋ by hand | ✋ by hand |
 
 Allow a few seconds to a minute after a pickup, and stay close: proximity ticking takes the marker nearest to you. A magazine, book or comic title may appear at several places on the map, but the game counts one copy per title. When the mod ticks an item by proximity (within 25 m), it remembers which game id matches which marker in `LeonidaMap\learned_items.txt`, so that item is ticked straight away at the next load.
 
@@ -220,7 +227,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 5. **Copy into it** both items of the archive's `mods` folder: `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
 6. **Start the game**, load a save and **open the map**. `N` opens the menu.
 
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.6`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.7`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini` and `progress.json`: they hold your settings and progress.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present.
 - **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.

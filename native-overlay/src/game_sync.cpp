@@ -1,5 +1,6 @@
 #include "game_sync.h"
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -39,7 +40,7 @@ bool GameItemMap::load(const std::filesystem::path& path) {
         item.progressKey = key;
         if (m_byHash.emplace(item.hash, m_items.size()).second) {
             if (item.kind == 's') m_sets[item.progressKey].memberCount++;
-            if (item.kind == 'p') m_poolItems[item.progressKey]++;
+            if (isPoolKind(item.kind)) m_poolItems[item.progressKey]++;
             m_items.push_back(std::move(item));
         }
     }
@@ -116,6 +117,36 @@ const MinimapIconRule* MinimapIconRules::match(const std::string& category, cons
     return nullptr;
 }
 
+bool parseStatProbeLine(const std::string& line, StatProbeEntry& out) {
+    std::istringstream in(line);
+    std::string label, type, base, qual;
+    if (!(in >> label >> type >> base >> qual) || label.empty() || label[0] == '#') return false;
+    if (type != "int" && type != "bool") return false;
+    auto hex = [](const std::string& text, uint32_t& value) {
+        if (text.size() < 3 || text.rfind("0x", 0) != 0) return false;
+        char* end = nullptr;
+        const unsigned long v = std::strtoul(text.c_str() + 2, &end, 16);
+        if (end == nullptr || *end != '\0') return false;
+        value = static_cast<uint32_t>(v);
+        return true;
+    };
+    StatProbeEntry e;
+    e.label = label;
+    e.isBool = type == "bool";
+    if (!hex(base, e.base) || !hex(qual, e.qualifier)) return false;
+    out = e;
+    return true;
+}
+
+std::string statProbeGroup(const std::string& label) {
+    const size_t dot = label.rfind('.');
+    if (dot == std::string::npos || label.size() - dot - 1 != 8) return label;
+    for (size_t i = dot + 1; i < label.size(); ++i) {
+        if (!std::isxdigit(static_cast<unsigned char>(label[i]))) return label;
+    }
+    return label.substr(0, dot);
+}
+
 void LearnedItems::load(const std::filesystem::path& path) {
     m_path = path;
     m_keys.clear();
@@ -173,7 +204,7 @@ void GameSyncResolver::resolve(const GameItemMap& map, const std::vector<uint32_
             completePool(map, item->progressKey, outKeys);
             continue;
         }
-        if (item->kind == 'p') {
+        if (isPoolKind(item->kind)) {
             const auto* pool = map.pool(item->progressKey);
             const std::string* key = learned ? learned->find(hash) : nullptr;
             if (key && pool && std::find(pool->begin(), pool->end(), *key) != pool->end()) {

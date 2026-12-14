@@ -15,13 +15,61 @@
 # the label key 0x33E2E9FD fills the game's card with "Pick-up".
 # Round 5: only the weapon kit's id is a text key (its name, in the game's language); the ids of a
 # gang location, card, flamingo, book swap, book and hoop, and an invented id, give the empty card.
-# Round 5, ring 1 (40 m): is the item's own id a text key? One star per family, the id as label.
-blip_emoji_star 1 0x0094BE96
-blip_emoji_star 1 0x2E7A0F25
-blip_emoji_star 1 0x092176F0
-blip_emoji_star 1 0xD45BEFC0
-blip_emoji_star 1 0x574146E2
-blip_emoji_star 1 0xBDDB04F2
-blip_emoji_star 1 0x5A4B139E
-blip_emoji_star 1 0x12345678
-blip_emoji_star 1 0x33E2E9FD
+# Round 5 names removed: their results are noted above.
+# Round 6 (1.7 research): neighbours of the emoji names that exist, for the families with no icon
+# yet. One ring per family; the position of a visible icon tells which name exists (ViceHook.log).
+# Result: only sunglasses exists (now the Style family's icon). No card, book, page, scroll, memo,
+# pencil, watch, clock, hourglass, ring, gem, sparkles, gift, key, ghost... emoji: guessing names
+# has stopped paying off for cards, magazines and watches.
+# Round 6, ring 1 (40 m): cards
+blip_emoji_joker
+blip_emoji_black_joker
+blip_emoji_flower_playing_cards
+blip_emoji_playing_card
+blip_emoji_playing_cards
+blip_emoji_cards
+blip_emoji_card
+blip_emoji_spades
+blip_emoji_clubs
+blip_emoji_diamonds
+blip_emoji_hearts
+blip_emoji_dice
+# Round 6, ring 2 (80 m): magazines, books, comics
+blip_emoji_open_book
+blip_emoji_book_open
+blip_emoji_page
+blip_emoji_page_facing_up
+blip_emoji_scroll
+blip_emoji_memo
+blip_emoji_pencil
+blip_emoji_bookmark
+blip_emoji_ledger
+blip_emoji_glasses
+blip_emoji_nerd
+blip_emoji_brain
+# Round 6, ring 3 (120 m): watches
+blip_emoji_stopwatch
+blip_emoji_alarm_clock
+blip_emoji_hourglass
+blip_emoji_timer
+blip_emoji_time
+blip_emoji_watch_face
+blip_emoji_ring
+blip_emoji_crystal_ball
+blip_emoji_gem_stone
+blip_emoji_moneybag
+blip_emoji_sparkles
+blip_emoji_bling
+# Round 6, ring 4 (160 m): other emojis
+blip_emoji_lightning
+blip_emoji_zap
+blip_emoji_gift
+blip_emoji_key
+blip_emoji_sunglasses
+blip_emoji_fireworks
+blip_emoji_tada
+blip_emoji_rainbow
+blip_emoji_muscle
+blip_emoji_ghost
+blip_emoji_crab
+blip_emoji_palm_tree

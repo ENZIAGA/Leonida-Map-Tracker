@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.6`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.7`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -76,6 +76,22 @@ Le mod coche lui-même les objets que le jeu déclare trouvés, en ajout seul (i
 - familles sans nom commun avec la carte (art urbain AHOL, montres, paniers de basket, tatouages et coiffures de magazine, doublons, météorites, lieux WAiNK et découvertes sous-marines, lectures et autres objets que le jeu ne nomme pas) : quand le jeu commence à déclarer l'objet trouvé en cours de partie, le mod coche le marqueur non collecté le plus proche du joueur dans la famille, à 60 m au plus (vérifié en jeu : art urbain à 3–13 m ; montres, lieux WAiNK, découvertes sous-marines et météorites à 0–2 m, en 1.6). Voir plus bas pour ce qui a été ramassé avant la session ;
 - compteurs de catégorie (depuis la 1.1) : le jeu range chaque objet à collectionner dans une catégorie et compte les trouvailles par catégorie (`_COLLECTABLE_GET_CATEGORY`, `_COLLECTABLE_CATEGORY_GET_NUM_FOUND`). Pour les familles dont tous les codes ne sont pas connus — magazines, livres et BD (45 objets dans le jeu, 16 codes connus), quatre séries de cartes, météorites — une ligne de type `n` associe la catégorie à une famille de marqueurs. Quand le compteur monte de plus que ce qu'expliquent les codes connus de la catégorie, et que l'écart se confirme au passage suivant, le mod coche le marqueur non collecté le plus proche du joueur dans la famille (60 m au plus). Les magazines ont un code par numéro et non par titre : les noms `collectiblemagazine<thème>` existent dans le jeu mais répondent toujours 0. Les catégories répondues par le jeu sont dans `scripts/data/collectable_categories.txt` (option `--categories` du générateur) ; elles ont été relevées avec la sonde de recherche, qui écrit maintenant pour chaque ligne de `probe_names.txt` (nom, ou code écrit `0x…`) le nombre trouvé, le nombre remis, la catégorie et les totaux de la catégorie ;
 - réglage « Synchronisation avec le jeu » (`game_sync` dans le `.ini`, activé par défaut) ; le journal contient des lignes `Game sync: …`.
+
+### Cascades et points de méditation (depuis la 1.7)
+
+Le jeu les enregistre comme des statistiques du propriétaire `story000` (tables de Save Garage, vérifiées en jeu avec `stat_probe=1`) :
+
+- identifiant d'une statistique pour `STAT_ID_GET_INT` / `STAT_ID_GET_BOOL` : champs de 32 bits `{base, qualificatif, propriétaire}` (`lmap::makeStatId`). Pour un lieu de gang, le lieu est le **propriétaire**, sans qualificatif, d'où le `{ganglocationcleared, lieu}` des opérations ;
+- cascade : `completionstate.<code>` (0 pas faite, 1 faite, 3 faite avec son défi). La sonde a lu 6 sauts faits, autant que le compteur du jeu `uniquestuntscompleted.stuntjumps`, et les 5 cochés à la main en faisaient partie ;
+- point de méditation : `0xA74BEE3D.<code>` (oui/non) ; 2 faits, autant que `uniquemeditations`.
+
+Dans `data/game_items.txt` (générateur `scripts/build_game_item_map.py`) :
+
+- type `t` : 372 cascades reliées à leur marqueur exact (130 sauts, 202 passages sous un pont, 40 vols sur la tranche) par le nom du lieu dans `ui/map/places.json` de Save Garage, puis par position pour les rares noms ambigus ; cochées au chargement, y compris celles faites avant le mod ;
+- type `j` : 25 base jumps, sans lien connu, famille `base_jump` ; le jeu déclare le saut fait à l'atterrissage, loin du marqueur (le départ) : le mod cherche le marqueur le plus proche le long des positions du joueur des deux dernières minutes ;
+- type `m` : 18 points de méditation (11 marqueurs sur la carte), famille `meditation`, marqueur le plus proche dans un rayon de 60 m.
+
+Les deux derniers types profitent des correspondances apprises et de la règle « famille entière » (base jumps : 25 codes pour 25 marqueurs). Les braquages ne sont lisibles que par compteurs (par type de commerce) ; les véhicules remarquables ne sont pas des statistiques.
 
 ### Rattrapage au chargement des familles par position (depuis la 1.4)
 
@@ -168,6 +184,7 @@ Désactivés par défaut, à activer dans `LeonidaNativeMap.ini` le temps d'une 
 | `minimap_blip_catalog=1` | pose une fois les noms de `data/minimap_catalog.txt` autour du joueur, pendant cinq minutes, pour savoir quelles icônes existent |
 | `cursor_probe=1` | dessine sur la grande carte le centre de la carte (cyan) et le point visé (magenta), qui est sous le sélecteur de la manette |
 | `cursor_probe=2` | en plus, relève dans `cursor_probe.txt` ce qui change dans les objets de la carte |
+| `stat_probe=1` | lit une fois les statistiques du jeu listées dans `data/stat_probe.txt` (cascades, points de méditation, compteurs ; fichier produit par `scripts/make_stat_probe.py --save-garage <checkout>`) et écrit les réponses dans `stat_probe_results.txt`, avec un résumé par famille dans `ViceHook.log`. Rien n'est coché |
 | fichier `probe_names.txt` | interroge le jeu sur chaque nom ou code (`0x…`) et écrit ses réponses dans `probe_results.txt` |
 
 ## Non versionné

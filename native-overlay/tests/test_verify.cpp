@@ -83,6 +83,19 @@ int main(int argc, char** argv) {
             CHECK(old.isChinese() == (std::string(code) == "zh"));
         }
     }
+    {
+        // stat_probe=1 (research) is read, and written back only while set
+        { std::ofstream f(tmpIni); f << "stat_probe=1\n"; }
+        lmap::Config probe;
+        CHECK(probe.load(tmpIni) && probe.statProbe);
+        CHECK(probe.save(tmpIni));
+        lmap::Config again;
+        CHECK(again.load(tmpIni) && again.statProbe);
+        again.statProbe = false;
+        CHECK(again.save(tmpIni));
+        lmap::Config off;
+        CHECK(off.load(tmpIni) && !off.statProbe);
+    }
     std::filesystem::remove(tmpIni);
     std::printf("[PASS] Config INI, ui_language & sync_delay_ms persistence (KB/M only)\n");
 
@@ -573,14 +586,14 @@ int main(int argc, char** argv) {
         size_t resolved = 0;
         for (const auto& item : items.items()) {
             CHECK(items.find(item.hash) == &item);
-            CHECK(item.kind == 'c' || item.kind == 'g' || item.kind == 'k' ||
-                  item.kind == 's' || item.kind == 'p' || item.kind == 'n');
+            CHECK(item.kind == 'c' || item.kind == 'g' || item.kind == 'k' || item.kind == 's' ||
+                  item.kind == 'n' || item.kind == 't' || lmap::isPoolKind(item.kind));
             if (item.kind == 's') {
                 CHECK(items.sets().count(item.progressKey) == 1);
                 ++resolved;
                 continue;
             }
-            if (item.kind == 'p' || item.kind == 'n') {
+            if (lmap::isPoolKind(item.kind) || item.kind == 'n') {
                 CHECK(items.pool(item.progressKey) != nullptr && !items.pool(item.progressKey)->empty());
                 ++resolved;
                 continue;
@@ -652,6 +665,17 @@ int main(int argc, char** argv) {
             CHECK(st.data.nearestUncollectedKey(*ahol, target->wx + 3.0, target->wy - 4.0, 60.0, &dist) == target->progressKey);
             CHECK(std::fabs(dist - 5.0) < 0.01);
             CHECK(st.data.nearestUncollectedKey(*ahol, target->wx + 3.0, target->wy - 4.0, 4.0).empty());
+            // Along a path (a base jump is reported at the landing, its marker is the take-off): the
+            // uncollected marker nearest to any point of the path
+            {
+                const std::vector<std::pair<double, double>> path = {
+                    {target->wx + 900.0, target->wy}, {target->wx + 6.0, target->wy + 8.0}, {target->wx + 500.0, target->wy}};
+                double along = -1.0;
+                CHECK(st.data.nearestUncollectedKeyAlong(*ahol, path, 60.0, &along) == target->progressKey);
+                CHECK(std::fabs(along - 10.0) < 0.01);
+                CHECK(st.data.nearestUncollectedKeyAlong(*ahol, {{target->wx + 900.0, target->wy}}, 60.0).empty());
+                CHECK(st.data.nearestUncollectedKeyAlong(*ahol, {}, 60.0).empty());
+            }
             {
                 // Minimap targets: nearest first, only enabled categories, never collected ones
                 auto& ds = st.data.mapgenie;
@@ -702,6 +726,10 @@ int main(int argc, char** argv) {
             CHECK(bookRule != nullptr && bookRule->sprite.empty() && bookRule->spriteHash == 0 &&
                   bookRule->styleHash == lmap::joaat("blip_style_investigation"));
             CHECK(iconRules.match("ATM", "Points of Interest") == nullptr);
+            // Style family (watches, clothes, magazine looks): the sunglasses emoji (catalog round 6)
+            const lmap::MinimapIconRule* watchRule = iconRules.match("Watch", "Style");
+            CHECK(watchRule != nullptr && watchRule->sprite == "blip_emoji_sunglasses" &&
+                  watchRule->styleHash == lmap::joaat("blip_style_pickup_object"));
             for (const auto& rule : iconRules.rules()) {
                 bool named = false;
                 for (const auto& c : st.data.mapgenie.categories) named = named || c.name == rule.name;
@@ -718,6 +746,59 @@ int main(int argc, char** argv) {
             size_t counters = 0;
             for (const auto& item : items.items()) counters += item.kind == 'n' ? 1 : 0;
             CHECK(counters == 6);
+
+            // Statistic ids as the game reads them: 32-bit {base, qualifier, owner}
+            {
+                uint64_t statIdBuf[4];
+                lmap::makeStatId(0x7B9F9321u, 0, 0x2E7A0F25u, statIdBuf);  // gang location: the location is the owner
+                CHECK(statIdBuf[0] == 0x7B9F9321ull && statIdBuf[1] == 0x2E7A0F25ull && statIdBuf[2] == 0 && statIdBuf[3] == 0);
+                lmap::makeStatId(0x11111111u, 0x0C900C07u, lmap::joaat("story000"), statIdBuf);
+                CHECK(statIdBuf[0] == 0x0C900C0711111111ull && statIdBuf[1] == lmap::joaat("story000"));
+            }
+            // Stunts (kind t: exact marker; kind j: by position) and meditation spots (kind m: by position)
+            {
+                size_t stunts = 0, baseJumps = 0, meditations = 0;
+                for (const auto& item : items.items()) {
+                    stunts += item.kind == 't' ? 1 : 0;
+                    baseJumps += item.kind == 'j' ? 1 : 0;
+                    meditations += item.kind == 'm' ? 1 : 0;
+                }
+                CHECK(stunts == 372 && baseJumps == 25 && meditations == 18);
+                CHECK(items.pool("base_jump") != nullptr && items.pool("base_jump")->size() == 25);
+                CHECK(items.pool("meditation") != nullptr && items.pool("meditation")->size() == 11);
+                CHECK(items.poolItemCount("base_jump") == 25 && items.poolItemCount("meditation") == 18);
+                // The stunt jump the game reported done in the probe is the marker ticked by hand
+                const lmap::GameItem* jump = items.find(0x0C900C07u);
+                CHECK(jump != nullptr && jump->kind == 't');
+                std::vector<std::string> stuntKeys;
+                lmap::GameSyncResolver stuntResolver;
+                stuntResolver.resolve(items, {0x0C900C07u}, stuntKeys);
+                CHECK(stuntKeys.size() == 1 && stuntKeys[0] == jump->progressKey);
+                // Position kinds give a key only once learnt or when their pool is complete
+                stuntKeys.clear();
+                stuntResolver.resolve(items, {0x8335543Eu}, stuntKeys);
+                CHECK(stuntKeys.empty());
+                std::vector<uint32_t> allBase;
+                for (const auto& item : items.items()) if (item.kind == 'j') allBase.push_back(item.hash);
+                stuntResolver.resolve(items, allBase, stuntKeys);
+                CHECK(stuntKeys.size() == 25);
+            }
+            // Research probe of game statistics (stat_probe=1): one line per statistic
+            {
+                lmap::StatProbeEntry e;
+                CHECK(lmap::parseStatProbeLine("stunt.jump.011ee08f int 0x1A2B3C4D 0x011EE08F", e));
+                CHECK(e.label == "stunt.jump.011ee08f" && !e.isBool && e.base == 0x1A2B3C4Du && e.qualifier == 0x011EE08Fu);
+                CHECK(lmap::parseStatProbeLine("meditation.2eeb9ddd bool 0xA74BEE3D 0x2EEB9DDD\r", e));
+                CHECK(e.isBool && e.base == 0xA74BEE3Du && e.qualifier == 0x2EEB9DDDu);
+                CHECK(lmap::parseStatProbeLine("count.meditations int 0x12345678 0x00000000", e) && e.qualifier == 0);
+                CHECK(!lmap::parseStatProbeLine("# comment", e));
+                CHECK(!lmap::parseStatProbeLine("", e));
+                CHECK(!lmap::parseStatProbeLine("label float 0x1 0x2", e));
+                CHECK(!lmap::parseStatProbeLine("label int 12 0x2", e));
+                CHECK(!lmap::parseStatProbeLine("label int 0x1", e));
+                CHECK(lmap::statProbeGroup("stunt.jump.011ee08f") == "stunt.jump");
+                CHECK(lmap::statProbeGroup("count.meditations") == "count.meditations");
+            }
 
             // Catch-up at load for 'p' items: the learnt marker of an id, kept on disk
             auto poolHashes = [&](const std::string& pool) {

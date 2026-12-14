@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also when run with python -I
-from game_item_rules import KENTON_SET, build_matches, kenton_block  # noqa: E402
+from game_item_rules import KENTON_SET, build_matches, kenton_block, norm  # noqa: E402
 
 # Markers of the mixed pools (several map categories the game does not tell apart):
 # MapGenie group or category names, or a callable on (group, category, marker).
@@ -79,6 +79,51 @@ def exact_by_position(places, mapgenie, sg_category, mg_category, key_to_name, m
             result[name] = marker
             used.add(marker_id)
     return result
+
+
+def stunt_and_meditation_lines(root, places_path, mapgenie, per_category):
+    """Stunts and meditation spots, which the game records as statistics of the owner story000.
+    Stunt jumps, under-the-bridge and knife flights carry the save's key in places.json: exact marker
+    (kind t). Base jumps and meditation spots have no key: position pools (kinds j and m)."""
+    sys.path.insert(0, str(root / "engine"))
+    import activities  # noqa: E402  (Save Garage, GPL-3: only its ids are used)
+    import completiondata  # noqa: E402
+    categories = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
+    out = []
+    if places_path.is_file():
+        places = json.loads(places_path.read_text(encoding="utf-8"))
+        for sg_category, mg_category in (("stunt-jumps", "Stunt Jump"), ("under-bridges", "Under the Bridge"),
+                                         ("knife-flights", "Knife Flight")):
+            # By name first (the map's title is the place's name plus the stunt type), the rest by
+            # position: positions alone swapped three East/West and North/South pairs
+            suffix = " " + norm(mg_category)
+            plain = lambda text: norm(text or "")[: -len(suffix)] if norm(text or "").endswith(suffix) else norm(text or "")
+            points = places["pts"][sg_category]
+            markers = [m for m in mapgenie["markers"] if categories[m["catId"]] == mg_category]
+            by_title = {}
+            for m in markers:
+                by_title.setdefault(plain(m["title"]), []).append(m)
+            names = {}
+            for index, key in points.get("k", {}).items():
+                names.setdefault(plain(points.get("t", {}).get(index)), []).append(int(key, 16))
+            exact = {}
+            for title, hashes in names.items():
+                if title and len(hashes) == 1 and len(by_title.get(title, [])) == 1:
+                    exact[hashes[0]] = by_title[title][0]
+            used = {m["id"] for m in exact.values()}
+            for h, m in exact_by_position(places, mapgenie, sg_category, mg_category, lambda k: int(k, 16), 120.0).items():
+                if h not in exact and m["id"] not in used:
+                    exact[h] = m
+                    used.add(m["id"])
+            out += ["%08X t mg:%d" % (h, m["id"]) for h, m in sorted(exact.items())]
+            per_category["stunts, exact (%s)" % mg_category] = len(exact)
+    for kind, pool, hashes, mg_category in (("j", "base_jump", completiondata.BASE_JUMPS, "Base Jump"),
+                                            ("m", "meditation", activities.SPOTS, "Meditation Spot")):
+        out += ["%08X %s %s" % (h, kind, pool) for h in hashes]
+        markers = [m for m in mapgenie["markers"] if categories[m["catId"]] == mg_category]
+        out += ["@ %s mg:%d" % (pool, m["id"]) for m in markers]
+        per_category["pool " + pool] = len(hashes)
+    return out
 
 
 def save_garage_names(engine_dir):
@@ -264,6 +309,8 @@ def main():
     for pool, markers in pool_markers.items():
         lines += ["@ %s mg:%d" % (pool, marker["id"]) for marker in markers]
 
+    lines += stunt_and_meditation_lines(root, places_path, mapgenie, per_category)
+
     if args.categories:
         counters = category_counters(Path(args.categories), lines, mapgenie, categories)
         lines += counters
@@ -274,6 +321,7 @@ def main():
         "# positions of doubloons and hoops from jeanropke's interactive map; unnamed ids of the 'misc' pool",
         "# listed by LootGoblinTracker (Matotoru). GPL-3: see game_items.LICENSE.md",
         "# Kind n: game category counter -> position pool (own research, scripts/data/collectable_categories.txt)",
+        "# Kinds t/j: stunts (stat completionstate), m: meditation spots (stat 0xA74BEE3D), read by the mod (1.7)",
     ]
     Path(args.out).write_text("\n".join(header + lines) + "\n", encoding="ascii")
     print("%d items written to %s" % (len(lines), args.out))

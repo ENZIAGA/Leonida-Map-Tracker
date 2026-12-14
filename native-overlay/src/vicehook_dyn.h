@@ -156,6 +156,7 @@ constexpr uint64_t ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES = 0x9D152BCB9D35
 // STATS::STAT_ID_IS_VALID(sStatId*) -> bool, STATS::STAT_ID_GET_BOOL(sStatId*, out*) -> bool
 constexpr uint64_t ID_STAT_ID_IS_VALID                  = 0xE368BC003B701E68ull;
 constexpr uint64_t ID_STAT_ID_GET_BOOL                  = 0x518C0B70EE4A192Dull;
+constexpr uint64_t ID_STAT_ID_GET_INT                   = 0x37FD10C1898043D5ull;
 // INVENTORY: id of a ped's inventory, id of a story character's inventory (0..2),
 // and how many of an item an inventory holds (inventoryId, itemHash, bool) -> int
 constexpr uint64_t ID_INVENTORY_GET_ID_FROM_PED         = 0x5C09919CEC2DCB5Dull;

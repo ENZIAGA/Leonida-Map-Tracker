@@ -2,6 +2,16 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.7 — 14 décembre 2026
+
+- **Cascades cochées toutes seules** : sauts acrobatiques, passages sous un pont et vols sur la tranche (372) sont lus dans les statistiques du jeu et cochés dès le chargement, y compris ceux faits avant le mod.
+- **Base jumps et points de méditation** cochés au fil de la partie (le départ du saut est retrouvé sur le trajet des deux dernières minutes).
+- Vérifié en jeu : au chargement, un saut fait mais pas coché a été rattrapé ; un nouveau saut s'est coché tout seul.
+- Outil de recherche `stat_probe=1` : lit les statistiques du jeu listées dans `data/stat_probe.txt`.
+
+- **Mini-carte** : icône lunettes de soleil pour la famille Style (montres, vêtements, looks de magazine), qui n'avait qu'une pastille de couleur.
+- Catalogue de recherche, série 6 : 48 noms d'emojis essayés pour les cartes, magazines et montres ; seules les lunettes existent.
+
 ## 1.6 — 14 décembre 2026
 
 - Les deux textes anglais qui nommaient le jeu disent maintenant « the game's map ».

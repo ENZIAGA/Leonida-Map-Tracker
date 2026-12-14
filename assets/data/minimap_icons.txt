@@ -6,7 +6,7 @@
 # blip_emoji_skull blip_wanted_star blip_objective blip_npc blip_taxi blip_van, and the emojis
 # blip_emoji_camera blip_emoji_money blip_emoji_fire blip_emoji_heart blip_emoji_star
 # blip_emoji_eyes (catalog round 2), blip_emoji_diamond blip_emoji_gun blip_emoji_bomb
-# blip_emoji_party blip_emoji_poop blip_emoji_100 blip_emoji_thumbs_up (round 3). A name that does not exist gives an invisible blip. Others: see
+# blip_emoji_party blip_emoji_poop blip_emoji_100 blip_emoji_thumbs_up (round 3), blip_emoji_sunglasses (round 6). A name that does not exist gives an invisible blip. Others: see
 # minimap_catalog.txt and minimap_blip_catalog=1.
 
 # Text of the game's card when its map selector is on a blip: "label <kind or *> item|0xHEX"
@@ -37,9 +37,9 @@ blip_style_pickup_object blip_emoji_camera WAiNK Locations
 blip_style_pickup_object blip_emoji_camera Underwater Discoveries
 blip_style_pickup_object blip_emoji_eyes AHOL Street Art - Geographies of Trash
 blip_style_pickup_object blip_emoji_heart Cocaine Flamingo
+blip_style_pickup_object blip_emoji_sunglasses Style
 
 # No matching icon known yet: told apart by style (colour) only
 blip_style_investigation - Exploration
-blip_style_objective_minor - Style
 blip_style_activity - Sports
 blip_style_activity - Activities

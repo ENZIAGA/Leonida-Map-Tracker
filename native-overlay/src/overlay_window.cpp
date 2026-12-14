@@ -447,7 +447,7 @@ void OverlayWindow::threadMain() {
                     const GameItem* item = gameItems.find(at.hash);
                     const auto* pool = item ? gameItems.pool(item->progressKey) : nullptr;
                     if (!pool) continue;
-                    if (item->kind == 'p') {
+                    if (isPoolKind(item->kind)) {
                         std::vector<std::string> known;
                         gameSyncResolver.resolve(gameItems, {at.hash}, known, &learnedItems);
                         if (!known.empty()) {
@@ -458,7 +458,11 @@ void OverlayWindow::threadMain() {
                         }
                     }
                     double dist = 0.0;
-                    const std::string key = m_state.data.nearestUncollectedKey(*pool, at.wx, at.wy, 60.0, &dist);
+                    std::string key = m_state.data.nearestUncollectedKey(*pool, at.wx, at.wy, 60.0, &dist);
+                    if (key.empty() && !at.trail.empty()) {
+                        key = m_state.data.nearestUncollectedKeyAlong(*pool, at.trail, 60.0, &dist);
+                        if (!key.empty()) vh::log("Game sync: %08X (%s) matched along the last positions", at.hash, item->progressKey.c_str());
+                    }
                     if (key.empty()) {
                         vh::log("Game sync: %08X (%s) found at (%.0f, %.0f) but no uncollected marker within 60 m",
                                 at.hash, item->progressKey.c_str(), at.wx, at.wy);
@@ -466,7 +470,7 @@ void OverlayWindow::threadMain() {
                     }
                     vh::log("Game sync: %08X (%s) matched by position to %s, %.0f m away",
                             at.hash, item->progressKey.c_str(), key.c_str(), dist);
-                    if (item->kind == 'p' && dist <= kLearnMaxDist && learnedItems.add(at.hash, key)) {
+                    if (isPoolKind(item->kind) && dist <= kLearnMaxDist && learnedItems.add(at.hash, key)) {
                         vh::log("Game sync: %08X -> %s learnt (learned_items.txt)", at.hash, key.c_str());
                     }
                     // Marked one at a time so that two pickups in a row cannot take the same marker.

@@ -359,6 +359,23 @@ std::string MapDataStore::nearestUncollectedKey(const std::vector<std::string>& 
     return best;
 }
 
+std::string MapDataStore::nearestUncollectedKeyAlong(const std::vector<std::string>& keys,
+                                                     const std::vector<std::pair<double, double>>& path,
+                                                     double maxDist, double* outDist) {
+    std::string best;
+    double bestDist = maxDist;
+    for (const auto& [wx, wy] : path) {
+        double dist = 0.0;
+        const std::string key = nearestUncollectedKey(keys, wx, wy, bestDist, &dist);
+        if (!key.empty() && dist <= bestDist) {
+            bestDist = dist;
+            best = key;
+        }
+    }
+    if (outDist && !best.empty()) *outDist = bestDist;
+    return best;
+}
+
 void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double wy, double maxDist,
                                       size_t maxCount, std::vector<NearbyMarker>& out) const {
     out.clear();

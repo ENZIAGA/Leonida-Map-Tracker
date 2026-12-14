@@ -126,6 +126,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
             if (!v.empty()) minimapBlipStyle = v;
         } else if (k == "cursor_probe") {
             cursorProbe = std::clamp(std::atoi(v.c_str()), 0, 2);
+        } else if (k == "stat_probe") {
+            statProbe = parseBool(v, false);
         } else if (k == "minimap_blip_catalog") {
             minimapBlipCatalog = parseBool(v, false);
         } else if (k == "game_sync") {
@@ -203,6 +205,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "minimap_blip_range=" << minimapBlipRange << "\n";
     f << "minimap_blip_style=" << minimapBlipStyle << "\n";
     if (minimapBlipCatalog) f << "minimap_blip_catalog=1\n";
+    if (statProbe) f << "stat_probe=1\n";
     if (cursorProbe) f << "cursor_probe=" << cursorProbe << "\n";
     f << "tracker_x=" << trackerX << "\n";
     f << "tracker_y=" << trackerY << "\n";

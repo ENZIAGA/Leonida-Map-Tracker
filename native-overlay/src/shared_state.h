@@ -63,6 +63,8 @@ struct SharedBridge {
         uint32_t hash = 0;
         double wx = 0.0;
         double wy = 0.0;
+        // Where the player went in the last minutes (base jumps: reported at the landing), oldest first
+        std::vector<std::pair<double, double>> trail;
     };
     std::vector<FoundAt> foundAt;
 
@@ -96,9 +98,9 @@ struct SharedBridge {
         return true;
     }
 
-    void pushFoundAt(uint32_t hash, double wx, double wy) {
+    void pushFoundAt(uint32_t hash, double wx, double wy, std::vector<std::pair<double, double>> trail = {}) {
         std::lock_guard<std::mutex> lk(foundMtx);
-        foundAt.push_back({hash, wx, wy});
+        foundAt.push_back({hash, wx, wy, std::move(trail)});
     }
 
     void takeFoundAt(std::vector<FoundAt>& out) {

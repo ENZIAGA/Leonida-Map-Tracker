@@ -114,6 +114,11 @@ public:
     // empty if none. outDist receives its distance.
     std::string nearestUncollectedKey(const std::vector<std::string>& keys, double wx, double wy,
                                       double maxDist, double* outDist = nullptr);
+    // The same along a path: the uncollected marker nearest to any of its points (a base jump is
+    // reported at the landing, its marker is the take-off). Empty path or nothing in range: empty.
+    std::string nearestUncollectedKeyAlong(const std::vector<std::string>& keys,
+                                           const std::vector<std::pair<double, double>>& path,
+                                           double maxDist, double* outDist = nullptr);
     // Uncollected markers of the enabled categories of the active source within maxDist metres
     // of (wx, wy), nearest first, at most maxCount.
     struct NearbyMarker {
