@@ -51,11 +51,32 @@ Sur un autre build, l'affichage sur la carte et la synchronisation se désactive
 
 ### Installation
 
-1. Fermer le jeu.
-2. Télécharger l'archive depuis les *Releases* et copier le contenu de son dossier `mods` dans le dossier `mods` du jeu (à côté de `ViceHook.dll`) : `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
-3. Lancer le jeu et ouvrir la carte. Le fichier de réglages `LeonidaMap\LeonidaNativeMap.ini` est créé au premier lancement ; mettre `ui_language=fr` si l'interface n'est pas en français.
+**Avant de commencer** : il faut le jeu lancé avec VODKA et **ViceHook** déjà installé (un fichier `ViceHook.dll` dans un dossier `mods`). Sans ViceHook, le mod ne se charge pas.
 
-N'installer qu'un seul `.asi` de carte à la fois.
+1. **Fermer le jeu.**
+2. **Télécharger** `Leonida-Map-Tracker-1.0.0-fr.10.zip` sur la page [Releases](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest) (section *Assets*).
+3. **Extraire** l'archive (clic droit, *Extraire tout*).
+4. **Ouvrir le dossier `mods` du jeu** : c'est celui qui contient `ViceHook.dll`, en général `<dossier de VODKA>\mods`.
+5. **Copier dedans** les deux éléments du dossier `mods` de l'archive : le fichier `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
+6. **Lancer le jeu**, charger une partie et **ouvrir la carte** : les marqueurs apparaissent dessus. La touche `N` ouvre le menu.
+
+Le résultat doit ressembler à ceci :
+
+```text
+<dossier de VODKA>\
+└── mods\
+    ├── ViceHook.dll                (déjà présent)
+    ├── LeonidaNativeMap.asi        (copié)
+    └── LeonidaMap\                 (copié)
+        ├── data\                   mapgenie.json, gamersky.json, calibration.json, game_items.txt
+        └── icons\                  mapgenie_atlas.png, gamersky_atlas.png
+```
+
+- **Langue** : le mod choisit le français sur un Windows en français. Sinon, bouton de langue en haut du menu, ou `ui_language=fr` dans `LeonidaMap\LeonidaNativeMap.ini` (créé au premier lancement).
+- **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer.
+- **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data`. Ne pas supprimer `LeonidaNativeMap.ini` ni `progress.json`, qui contiennent vos réglages et votre progression.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.0.0-fr.10`.
+- **Désinstaller** : supprimer `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
 
 ### Raccourcis
 
@@ -123,11 +144,32 @@ On any other build the map overlay and the game sync switch themselves off. This
 
 ### Installation
 
-1. Close the game.
-2. Download the archive from *Releases* and copy the content of its `mods` folder into the game's `mods` folder (next to `ViceHook.dll`): `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
-3. Start the game and open the map. `LeonidaMap\LeonidaNativeMap.ini` is created on first launch; set `ui_language` to `fr`, `en` or `zh`.
+**Before you start**: you need the game running under VODKA with **ViceHook** already installed (a `ViceHook.dll` file in a `mods` folder). Without ViceHook the mod is not loaded.
 
-Install only one map `.asi` at a time.
+1. **Close the game.**
+2. **Download** `Leonida-Map-Tracker-1.0.0-fr.10.zip` from the [Releases](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest) page (*Assets* section).
+3. **Extract** the archive.
+4. **Open the game's `mods` folder**: the one that contains `ViceHook.dll`, usually `<VODKA folder>\mods`.
+5. **Copy into it** the two items of the archive's `mods` folder: the file `LeonidaNativeMap.asi` and the folder `LeonidaMap`.
+6. **Start the game**, load a save and **open the map**: the markers are drawn on it. `N` opens the menu.
+
+The result should look like this:
+
+```text
+<VODKA folder>\
+└── mods\
+    ├── ViceHook.dll                (already there)
+    ├── LeonidaNativeMap.asi        (copied)
+    └── LeonidaMap\                 (copied)
+        ├── data\                   mapgenie.json, gamersky.json, calibration.json, game_items.txt
+        └── icons\                  mapgenie_atlas.png, gamersky_atlas.png
+```
+
+- **Language**: French is picked on a French Windows, Chinese on a Chinese one, English otherwise. Change it with the language button at the top of the menu, or `ui_language` (`fr`, `en`, `zh`) in `LeonidaMap\LeonidaNativeMap.ini` (created on first launch).
+- **Only one map mod at a time**: if `LeonidaMap.asi` (original edition) is in `mods`, remove it.
+- **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder. Keep `LeonidaNativeMap.ini` and `progress.json`: they hold your settings and progress.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.0.0-fr.10`.
+- **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
 
 ### Privacy and safety
 
