@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.0.0-fr.10`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.0.0-fr.14`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version reprend celui de la base (`1.0.0`) suivi de `-fr.N`. Il apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`.
 
@@ -59,7 +59,7 @@ Le mod coche lui-même les objets que le jeu déclare trouvés, en ajout seul (i
 
 - `data/game_items.txt` (généré par `scripts/build_game_item_map.py`) associe le code du jeu à la clé de progression du marqueur ;
 - cartes, flamants et boîtes à livres : le fil de script interroge le jeu avec `_COLLECTABLE_GET_NUM_FOUND`, quelques objets par tick, puis recommence régulièrement, ce qui prend aussi en compte les ramassages en cours de partie (uniquement sur le build `1794606036`) ;
-- variantes d'armes et opérations illégales : le mod ne peut pas interroger le jeu pour elles. Elles sont apprises par les annonces d'un plugin de suivi sur le port local UDP 8766 (par exemple l'`auto_tracker.asi` de LootGoblinTracker, s'il est installé), que le mod écoute en réception seule, ou par l'import depuis la sauvegarde ;
+- opérations illégales : le fil de script lit la statistique `ganglocationcleared` de chaque lieu (`STAT_ID_GET_BOOL`) ; variantes d'armes : il regarde si le kit est dans l'inventaire d'un des personnages (`_INVENTORY_GET_INVENTORY_ITEM_COUNT_WITH_ITEMID`). Seul l'inventaire du personnage joué est lisible ; celui de l'autre s'ajoute quand on change de personnage. Ce que le jeu a répondu est écrit dans `sync_state.txt`. Vérifié en jeu : 14 lieux sur 14, et un compte d'armes cohérent avec le compteur « Variantes » du jeu. Les annonces d'un plugin de suivi sur le port local UDP 8766 ne sont prises en compte que pour les objets de type `w` (aucun actuellement) : un ancien plugin annonçait comme trouvées des armes seulement débloquées en boutique ;
 - trésors de Kenton : le jeu les numérote de 1 à 30 sans nom ; quand les 30 sont trouvés, le mod coche d'un bloc les 30 trésors listés par les cinq épaves espagnoles et ces cinq épaves ;
 - familles sans nom commun avec la carte (art urbain AHOL, montres, paniers de basket, tatouages et coiffures de magazine, doublons, météorites, lieux WAiNK et découvertes sous-marines, lectures et autres objets que le jeu ne nomme pas) : quand le jeu commence à déclarer l'objet trouvé en cours de partie, le mod coche le marqueur non collecté le plus proche du joueur dans la famille, à 60 m au plus (vérifié en jeu sur l'art urbain : 3 à 5 m d'écart). Ne rattrape pas ce qui a été ramassé avant la session ;
 - l'écoute du port démarre dès le chargement du plugin, avant l'annonce initiale d'un éventuel plugin de suivi ;

@@ -147,6 +147,16 @@ constexpr uint64_t ID_SET_WAYPOINT_OFF                  = 0xFDF2CBC60573BE17ull;
 constexpr uint64_t ID_IS_SCREEN_FADED_OUT               = 0x20D007B80AB8D37Full;
 // COLLECTABLE::_COLLECTABLE_GET_NUM_FOUND(uint itemHash) -> int, build 1794606036
 constexpr uint64_t ID_COLLECTABLE_GET_NUM_FOUND         = 0xB2C37E9607C2C225ull;
+// STATS::STAT_ID_IS_VALID(sStatId*) -> bool, STATS::STAT_ID_GET_BOOL(sStatId*, out*) -> bool
+constexpr uint64_t ID_STAT_ID_IS_VALID                  = 0xE368BC003B701E68ull;
+constexpr uint64_t ID_STAT_ID_GET_BOOL                  = 0x518C0B70EE4A192Dull;
+// INVENTORY: id of a ped's inventory, id of a story character's inventory (0..2),
+// and how many of an item an inventory holds (inventoryId, itemHash, bool) -> int
+constexpr uint64_t ID_INVENTORY_GET_ID_FROM_PED         = 0x5C09919CEC2DCB5Dull;
+constexpr uint64_t ID_INVENTORY_GET_CHARACTER_ID        = 0x1D700EA3D8997483ull;
+constexpr uint64_t ID_INVENTORY_GET_ITEM_COUNT          = 0x0368842118780FA2ull;
+// WEAPON::HAS_PED_GOT_WEAPON(ped, weaponHash, int, bool) -> bool
+constexpr uint64_t ID_HAS_PED_GOT_WEAPON                = 0x770BD74372134FD0ull;
 
 inline Ped playerPedId() { return invoke<Ped>(ID_PLAYER_PED_ID); }
 inline BOOL doesEntityExist(Entity e) { return invoke<BOOL>(ID_DOES_ENTITY_EXIST, e); }

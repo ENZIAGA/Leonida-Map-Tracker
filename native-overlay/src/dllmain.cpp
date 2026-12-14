@@ -146,7 +146,7 @@ void scriptMain() {
     g_bridge.gameFeed.open();
 
     auto dataDir = resolvePluginDataDir(g_module);
-    vh::log("Initializing LeonidaNativeMap v1.0.0-fr.10 (base=0x%llX build=%u data=%s)",
+    vh::log("Initializing LeonidaNativeMap v1.0.0-fr.14 (base=0x%llX build=%u data=%s)",
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
             dataDir.string().c_str());
@@ -178,6 +178,40 @@ void scriptMain() {
         }
         vh::log("Game sync: scanning %zu collectibles through the game", scanHashes.size());
     }
+
+    // Gang locations (stat "ganglocationcleared" of the location) and weapon kits (held in a
+    // story character's inventory): asked on the same build only, a few per tick, once the
+    // collectibles pass has run. Same natives and arguments as public tracker plugins use.
+    constexpr uint32_t kStatGangLocationCleared = 0x7B9F9321u;  // joaat("ganglocationcleared")
+    std::vector<uint32_t> opHashes, kitHashes;
+    std::vector<bool> opReported, kitReported;
+    {
+        lmap::GameItemMap gameItems;
+        if (g_bridge.gameVersion == kSyncBuild && gameItems.load(dataDir / "data" / "game_items.txt")) {
+            const bool statsOk = vh::nativeAvailable(ID_STAT_ID_GET_BOOL) && vh::nativeAvailable(ID_STAT_ID_IS_VALID);
+            const bool inventoryOk = vh::nativeAvailable(ID_INVENTORY_GET_ITEM_COUNT) &&
+                                     vh::nativeAvailable(ID_INVENTORY_GET_ID_FROM_PED);
+            for (const auto& item : gameItems.items()) {
+                if (item.kind == 'g' && statsOk) opHashes.push_back(item.hash);
+                if (item.kind == 'k' && inventoryOk) kitHashes.push_back(item.hash);
+            }
+        }
+        opReported.assign(opHashes.size(), false);
+        kitReported.assign(kitHashes.size(), false);
+        vh::log("Game sync: scanning %zu gang locations and %zu weapon kits through the game",
+                opHashes.size(), kitHashes.size());
+    }
+    const bool hasCharacterInventory = vh::nativeAvailable(ID_INVENTORY_GET_CHARACTER_ID);
+    size_t opCursor = 0, kitCursor = 0;
+    uint64_t extraResumeTick = 0;
+    bool extraSummaryLogged = false;
+    size_t extraLastTotal = 0;
+    uint32_t inventoryIds[4] = {0, 0, 0, 0};
+    int inventoryCount = 0;
+    bool inventoryLogged = false;
+    uint64_t lastPedInventoryRaw = 0;
+    const bool hasPedGotWeapon = vh::nativeAvailable(ID_HAS_PED_GOT_WEAPON);
+    std::vector<bool> kitCarried(kitHashes.size(), false);  // diagnostic only: HAS_PED_GOT_WEAPON on the current ped
     // Research aid: if data/../probe_names.txt exists, ask the game about each candidate
     // collectible name once per session and write what it answers to probe_results.txt.
     std::vector<std::string> probeNames;
@@ -254,6 +288,93 @@ void scriptMain() {
                 scanCursor = 0;
                 scanBaselineDone = true;
                 scanResumeTick = ticks + 90;  // short pause: a pickup must be seen while the player is still there
+            }
+        }
+
+        // 4b. Gang locations cleared and weapon kits owned
+        if ((!opHashes.empty() || !kitHashes.empty()) && scanBaselineDone && pedValidTicks > 120 &&
+            ticks >= extraResumeTick && g_bridge.gameSyncEnabled.load(std::memory_order_relaxed)) {
+            if (opCursor == 0 && kitCursor == 0) {
+                // Inventories to look into, refreshed at the start of every pass
+                inventoryCount = 0;
+                uint64_t rawIds[4] = {0, 0, 0, 0};
+                auto addInventory = [&](uint64_t raw) {
+                    const uint32_t id = static_cast<uint32_t>(raw & 0xFFFFFFFFull);
+                    if (id == 0 || id == 0xFFFFFFFFu || inventoryCount >= 4) return;
+                    for (int i = 0; i < inventoryCount; ++i) if (inventoryIds[i] == id) return;
+                    inventoryIds[inventoryCount++] = id;
+                };
+                if (!kitHashes.empty() && ped.valid()) {
+                    rawIds[0] = vh::invoke<uint64_t>(ID_INVENTORY_GET_ID_FROM_PED, ped);
+                    addInventory(rawIds[0]);
+                    for (uint64_t character = 0; hasCharacterInventory && character <= 2; ++character) {
+                        rawIds[character + 1] = vh::invoke<uint64_t>(ID_INVENTORY_GET_CHARACTER_ID, character);
+                        addInventory(rawIds[character + 1]);
+                    }
+                    if (!inventoryLogged || rawIds[0] != lastPedInventoryRaw) {
+                        inventoryLogged = true;
+                        lastPedInventoryRaw = rawIds[0];
+                        vh::log("Game sync: inventory ids raw: ped=0x%llX character0=0x%llX character1=0x%llX character2=0x%llX (%d usable)",
+                                static_cast<unsigned long long>(rawIds[0]), static_cast<unsigned long long>(rawIds[1]),
+                                static_cast<unsigned long long>(rawIds[2]), static_cast<unsigned long long>(rawIds[3]),
+                                inventoryCount);
+                    }
+                }
+            }
+            int budget = 8;
+            for (; budget > 0 && opCursor < opHashes.size(); --budget, ++opCursor) {
+                if (opReported[opCursor]) continue;
+                uint64_t statId[4] = {kStatGangLocationCleared, opHashes[opCursor], 0, 0};
+                uint64_t value = 0;
+                if (vh::invoke<int>(ID_STAT_ID_IS_VALID, reinterpret_cast<uint64_t>(statId)) != 0 &&
+                    vh::invoke<int>(ID_STAT_ID_GET_BOOL, reinterpret_cast<uint64_t>(statId),
+                                    reinterpret_cast<uint64_t>(&value)) != 0 &&
+                    (value & 0xFFFFFFFFull) != 0) {
+                    opReported[opCursor] = true;
+                    g_bridge.pushFound(opHashes[opCursor]);
+                }
+            }
+            for (; budget > 0 && opCursor >= opHashes.size() && kitCursor < kitHashes.size(); --budget, ++kitCursor) {
+                if (kitReported[kitCursor]) continue;
+                if (hasPedGotWeapon && ped.valid() && !kitCarried[kitCursor]) {
+                    kitCarried[kitCursor] = (vh::invoke<uint64_t>(ID_HAS_PED_GOT_WEAPON, ped,
+                        static_cast<uint64_t>(kitHashes[kitCursor]), static_cast<uint64_t>(0), static_cast<uint64_t>(0)) & 0xFF) == 1;
+                }
+                for (int i = 0; i < inventoryCount; ++i) {
+                    if (vh::invoke<int>(ID_INVENTORY_GET_ITEM_COUNT, static_cast<uint64_t>(inventoryIds[i]),
+                                        static_cast<uint64_t>(kitHashes[kitCursor]), static_cast<uint64_t>(0)) > 0) {
+                        kitReported[kitCursor] = true;
+                        g_bridge.pushFound(kitHashes[kitCursor]);
+                        break;
+                    }
+                }
+            }
+            if (opCursor >= opHashes.size() && kitCursor >= kitHashes.size()) {
+                size_t ops = 0, kits = 0, carried = 0;
+                for (bool b : opReported) ops += b ? 1 : 0;
+                for (bool b : kitReported) kits += b ? 1 : 0;
+                for (bool b : kitCarried) carried += b ? 1 : 0;
+                // First pass, then whenever something new shows up (another character's
+                // inventory after a switch, a purchase, a location cleared)
+                if (!extraSummaryLogged || ops + kits + carried != extraLastTotal) {
+                    extraSummaryLogged = true;
+                    extraLastTotal = ops + kits + carried;
+                    vh::log("Game sync: %zu of %zu gang locations cleared, %zu of %zu weapon kits owned (%d inventories), %zu carried by the current character",
+                            ops, opHashes.size(), kits, kitHashes.size(), inventoryCount, carried);
+                    // What the game answered, for support: one id per line
+                    std::ofstream state(dataDir / "sync_state.txt");
+                    for (size_t i = 0; i < opHashes.size(); ++i) {
+                        if (opReported[i]) state << "g " << std::hex << std::uppercase << opHashes[i] << '\n';
+                    }
+                    for (size_t i = 0; i < kitHashes.size(); ++i) {
+                        if (kitReported[i]) state << "k " << std::hex << std::uppercase << kitHashes[i] << '\n';
+                    }
+                    for (size_t i = 0; i < kitHashes.size(); ++i) {
+                        if (kitCarried[i]) state << "h " << std::hex << std::uppercase << kitHashes[i] << '\n';
+                    }
+                }
+                opCursor = kitCursor = 0;
+                extraResumeTick = ticks + 300;
             }
         }
 

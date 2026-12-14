@@ -11,7 +11,9 @@ The link from each id to a marker of the map is made here, with the rules of gam
 
 Line format: <id as 8 hex digits> <c|w|s|p> <progress key, set name or pool name>
   c = collectible, asked to the game with _COLLECTABLE_GET_NUM_FOUND
-  w = weapon variant or illegal operation, only learnt from a tracker plugin's UDP feed or a save
+  g = gang location, asked to the game through its "ganglocationcleared" stat
+  k = weapon kit, asked to the game through the story characters' inventories
+  w = item only learnt from a tracker plugin's UDP feed or a save (none at the moment)
   s = member of a set; "= <set name> <progress key>" lines give the markers to tick once every
       member of the set is found
   p = item with no name in common with the map; "@ <pool name> <progress key>" lines list the
@@ -130,8 +132,8 @@ def main():
     lines, seen_keys, per_category = [], set(), {}
     passes = (
         ("c", "collectibles", collectibles),
-        ("w", "weapons", weapons),
-        ("w", "gang_operations", operations),
+        ("k", "weapons", weapons),
+        ("g", "gang_operations", operations),
     )
     for kind, category, entries in passes:
         found = {item_hash: category for item_hash, _name in entries}

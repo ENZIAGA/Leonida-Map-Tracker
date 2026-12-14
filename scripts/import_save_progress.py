@@ -77,7 +77,7 @@ def main():
         if category in ("collectible", "gang_operation"):
             found_hashes.add(item_hash)
             kind, key = table.get(item_hash, (None, None))
-            if kind in ("c", "w") and key in by_key:
+            if kind in ("c", "w", "g", "k") and key in by_key:
                 matched.append((category, item.get("name") or "%08x" % item_hash, by_key[key]))
             elif kind is None or kind == "p":
                 unmatched["%s (%s)" % (category, key or "unknown id")] += 1

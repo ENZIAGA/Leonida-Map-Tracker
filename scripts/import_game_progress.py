@@ -62,7 +62,7 @@ def main():
     keys, unmatched = [], collections.Counter()
     for item_hash in sorted(found):
         kind, key = table.get(item_hash, (None, None))
-        if kind in ("c", "w") and key in by_key:
+        if kind in ("c", "w", "g", "k") and key in by_key:
             keys.append(key)
         elif kind == "p":
             unmatched["no name in common with the map (%s)" % key] += 1

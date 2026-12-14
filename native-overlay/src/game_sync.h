@@ -11,7 +11,9 @@ namespace lmap {
 // built by scripts/build_game_item_map.py).
 struct GameItem {
     uint32_t hash = 0;
-    // 'c' collectible (the game can be asked), 'w' weapon variant or operation (UDP feed only),
+    // 'c' collectible (the game can be asked), 'w' item only learnt from the UDP feed or a save,
+    // 'g' gang location (the game can be asked through its "cleared" stat),
+    // 'k' weapon kit (the game can be asked through the characters' inventories),
     // 's' member of a set (the game can be asked; progressKey holds the set name),
     // 'p' item matched by position (the game can be asked; progressKey holds the pool name)
     char kind = 'c';

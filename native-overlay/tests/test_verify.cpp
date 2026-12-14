@@ -284,7 +284,8 @@ int main(int argc, char** argv) {
         size_t resolved = 0;
         for (const auto& item : items.items()) {
             CHECK(items.find(item.hash) == &item);
-            CHECK(item.kind == 'c' || item.kind == 'w' || item.kind == 's' || item.kind == 'p');
+            CHECK(item.kind == 'c' || item.kind == 'w' || item.kind == 'g' || item.kind == 'k' ||
+                  item.kind == 's' || item.kind == 'p');
             if (item.kind == 's') {
                 CHECK(items.sets().count(item.progressKey) == 1);
                 ++resolved;

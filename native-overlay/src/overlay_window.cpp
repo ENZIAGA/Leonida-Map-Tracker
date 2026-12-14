@@ -424,6 +424,13 @@ void OverlayWindow::threadMain() {
                 feedLog.flush();
                 ++feedLogLines;
             }
+            // A tracker plugin's feed is only believed for items the game cannot be asked about
+            // (kind 'w'): for the rest the mod's own questions are the reference. Some plugins
+            // announce weapons that are merely unlocked in shops, not owned.
+            foundHashes.erase(std::remove_if(foundHashes.begin(), foundHashes.end(), [&](uint32_t hash) {
+                const GameItem* item = gameItems.find(hash);
+                return item == nullptr || item->kind != 'w';
+            }), foundHashes.end());
             m_bridge->takeFound(foundHashes);
             foundAt.clear();
             m_bridge->takeFoundAt(foundAt);
