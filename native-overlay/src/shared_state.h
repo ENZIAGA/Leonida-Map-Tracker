@@ -64,6 +64,36 @@ struct SharedBridge {
     };
     std::vector<FoundAt> foundAt;
 
+    // Minimap blips: the overlay thread publishes the nearest uncollected
+    // markers, the script thread keeps one game blip on each.
+    struct MinimapTarget {
+        uint64_t id = 0;
+        double wx = 0.0;
+        double wy = 0.0;
+        uint32_t style = 0;   // style hash, 0: the default style
+        uint32_t sprite = 0;  // sprite hash, 0: the style's own icon
+        int rule = -1;        // index of the icon rule, for the log
+        uint32_t label = 0;   // text key of the game's card, 0: none
+    };
+    std::mutex minimapMtx;
+    std::vector<MinimapTarget> minimapTargets;
+    uint64_t minimapVersion = 0;
+
+    void setMinimapTargets(std::vector<MinimapTarget>&& targets) {
+        std::lock_guard<std::mutex> lk(minimapMtx);
+        minimapTargets = std::move(targets);
+        ++minimapVersion;
+    }
+
+    // True (and out filled) when the list changed since seenVersion.
+    bool takeMinimapTargets(uint64_t& seenVersion, std::vector<MinimapTarget>& out) {
+        std::lock_guard<std::mutex> lk(minimapMtx);
+        if (seenVersion == minimapVersion) return false;
+        seenVersion = minimapVersion;
+        out = minimapTargets;
+        return true;
+    }
+
     void pushFoundAt(uint32_t hash, double wx, double wy) {
         std::lock_guard<std::mutex> lk(foundMtx);
         foundAt.push_back({hash, wx, wy});

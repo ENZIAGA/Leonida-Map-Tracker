@@ -1,0 +1,53 @@
+# Journal des versions
+
+Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
+
+## 1.3 — 14 décembre 2026
+
+- **Fiche du mod à la manette** : la fiche s'ouvre quand le sélecteur de la manette passe sur une icône du mod. À la manette, le jeu fait défiler la carte sous un sélecteur fixe ; le mod suit ce point dès que la carte défile alors que la souris est immobile, et revient à la souris dès qu'elle bouge.
+- **Fiche du jeu sur les repères** : elle s'affichait en carré noir. Elle donne maintenant le nom de l'arme pour les variantes d'armes (par exemple « 1922 L'argenté »), et « Pick-up » pour le reste.
+- **Bijouteries** : icône diamant sur la mini-carte.
+- Outils de recherche : viseurs du sélecteur (`cursor_probe=1`), étiquette et réglage d'icône dans le catalogue.
+
+## 1.2
+
+- **Une icône par famille sur la mini-carte**, prise parmi celles du jeu : pistolet, billets, voiture, bateau, tête de mort, étoile (cartes), feu (météorites), appareil photo (WAiNK, découvertes sous-marines), yeux (art urbain), cœur (flamants), visage « argent » (doublons, trésors). Réglable dans `data/minimap_icons.txt`.
+- **Catalogue de recherche** (`minimap_blip_catalog=1`) : affiche des noms d'icônes autour du joueur pour savoir lesquels existent dans le jeu. Cinq séries ont été faites ; les résultats sont notés dans `data/minimap_catalog.txt`.
+
+## 1.1
+
+- **Repères sur la mini-carte** : le jeu affiche lui-même les 5, 10 ou 20 objets non collectés les plus proches (réglage « Repères sur la mini-carte », désactivé par défaut). Les repères sont retirés proprement quand l'objet est collecté.
+- **Magazines, livres et BD cochés au ramassage** : le jeu compte les trouvailles par catégorie. Quand le compteur monte sans qu'un identifiant connu l'explique, le mod coche le marqueur le plus proche de la famille. Même mécanisme pour quatre séries de cartes incomplètes et pour les météorites.
+- Sonde de recherche étendue (catégorie, sous-catégorie, totaux de chaque objet) ; relevé des catégories dans `scripts/data/collectable_categories.txt`.
+- Retrait du diagnostic des armes portées et du journal du flux d'un plugin tiers.
+
+## 1.0.0-fr.14
+
+- Les opérations illégales et les variantes d'armes sont lues directement dans le jeu. Les annonces d'un plugin tiers ne valent plus que pour ce que le jeu ne permet pas de vérifier : un ancien plugin annonçait comme trouvées des armes seulement débloquées en boutique.
+- Première version publique, sous le nom **Leonida-Map-Tracker**.
+
+## 1.0.0-fr.11 à fr.13
+
+- Opérations illégales interrogées par leur statistique « lieu nettoyé », variantes d'armes par l'inventaire des personnages.
+- État de la synchronisation écrit dans `sync_state.txt` à chaque nouveauté (changement de personnage, achat).
+
+## 1.0.0-fr.10
+
+- Cochage par position des familles que le jeu ne nomme pas comme la carte (art urbain, montres, météorites, WAiNK…) : le marqueur non collecté le plus proche, à 60 m au plus.
+- Table des objets du jeu reconstruite à partir de Save Garage ; doublons et paniers de basket reliés exactement par leur position.
+- Import optionnel depuis la sauvegarde du jeu : magazines, braquages, cascades, épave del Ocio.
+
+## 1.0.0-fr.6 à fr.9
+
+- **Synchronisation automatique avec le jeu** : cartes, flamants, boîtes à livres, puis opérations illégales et épaves de Kenton (en bloc).
+- Recherche de codes inconnus (`probe_names.txt`) ; retrait du marquage par clic droit.
+
+## 1.0.0-fr.1 à fr.5
+
+- **Suivi de collecte** sur la carte : repositionnable, déplaçable à la souris, regroupé par groupe de catégories.
+
+## Édition française initiale
+
+- Interface en français et 3 155 descriptions MapGenie traduites.
+- Icônes alignées sur les écrans ultralarges sous VODKA, sans clignotement pendant les déplacements.
+- Base : LeonidaInteractiveMap 1.0.0 (MIT).

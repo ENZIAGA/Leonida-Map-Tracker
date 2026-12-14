@@ -86,6 +86,7 @@ enum ButtonId : int {
     SET_SHOW_TRACKER = 55,
     SET_TRACKER_CORNER = 56,
     SET_GAME_SYNC = 57,
+    SET_MINIMAP_BLIPS = 58,
 };
 
 struct ProjectedPin {
@@ -215,6 +216,7 @@ struct OverlayAppState {
                 SET_SHOW_TRACKER,
                 SET_TRACKER_CORNER,
                 SET_GAME_SYNC,
+                SET_MINIMAP_BLIPS,
                 SET_SHOW_NEARBY_HUD,
                 SET_SYNC_DELAY_PLUS,
                 SET_ICON_SCALE,

@@ -234,6 +234,15 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             bridge.gameSyncEnabled.store(st.cfg.gameSync, std::memory_order_relaxed);
             st.saveConfig();
             break;
+        case SET_MINIMAP_BLIPS: {
+            // Off, 5, 10 or 20 game blips on the nearest uncollected markers
+            const int steps[] = {0, 5, 10, 20};
+            int at = 0;
+            for (int i = 0; i < 4; ++i) if (st.cfg.minimapBlips >= steps[i]) at = i;
+            st.cfg.minimapBlips = steps[(at + (dir >= 0 ? 1 : 3)) % 4];
+            st.saveConfig();
+            break;
+        }
         case SET_TRACKER_CORNER:
             // Picking a corner also drops a position set by dragging the panel.
             if (st.cfg.trackerX < 0.0f || st.cfg.trackerY < 0.0f) {
@@ -379,18 +388,42 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
 
     // 2. Track live OS mouse hover over GTA VI's native world map EVEN WHILE CLICK-THROUGH!
     if (ourProcFg && st.nativeMap.active && st.cfg.overlayEnabled && !st.menuOpen && gameHwnd) {
-        POINT pt{};
-        if (GetCursorPos(&pt) && ScreenToClient(gameHwnd, &pt)) {
-            st.mouseX = static_cast<float>(pt.x) * (96.0f / dpi);
-            st.mouseY = static_cast<float>(pt.y) * (96.0f / dpi);
+        POINT screen{};
+        const bool haveMouse = GetCursorPos(&screen) != FALSE;
+        const bool mouseMoved = haveMouse && m_haveSelectorRef &&
+                                (screen.x != m_lastMouseScreen.x || screen.y != m_lastMouseScreen.y);
+        const bool mapPanned = m_haveSelectorRef &&
+                               std::fabs(st.nativeMap.targetX - m_lastTargetX) + std::fabs(st.nativeMap.targetY - m_lastTargetY) > 0.5f;
+        if (mouseMoved) m_padSelector = false;
+        else if (mapPanned) m_padSelector = true;
+        if (haveMouse) m_lastMouseScreen = screen;
+        m_lastTargetX = st.nativeMap.targetX;
+        m_lastTargetY = st.nativeMap.targetY;
+        m_haveSelectorRef = haveMouse;
+
+        float pickRadius = 20.0f;
+        float sx = 0.0f, sy = 0.0f;
+        if (m_padSelector &&
+            st.nativeMap.projectWorldToDip(st.nativeMap.targetX, st.nativeMap.targetY, st.viewW, st.viewH, sx, sy)) {
+            st.mouseX = sx;
+            st.mouseY = sy;
+            pickRadius = 26.0f;  // the game's selector ring is wider than the mouse tip
+        } else {
+            POINT pt = screen;
+            if (haveMouse && ScreenToClient(gameHwnd, &pt)) {
+                st.mouseX = static_cast<float>(pt.x) * (96.0f / dpi);
+                st.mouseY = static_cast<float>(pt.y) * (96.0f / dpi);
+            }
         }
-        MarkerRef picked = pickProjectedPinNear(st, st.mouseX, st.mouseY, 20.0f, st.hoveredMarker);
+        MarkerRef picked = pickProjectedPinNear(st, st.mouseX, st.mouseY, pickRadius, st.hoveredMarker);
         if (picked != st.hoveredMarker) {
             st.hoveredMarker = picked;
             st.detailScroll = 0.0f;
         }
     } else if (!st.nativeMap.active) {
         st.hoveredMarker = {};
+        m_padSelector = false;
+        m_haveSelectorRef = false;
     }
 
     // 3. Fallback keyboard edge-detection when game window is foreground and menu is closed

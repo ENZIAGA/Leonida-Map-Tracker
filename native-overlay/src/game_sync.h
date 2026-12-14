@@ -45,6 +45,50 @@ private:
     std::unordered_map<uint32_t, size_t> m_byHash;
 };
 
+// Jenkins one-at-a-time hash of the lower-case text, as the game hashes its names.
+inline uint32_t joaat(const std::string& text) {
+    uint32_t h = 0;
+    for (unsigned char c : text) {
+        if (c >= 'A' && c <= 'Z') c = static_cast<unsigned char>(c - 'A' + 'a');
+        h += c;
+        h += h << 10;
+        h ^= h >> 6;
+    }
+    h += h << 3;
+    h ^= h >> 11;
+    h += h << 15;
+    return h;
+}
+
+// Minimap blip look per map category or group (data/minimap_icons.txt), one rule per line:
+//   <style name> <sprite name or -> <MapGenie category or group name>
+// A category rule wins over a group rule; anything else gets the default style and no sprite.
+// Lines "label <kind or *> item|0xHEX" choose the text of the game's card when its map selector is
+// on the blip: "item" uses the item's own id as the text key (the weapon kits' names), a hex value a
+// fixed text key. Default: "label k item" and "label * 0x33E2E9FD" (the text "Pick-up").
+struct MinimapIconRule {
+    std::string name;
+    std::string style;
+    std::string sprite;  // empty: the style's own icon
+    uint32_t styleHash = 0;
+    uint32_t spriteHash = 0;
+};
+
+class MinimapIconRules {
+public:
+    bool load(const std::filesystem::path& path);
+    void loadDefaults();  // the weapon rule only, when the file is missing
+    const MinimapIconRule* match(const std::string& category, const std::string& group) const;
+    const std::vector<MinimapIconRule>& rules() const { return m_rules; }
+    // Text key for a blip on a marker whose game item is (kind, itemHash); kind 0 when it has none.
+    uint32_t labelFor(char kind, uint32_t itemHash) const;
+
+private:
+    void defaultLabels();
+    std::vector<MinimapIconRule> m_rules;
+    std::unordered_map<char, uint32_t> m_labelFixed;  // kind ('*': any) -> fixed text key, 0: the item's id
+};
+
 // Extracts the item hash of an auto_tracker "progress_update" datagram; false for anything else.
 bool parseProgressUpdate(const char* text, uint32_t& outHash);
 

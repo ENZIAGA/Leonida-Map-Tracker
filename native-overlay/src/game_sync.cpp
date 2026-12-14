@@ -45,12 +45,82 @@ bool GameItemMap::load(const std::filesystem::path& path) {
     return !m_items.empty();
 }
 
+void MinimapIconRules::defaultLabels() {
+    m_labelFixed.clear();
+    m_labelFixed['k'] = 0;            // weapon kits: the game's text uses the kit id as key
+    m_labelFixed['*'] = 0x33E2E9FDu;  // "Pick-up"
+}
+
+uint32_t MinimapIconRules::labelFor(char kind, uint32_t itemHash) const {
+    auto it = kind != 0 ? m_labelFixed.find(kind) : m_labelFixed.end();
+    if (it == m_labelFixed.end()) it = m_labelFixed.find('*');
+    if (it == m_labelFixed.end()) return 0;
+    if (it->second != 0) return it->second;
+    if (itemHash != 0) return itemHash;
+    auto any = m_labelFixed.find('*');
+    return any != m_labelFixed.end() ? any->second : 0;
+}
+
+bool MinimapIconRules::load(const std::filesystem::path& path) {
+    m_rules.clear();
+    defaultLabels();
+    std::ifstream f(path);
+    if (!f.is_open()) return false;
+    std::string line;
+    while (std::getline(f, line)) {
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) line.pop_back();
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream in(line);
+        if (line.rfind("label ", 0) == 0) {
+            std::string word, kind, value;
+            in >> word >> kind >> value;
+            if (kind.size() == 1 && value == "item") {
+                m_labelFixed[kind[0]] = 0;
+            } else if (kind.size() == 1 && value.rfind("0x", 0) == 0) {
+                m_labelFixed[kind[0]] = static_cast<uint32_t>(std::strtoul(value.c_str(), nullptr, 16));
+            }
+            continue;
+        }
+        MinimapIconRule rule;
+        if (!(in >> rule.style >> rule.sprite)) continue;
+        std::getline(in >> std::ws, rule.name);
+        if (rule.name.empty()) continue;
+        if (rule.sprite == "-") rule.sprite.clear();
+        rule.styleHash = joaat(rule.style);
+        rule.spriteHash = rule.sprite.empty() ? 0u : joaat(rule.sprite);
+        m_rules.push_back(std::move(rule));
+    }
+    return !m_rules.empty();
+}
+
+void MinimapIconRules::loadDefaults() {
+    m_rules.clear();
+    defaultLabels();
+    MinimapIconRule weapon;
+    weapon.name = "Unique Weapon Variant";
+    weapon.style = "blip_style_pickup_weapon";
+    weapon.sprite = "blip_weapon_pistol";
+    weapon.styleHash = joaat(weapon.style);
+    weapon.spriteHash = joaat(weapon.sprite);
+    m_rules.push_back(weapon);
+}
+
+const MinimapIconRule* MinimapIconRules::match(const std::string& category, const std::string& group) const {
+    for (const auto& rule : m_rules) {
+        if (rule.name == category) return &rule;
+    }
+    for (const auto& rule : m_rules) {
+        if (rule.name == group) return &rule;
+    }
+    return nullptr;
+}
+
 void GameSyncResolver::resolve(const GameItemMap& map, const std::vector<uint32_t>& foundHashes,
                                std::vector<std::string>& outKeys) {
     for (uint32_t hash : foundHashes) {
         const GameItem* item = map.find(hash);
         if (!item) continue;
-        if (item->kind == 'p') continue;  // needs a position, handled apart
+        if (item->kind == 'p' || item->kind == 'n') continue;  // need a position, handled apart
         if (item->kind != 's') {
             outKeys.push_back(item->progressKey);
             continue;

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="1" stop-color="#1a1230"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#22304d" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="300" fill="url(#bg)"/>
+  <rect width="1200" height="300" fill="url(#grid)" opacity="0.6"/>
+  <g fill="none" stroke="#38e8ff" stroke-opacity="0.25">
+    <circle cx="960" cy="150" r="70"/>
+    <circle cx="960" cy="150" r="120"/>
+    <circle cx="960" cy="150" r="170"/>
+  </g>
+  <g>
+    <circle cx="960" cy="150" r="9" fill="#38e8ff"/>
+    <circle cx="895" cy="95" r="7" fill="#ff4da6"/>
+    <circle cx="1050" cy="110" r="7" fill="#ffb238"/>
+    <circle cx="1010" cy="235" r="7" fill="#28d17c"/>
+    <circle cx="850" cy="200" r="7" fill="#b07cff"/>
+    <circle cx="1100" cy="190" r="6" fill="#38e8ff"/>
+  </g>
+  <rect x="60" y="112" width="90" height="6" rx="3" fill="#ff4da6"/>
+  <text x="60" y="170" font-family="Segoe UI, Arial, sans-serif" font-size="54" font-weight="700" fill="#ffffff">Leonida-Map-Tracker</text>
+  <text x="62" y="210" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#38e8ff">Collectibles on the GTA VI map · tracker · game sync · minimap blips</text>
+  <text x="62" y="242" font-family="Segoe UI, Arial, sans-serif" font-size="18" fill="#a9b8d6">Édition française pour VODKA · par Dimouch-Mod</text>
+</svg>

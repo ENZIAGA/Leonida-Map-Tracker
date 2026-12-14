@@ -327,15 +327,31 @@ void OverlayWindow::threadMain() {
     GameSyncResolver gameSyncResolver;
     std::vector<SharedBridge::FoundAt> foundAt;
     int positionMarked = 0;
-    // Research log (feed_log=1): announcements whose item is not in game_items.txt, at most
-    // three lines per item and 5000 in all per session.
-    std::vector<std::string> feedTexts;
-    std::unordered_map<uint32_t, int> feedLogCounts;
-    int feedLogLines = 0;
-    std::ofstream feedLog;
-    if (m_state.cfg.feedLog) {
-        feedLog.open(m_state.baseDir / "feed_unknown.log", std::ios::app);
-        vh::log("Game sync: logging unrecognised announcements to feed_unknown.log");
+    double minimapNextSec = 0.0;
+    bool minimapPublished = false;
+    std::vector<MapDataStore::NearbyMarker> minimapNear;
+    // Marker -> its game item, for the text of the game's card on the blip
+    std::unordered_map<std::string, std::pair<char, uint32_t>> itemOfKey;
+    for (const auto& item : gameItems.items()) {
+        if (item.kind == 'c' || item.kind == 'k' || item.kind == 'g') itemOfKey.emplace(item.progressKey, std::make_pair(item.kind, item.hash));
+    }
+    // Research (cursor_probe=1): while the map is open, five times a second, the floats of the map
+    // camera and map manager objects that changed, with the mouse position, to cursor_probe.txt
+    constexpr size_t kProbeBytes = 0x1000;
+    std::vector<float> probeCam(kProbeBytes / 4), probeMgr(kProbeBytes / 4), probePrevCam, probePrevMgr;
+    std::ofstream probeOut;
+    double probeNextSec = 0.0;
+    int probeLines = 0;
+    if (m_state.cfg.cursorProbe >= 2) {
+        probeOut.open(m_state.baseDir / "cursor_probe.txt", std::ios::trunc);
+        vh::log("Cursor probe: writing cursor_probe.txt while the map is open");
+    }
+    MinimapIconRules iconRules;
+    if (!iconRules.load(m_state.baseDir / "data" / "minimap_icons.txt")) iconRules.loadDefaults();
+    vh::log("Minimap blips: %zu icon rule(s)", iconRules.rules().size());
+    if (m_state.cfg.minimapBlips > 0) {
+        vh::log("Minimap blips: up to %d within %d m, style %s",
+                m_state.cfg.minimapBlips, m_state.cfg.minimapBlipRange, m_state.cfg.minimapBlipStyle.c_str());
     }
     if (m_bridge) {
         m_mapCam.init(m_bridge->gameBase, m_bridge->gameVersion);
@@ -412,18 +428,7 @@ void OverlayWindow::threadMain() {
         // Game progress sync: hashes found by the script thread's scan and by auto_tracker's feed.
         if (m_bridge) {
             foundHashes.clear();
-            feedTexts.clear();
-            m_bridge->gameFeed.drain(foundHashes, feedLog.is_open() ? &feedTexts : nullptr);
-            for (size_t i = 0; i < feedTexts.size(); ++i) {
-                if (gameItems.find(foundHashes[i]) || feedLogLines >= 5000 || ++feedLogCounts[foundHashes[i]] > 3) continue;
-                SYSTEMTIME localNow{};
-                GetLocalTime(&localNow);
-                char stamp[32];
-                std::snprintf(stamp, sizeof(stamp), "%02d:%02d:%02d.%03d ", localNow.wHour, localNow.wMinute, localNow.wSecond, localNow.wMilliseconds);
-                feedLog << stamp << feedTexts[i] << '\n';
-                feedLog.flush();
-                ++feedLogLines;
-            }
+            m_bridge->gameFeed.drain(foundHashes, nullptr);
             // A tracker plugin's feed is only believed for items the game cannot be asked about
             // (kind 'w'): for the rest the mod's own questions are the reference. Some plugins
             // announce weapons that are merely unlocked in shops, not owned.
@@ -484,6 +489,74 @@ void OverlayWindow::threadMain() {
         }
 
         PlayerTelemetry tel = m_bridge ? m_bridge->readTelemetry() : PlayerTelemetry{};
+        if (probeOut.is_open() && probeLines < 3000 && nowSec >= probeNextSec) {
+            probeNextSec = nowSec + 0.2;
+            if (m_state.nativeMap.active && m_mapCam.readObjects(probeCam.data(), probeMgr.data(), kProbeBytes)) {
+                POINT mouse{};
+                GetCursorPos(&mouse);
+                if (m_gameHwnd) ScreenToClient(m_gameHwnd, &mouse);
+                char head[200];
+                std::snprintf(head, sizeof(head), "%.2f mouse=%ld,%ld center=%.2f,%.2f zoom=%.4f",
+                              nowSec, mouse.x, mouse.y, m_state.nativeMap.camCenterX, m_state.nativeMap.camCenterY,
+                              m_state.nativeMap.camZoom);
+                probeOut << head;
+                auto diff = [&](const char* tag, const std::vector<float>& cur, const std::vector<float>& prev) {
+                    for (size_t i = 0; i < cur.size(); ++i) {
+                        const float v = cur[i];
+                        if (!std::isfinite(v) || std::fabs(v) > 1.0e6f) continue;
+                        if (!prev.empty() && (prev[i] == v || (!std::isfinite(prev[i])))) continue;
+                        if (prev.empty() && (v == 0.0f || std::fabs(v) < 1.0e-6f)) continue;
+                        char item[48];
+                        std::snprintf(item, sizeof(item), " %s%03zX=%.4f", tag, i * 4, v);
+                        probeOut << item;
+                    }
+                };
+                diff("c", probeCam, probePrevCam);
+                diff("m", probeMgr, probePrevMgr);
+                probeOut << '\n';
+                probeOut.flush();
+                ++probeLines;
+                probePrevCam = probeCam;
+                probePrevMgr = probeMgr;
+            } else {
+                probePrevCam.clear();
+                probePrevMgr.clear();
+            }
+        }
+        // Minimap blips: nearest uncollected markers, refreshed about once a second
+        if (m_bridge && nowSec >= minimapNextSec) {
+            minimapNextSec = nowSec + 1.0;
+            const bool wanted = m_state.cfg.minimapBlips > 0 && m_state.cfg.overlayEnabled && tel.valid;
+            if (wanted) {
+                m_state.data.nearestUncollected(m_state.cfg.source, tel.wx, tel.wy,
+                                                static_cast<double>(m_state.cfg.minimapBlipRange),
+                                                static_cast<size_t>(m_state.cfg.minimapBlips), minimapNear);
+                std::vector<SharedBridge::MinimapTarget> targets;
+                targets.reserve(minimapNear.size());
+                for (const auto& n : minimapNear) {
+                    const MinimapIconRule* rule = iconRules.match(n.category ? n.category->name : std::string(),
+                                                                  n.group ? n.group->name : std::string());
+                    SharedBridge::MinimapTarget t;
+                    t.id = std::hash<std::string>{}(n.progressKey);
+                    t.wx = n.wx;
+                    t.wy = n.wy;
+                    const auto item = itemOfKey.find(n.progressKey);
+                    t.label = item != itemOfKey.end() ? iconRules.labelFor(item->second.first, item->second.second)
+                                                      : iconRules.labelFor(0, 0);
+                    if (rule) {
+                        t.style = rule->styleHash;
+                        t.sprite = rule->spriteHash;
+                        t.rule = static_cast<int>(rule - iconRules.rules().data());
+                    }
+                    targets.push_back(t);
+                }
+                m_bridge->setMinimapTargets(std::move(targets));
+                minimapPublished = true;
+            } else if (minimapPublished && tel.valid) {
+                m_bridge->setMinimapTargets({});
+                minimapPublished = false;
+            }
+        }
         if (m_bridge) {
             m_input.updateFrame(m_state, *m_bridge, tel, m_gameHwnd, m_dpi, dt);
         }

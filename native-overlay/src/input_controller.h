@@ -39,6 +39,14 @@ private:
 
     // Collection tracker drag (Control Menu open): cursor offset inside the panel
     bool m_dragTracker = false;
+    // Map selector: the mouse moves it, or the controller pans the map under it (it then sits on the
+    // map's pan target). Controller mode starts when the map pans with the mouse still, and ends when
+    // the mouse moves.
+    bool m_padSelector = false;
+    bool m_haveSelectorRef = false;
+    POINT m_lastMouseScreen{};
+    float m_lastTargetX = 0.0f;
+    float m_lastTargetY = 0.0f;
     float m_dragOffsetX = 0.0f;
     float m_dragOffsetY = 0.0f;
 

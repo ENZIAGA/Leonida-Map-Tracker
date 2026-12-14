@@ -1,8 +1,8 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.0.0-fr.14`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.3`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
-Le numéro de version reprend celui de la base (`1.0.0`) suivi de `-fr.N`. Il apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`.
+Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
 ## Environnement de test
 
@@ -42,6 +42,19 @@ Le numéro de version reprend celui de la base (`1.0.0`) suivi de `-fr.N`. Il ap
 - La fiche du marqueur survolé se place à gauche du panneau quand ils partagent le même coin.
 - Réglages (onglet Réglages, enregistrés dans `LeonidaNativeMap.ini`) : « Suivi de collecte sur la carte » (`show_tracker`, activé par défaut) et « Position du suivi de collecte » (`tracker_corner` : `top-left`, `top-right`, `bottom-left`, `bottom-right`).
 
+### Repères sur la mini-carte (depuis la 1.1)
+
+Le mod demande au jeu de poser ses propres repères sur les objets non collectés les plus proches du joueur ; le jeu les dessine lui-même sur la mini-carte. Ils apparaissent aussi sur la grande carte, à côté des icônes du mod (le jeu ne permet pas de les y masquer : vérifié en jeu).
+
+- Réglage « Repères sur la mini-carte » dans le menu : désactivé (par défaut), 5, 10 ou 20. Clé `minimap_blips` du fichier `LeonidaNativeMap.ini`.
+- Seules les catégories activées de la source affichée comptent, dans un rayon de `minimap_blip_range` mètres (300 par défaut). La liste est recalculée chaque seconde : un objet coché ou ramassé perd son repère, le suivant le plus proche en reçoit un.
+- Icône par famille (depuis la 1.2) : `data/minimap_icons.txt`, une règle par ligne `<style> <icône ou -> <catégorie ou groupe MapGenie>` ; la règle d'une catégorie l'emporte sur celle de son groupe, le reste garde le style par défaut (`minimap_blip_style`, `blip_style_pickup_object`). Icônes dont l'existence est vérifiée : pistolet pour les variantes d'armes ; billets pour les braquages, doublons et trésors de Kenton ; bateau pour les épaves ; voiture pour les véhicules, cascades et courses ; tête de mort pour les opérations illégales. Pour les familles sans icône connue (cartes, exploration, art urbain, WAiNK, style, sports, activités), seul le style change. Si le jeu refuse un style, le style par défaut est utilisé. Sans le fichier, seule la règle des armes s'applique.
+- Fiche du jeu (depuis la 1.3) : sur la grande carte, le sélecteur du jeu ouvre une fiche sur nos repères ; sans texte, elle s'affichait en carré noir. Le mod lui donne un texte du jeu avec `_SET_BLIP_LABEL_KEY(repère, clé de texte)` : pour les variantes d'armes, l'identifiant du kit, qui est la clé du nom de l'arme dans le texte du jeu (affiché dans la langue du jeu, par exemple « 1922 L'argenté ») ; pour le reste, la clé `0x33E2E9FD` (« Pick-up »). Vérifié en jeu : les identifiants des autres familles (opération, carte, flamant, boîte à livres, livre, panier) ne sont pas des clés de texte. Réglable par les lignes `label <type> item|0x…` de `data/minimap_icons.txt`. Les repères s'affichent aussi sur la grande carte, quel que soit le réglage de l'icône.
+- Sélecteur de la manette (depuis la 1.3) : à la manette, le jeu fait défiler la carte sous un sélecteur fixe, qui se trouve sur le point visé par la carte (gestionnaire de carte `+0x430`, vérifié en jeu avec `cursor_probe=1`, qui dessine ce point et le centre de la carte). Dès que la carte défile alors que la souris est immobile, la fiche du mod suit ce point au lieu de la souris ; elle revient à la souris dès qu'elle bouge.
+- Catalogue de recherche : avec `minimap_blip_catalog=1` dans le `.ini`, le mod pose une fois par session, autour du joueur, les noms de `data/minimap_catalog.txt` (12 par cercle, à 40, 80, 120 et 160 m, dans le sens des aiguilles d'une montre à partir du nord), pendant cinq minutes, et note dans `ViceHook.log` l'emplacement de chacun. Le jeu ne permettant pas de relire l'icône d'un repère, c'est le seul moyen de savoir si un nom d'icône existe.
+- Fonctions du jeu utilisées, sur la version 1794606036 uniquement : `BLIP_ADD_FOR_COORDS(style, position)`, `DOES_BLIP_EXIST(repère)`, `REMOVE_BLIP(adresse du repère)`. La dernière lit le repère à l'adresse fournie puis le met à zéro (vérifié dans le code du jeu), il faut donc lui passer une adresse et non la valeur.
+- Si le jeu refuse un repère, la fonction s'arrête pour la session et l'écrit dans `ViceHook.log`.
+
 ## Reprendre ce qui a été collecté avant le mod
 
 Le jeu ne connaît les objets que par un code interne, sans position. `data/game_items.txt` relie ces codes aux marqueurs MapGenie, avec des règles vérifiées chacune en jeu sur des points déjà cochés à la main :
@@ -62,6 +75,7 @@ Le mod coche lui-même les objets que le jeu déclare trouvés, en ajout seul (i
 - opérations illégales : le fil de script lit la statistique `ganglocationcleared` de chaque lieu (`STAT_ID_GET_BOOL`) ; variantes d'armes : il regarde si le kit est dans l'inventaire d'un des personnages (`_INVENTORY_GET_INVENTORY_ITEM_COUNT_WITH_ITEMID`). Seul l'inventaire du personnage joué est lisible ; celui de l'autre s'ajoute quand on change de personnage. Ce que le jeu a répondu est écrit dans `sync_state.txt`. Vérifié en jeu : 14 lieux sur 14, et un compte d'armes cohérent avec le compteur « Variantes » du jeu. Les annonces d'un plugin de suivi sur le port local UDP 8766 ne sont prises en compte que pour les objets de type `w` (aucun actuellement) : un ancien plugin annonçait comme trouvées des armes seulement débloquées en boutique ;
 - trésors de Kenton : le jeu les numérote de 1 à 30 sans nom ; quand les 30 sont trouvés, le mod coche d'un bloc les 30 trésors listés par les cinq épaves espagnoles et ces cinq épaves ;
 - familles sans nom commun avec la carte (art urbain AHOL, montres, paniers de basket, tatouages et coiffures de magazine, doublons, météorites, lieux WAiNK et découvertes sous-marines, lectures et autres objets que le jeu ne nomme pas) : quand le jeu commence à déclarer l'objet trouvé en cours de partie, le mod coche le marqueur non collecté le plus proche du joueur dans la famille, à 60 m au plus (vérifié en jeu sur l'art urbain : 3 à 5 m d'écart). Ne rattrape pas ce qui a été ramassé avant la session ;
+- compteurs de catégorie (depuis la 1.1) : le jeu range chaque objet à collectionner dans une catégorie et compte les trouvailles par catégorie (`_COLLECTABLE_GET_CATEGORY`, `_COLLECTABLE_CATEGORY_GET_NUM_FOUND`). Pour les familles dont tous les codes ne sont pas connus — magazines, livres et BD (45 objets dans le jeu, 16 codes connus), quatre séries de cartes, météorites — une ligne de type `n` associe la catégorie à une famille de marqueurs. Quand le compteur monte de plus que ce qu'expliquent les codes connus de la catégorie, et que l'écart se confirme au passage suivant, le mod coche le marqueur non collecté le plus proche du joueur dans la famille (60 m au plus). Les magazines ont un code par numéro et non par titre : les noms `collectiblemagazine<thème>` existent dans le jeu mais répondent toujours 0. Les catégories répondues par le jeu sont dans `scripts/data/collectable_categories.txt` (option `--categories` du générateur) ; elles ont été relevées avec la sonde de recherche, qui écrit maintenant pour chaque ligne de `probe_names.txt` (nom, ou code écrit `0x…`) le nombre trouvé, le nombre remis, la catégorie et les totaux de la catégorie ;
 - l'écoute du port démarre dès le chargement du plugin, avant l'annonce initiale d'un éventuel plugin de suivi ;
 - réglage « Synchronisation avec le jeu » (`game_sync` dans le `.ini`, activé par défaut) ; le journal contient des lignes `Game sync: …`.
 
@@ -96,10 +110,6 @@ L'idée de s'appuyer sur ces codes vient de [LootGoblinTracker](https://github.c
 
 Pour les familles dont on ne connaît pas les codes (magazines, livres, BD…) : placer dans `Vodka\mods\LeonidaMap\` un fichier `probe_names.txt` (un nom candidat par ligne, `#` pour un commentaire). Une fois la partie chargée, le mod interroge le jeu pour chaque nom et écrit `probe_results.txt` (`<réponse> <nom>`). Sans ce fichier, rien n'est fait.
 
-### Journal des annonces non reconnues
-
-Avec `feed_log=1` dans `LeonidaNativeMap.ini`, le mod écrit dans `feed_unknown.log` les annonces reçues sur le port local dont l'objet n'est pas dans `game_items.txt` (code, position du joueur, heure ; trois lignes au plus par objet). Sert à étudier ce qui est émis lors d'un ramassage. Désactivé par défaut.
-
 ### Import ponctuel
 
 Procédure : capturer le flux UDP d'un plugin de suivi pendant le chargement d'une partie (un objet JSON par ligne), fermer le jeu, puis lancer `scripts/import_game_progress.py` sans `--apply` pour voir ce qui serait ajouté, et avec `--apply` pour écrire. Le jeu doit être fermé : le mod garde la progression en mémoire et réécrirait le fichier.
@@ -116,14 +126,14 @@ Prérequis : Visual Studio Build Tools 2022 (MSVC x64).
 .\build-fr\leonida_native_verify.exe <dossier LeonidaMap installé>
 ```
 
-Le programme de vérification (`native-overlay/tests/test_verify.cpp`) contrôle la configuration, la projection (dont les cas ultralarges), la synchronisation caméra, les données françaises, le suivi de collecte et un rendu Direct2D hors écran. Il ne modifie ni `progress.json` ni le `.ini`.
+Le programme de vérification (`native-overlay/tests/test_verify.cpp`) contrôle la configuration, la projection (dont les cas ultralarges), la synchronisation caméra, les données françaises, le suivi de collecte, la table des objets du jeu (familles, ensembles, compteurs de catégorie), le choix des objets proches pour la mini-carte, les règles d'icônes et d'étiquettes, et un rendu Direct2D hors écran. Il ne modifie ni `progress.json` ni le `.ini`.
 
 ## Installer
 
 1. Fermer le jeu (le `.asi` est verrouillé tant qu'il tourne).
 2. Sauvegarder le `.asi` installé **hors de** `mods` (un `.asi` laissé dans `mods` serait chargé).
 3. Copier `build-fr\LeonidaNativeMap.asi` dans `Vodka\mods\`.
-4. Copier `assets\data\game_items.txt` dans `Vodka\mods\LeonidaMap\data\` (nécessaire à la synchronisation avec le jeu).
+4. Copier `assets\data\game_items.txt`, `minimap_icons.txt` et `minimap_catalog.txt` dans `Vodka\mods\LeonidaMap\data\` (synchronisation avec le jeu, icônes de la mini-carte, catalogue de recherche).
 5. Les données et réglages restent dans `Vodka\mods\LeonidaMap\` (`data\`, `icons\`, `LeonidaNativeMap.ini`, `progress.json`).
 
 Ne pas toucher aux réglages graphiques du jeu ni aux autres mods pour corriger un problème propre à NativeOverlay.
@@ -136,7 +146,19 @@ Ne pas toucher aux réglages graphiques du jeu ni aux autres mods pour corriger 
 | O | Afficher ou masquer les marqueurs |
 | C | Marquer le point survolé comme collecté |
 | G | Se téléporter au point survolé |
+| Tab | Changer de source (MapGenie, Gamersky, les deux) |
 | [ / ] | Ajuster le délai de synchronisation (±5 ms) |
+
+## Outils de recherche
+
+Désactivés par défaut, à activer dans `LeonidaNativeMap.ini` le temps d'une session :
+
+| Clé | Effet |
+|---|---|
+| `minimap_blip_catalog=1` | pose une fois les noms de `data/minimap_catalog.txt` autour du joueur, pendant cinq minutes, pour savoir quelles icônes existent |
+| `cursor_probe=1` | dessine sur la grande carte le centre de la carte (cyan) et le point visé (magenta), qui est sous le sélecteur de la manette |
+| `cursor_probe=2` | en plus, relève dans `cursor_probe.txt` ce qui change dans les objets de la carte |
+| fichier `probe_names.txt` | interroge le jeu sur chaque nom ou code (`0x…`) et écrit ses réponses dans `probe_results.txt` |
 
 ## Non versionné
 

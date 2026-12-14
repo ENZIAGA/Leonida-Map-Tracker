@@ -22,6 +22,7 @@ constexpr uintptr_t kMapCamZoomOffset        = 0x314ull;
 constexpr uintptr_t kMapCamInteriorOffset    = 0x3CCull;
 constexpr uintptr_t kMapCamOpeningOffset     = 0x450ull;
 constexpr uintptr_t kMapMgrOpenFlagOffset    = 0x40Dull;
+constexpr uintptr_t kMapMgrTargetOffset      = 0x430ull;  // pan target, under the controller's selector (checked in game)
 constexpr uintptr_t kVpCtxSizeOffset         = 0x19A44ull;
 constexpr uintptr_t kVpCtxGrcViewportOffset  = 0x1A4E0ull;
 constexpr uintptr_t kVpCtxValidFlagOffset    = 0x1ABF4ull;
@@ -42,6 +43,8 @@ struct RawMapCapture {
     float camCenterY;
     float camZoom;
     float camHeadingDeg;
+    float targetX;
+    float targetY;
     uint64_t mapMgrPtr;
     uint64_t mapCamPtr;
     uint64_t vpCtxPtr;
@@ -70,6 +73,15 @@ bool probeBuildPrologueSeh(uintptr_t base, size_t* outImageSize) {
     }
 }
 
+bool copyBlockSeh(uint64_t src, void* dst, size_t bytes) {
+    __try {
+        std::memcpy(dst, reinterpret_cast<const void*>(src), bytes);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 bool readLiveMapCamSeh(uintptr_t base, RawMapCapture* out) {
     std::memset(out, 0, sizeof(*out));
     __try {
@@ -80,6 +92,8 @@ bool readLiveMapCamSeh(uintptr_t base, RawMapCapture* out) {
         uint8_t openByte = *reinterpret_cast<const uint8_t*>(mapMgr + kMapMgrOpenFlagOffset);
         out->mapMgrOpen = (openByte == 1);
         if (!out->mapMgrOpen) return true;
+        out->targetX = *reinterpret_cast<const float*>(mapMgr + kMapMgrTargetOffset);
+        out->targetY = *reinterpret_cast<const float*>(mapMgr + kMapMgrTargetOffset + 4);
 
         uint64_t hub = *reinterpret_cast<const uint64_t*>(base + kRvaEventHub);
         if (!ptrOk(hub)) return true;
@@ -378,6 +392,8 @@ bool NativeMapCamReader::poll(NativeMapSnapshot& out) {
     RawMapCapture raw{};
     const bool captured = readLiveMapCamSeh(m_base, &raw);
     out.mapMgrOpen = raw.mapMgrOpen;
+    m_lastMgr = raw.mapMgrOpen ? raw.mapMgrPtr : 0;
+    m_lastCam = raw.foundCam ? raw.mapCamPtr : 0;
     if (!captured) return false;
     if (!raw.foundCam) return true;
 
@@ -392,6 +408,8 @@ bool NativeMapCamReader::poll(NativeMapSnapshot& out) {
     out.zPlane = std::isfinite(raw.zPlane) ? raw.zPlane : 0.0f;
     out.camCenterX = std::isfinite(raw.camCenterX) ? raw.camCenterX : 0.0f;
     out.camCenterY = std::isfinite(raw.camCenterY) ? raw.camCenterY : 0.0f;
+    out.targetX = std::isfinite(raw.targetX) ? raw.targetX : out.camCenterX;
+    out.targetY = std::isfinite(raw.targetY) ? raw.targetY : out.camCenterY;
     out.camZoom = (std::isfinite(raw.camZoom) && raw.camZoom > 0.0f) ? raw.camZoom : 1.0f;
     out.camHeadingDeg = std::isfinite(raw.camHeadingDeg) ? raw.camHeadingDeg : 0.0f;
     out.inInterior = raw.inInterior;
@@ -411,6 +429,11 @@ bool NativeMapCamReader::poll(NativeMapSnapshot& out) {
                 cnx, cny, projOk ? 1 : 0);
     }
     return true;
+}
+
+bool NativeMapCamReader::readObjects(void* camOut, void* mgrOut, size_t bytes) const {
+    if (!ptrOk(m_lastCam) || !ptrOk(m_lastMgr)) return false;
+    return copyBlockSeh(m_lastCam, camOut, bytes) && copyBlockSeh(m_lastMgr, mgrOut, bytes);
 }
 
 bool NativeMapCamReader::pollSynced(double nowSec, int syncDelayMs, NativeMapSnapshot& out) {

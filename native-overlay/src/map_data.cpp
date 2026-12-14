@@ -325,6 +325,29 @@ std::string MapDataStore::nearestUncollectedKey(const std::vector<std::string>& 
     return best;
 }
 
+void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double wy, double maxDist,
+                                      size_t maxCount, std::vector<NearbyMarker>& out) const {
+    out.clear();
+    if (maxCount == 0) return;
+    for (const Dataset* ds : {&gamersky, &mapgenie}) {
+        if (!ds->loaded || (activeSource != MapSource::Both && activeSource != ds->source)) continue;
+        for (const Marker& m : ds->markers) {
+            if (m.catIndex < 0 || m.catIndex >= static_cast<int>(ds->categories.size())) continue;
+            if (!ds->categories[m.catIndex].enabled || progress.isCollected(m.progressKey)) continue;
+            const double dist = std::hypot(m.wx - wx, m.wy - wy);
+            if (dist > maxDist) continue;
+            const Category& cat = ds->categories[m.catIndex];
+            const CategoryGroup* group = cat.groupIndex >= 0 && cat.groupIndex < static_cast<int>(ds->groups.size())
+                ? &ds->groups[cat.groupIndex] : nullptr;
+            out.push_back({m.progressKey, m.wx, m.wy, dist, &cat, group});
+        }
+    }
+    std::sort(out.begin(), out.end(), [](const NearbyMarker& a, const NearbyMarker& b) {
+        return a.dist != b.dist ? a.dist < b.dist : a.progressKey < b.progressKey;
+    });
+    if (out.size() > maxCount) out.resize(maxCount);
+}
+
 int MapDataStore::markCollectedKeys(const std::vector<std::string>& keys, bool saveToDisk) {
     if (keys.empty()) return 0;
     ensureKeyIndex();

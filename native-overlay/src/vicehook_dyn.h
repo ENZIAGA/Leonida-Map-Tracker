@@ -147,6 +147,12 @@ constexpr uint64_t ID_SET_WAYPOINT_OFF                  = 0xFDF2CBC60573BE17ull;
 constexpr uint64_t ID_IS_SCREEN_FADED_OUT               = 0x20D007B80AB8D37Full;
 // COLLECTABLE::_COLLECTABLE_GET_NUM_FOUND(uint itemHash) -> int, build 1794606036
 constexpr uint64_t ID_COLLECTABLE_GET_NUM_FOUND         = 0xB2C37E9607C2C225ull;
+// Research probe only: other read-only questions about a collectable (all take ids by value)
+constexpr uint64_t ID_COLLECTABLE_GET_NUM_TURNED_IN     = 0x2BB9115365FC0DD5ull;
+constexpr uint64_t ID_COLLECTABLE_GET_CATEGORY          = 0xE5A161098DA2AD0Dull;
+constexpr uint64_t ID_COLLECTABLE_GET_SUBCATEGORY       = 0x99A897B09FAD4B21ull;
+constexpr uint64_t ID_COLLECTABLE_CATEGORY_GET_NUM_FOUND        = 0x2FF01EA5AB9E37DEull;
+constexpr uint64_t ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES = 0x9D152BCB9D354824ull;
 // STATS::STAT_ID_IS_VALID(sStatId*) -> bool, STATS::STAT_ID_GET_BOOL(sStatId*, out*) -> bool
 constexpr uint64_t ID_STAT_ID_IS_VALID                  = 0xE368BC003B701E68ull;
 constexpr uint64_t ID_STAT_ID_GET_BOOL                  = 0x518C0B70EE4A192Dull;
@@ -155,8 +161,18 @@ constexpr uint64_t ID_STAT_ID_GET_BOOL                  = 0x518C0B70EE4A192Dull;
 constexpr uint64_t ID_INVENTORY_GET_ID_FROM_PED         = 0x5C09919CEC2DCB5Dull;
 constexpr uint64_t ID_INVENTORY_GET_CHARACTER_ID        = 0x1D700EA3D8997483ull;
 constexpr uint64_t ID_INVENTORY_GET_ITEM_COUNT          = 0x0368842118780FA2ull;
-// WEAPON::HAS_PED_GOT_WEAPON(ped, weaponHash, int, bool) -> bool
-constexpr uint64_t ID_HAS_PED_GOT_WEAPON                = 0x770BD74372134FD0ull;
+// MAP/HUD blips (build 1794606036): BLIP_ADD_FOR_COORDS(styleHash, vector3) -> int handle,
+// DOES_BLIP_EXIST(handle), GET_BLIP_COORDS(handle), SET_BLIP_COORDS(handle, vector3)
+constexpr uint64_t ID_BLIP_ADD_FOR_COORDS               = 0x09692FFDAAB262ACull;
+constexpr uint64_t ID_DOES_BLIP_EXIST                   = 0xBF7F4C4E327D05E8ull;
+constexpr uint64_t ID_GET_BLIP_COORDS                   = 0x684259FCDFE3CE68ull;
+constexpr uint64_t ID_SET_BLIP_COORDS                   = 0x1DC2B631B0098B0Aull;
+// SET_BLIP_SPRITE(handle, spriteHash, bool): all by value
+constexpr uint64_t ID_SET_BLIP_SPRITE                   = 0xF812ADA38B08B2CDull;
+// _SET_BLIP_LABEL_KEY(handle, text key): by value; the text of the game's card on the blip
+constexpr uint64_t ID_SET_BLIP_LABEL_KEY                = 0xDDBB343E2839E45Eull;
+// REMOVE_BLIP(int* handle): reads the handle through the pointer and zeroes it
+constexpr uint64_t ID_REMOVE_BLIP                       = 0xB8555AB50D3C3625ull;
 
 inline Ped playerPedId() { return invoke<Ped>(ID_PLAYER_PED_ID); }
 inline BOOL doesEntityExist(Entity e) { return invoke<BOOL>(ID_DOES_ENTITY_EXIST, e); }

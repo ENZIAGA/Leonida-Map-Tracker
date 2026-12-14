@@ -56,6 +56,8 @@ struct NativeMapSnapshot {
     float camCenterY = 0.0f;
     float camZoom = 1.0f;
     float camHeadingDeg = 0.0f;
+    float targetX = 0.0f;  // map manager +0x430: the point the map pans toward, under the controller's selector
+    float targetY = 0.0f;
 
     Mat4Col fullComposite{};
 
@@ -141,6 +143,10 @@ public:
     // Poll with tear-free read + latency-compensated interpolation
     bool pollSynced(double nowSec, int syncDelayMs, NativeMapSnapshot& out);
 
+    // Research: copies the first `bytes` bytes of the map camera and map manager objects seen by the
+    // last poll (read-only, fault-safe). False when the map is not open.
+    bool readObjects(void* camOut, void* mgrOut, size_t bytes) const;
+
     static Mat4Col computeFullComposite(const Mat4Col& m00, const Mat4Col& m40,
                                         const Mat4Col& m80, const Mat4Col& m200);
 
@@ -149,6 +155,8 @@ private:
     size_t m_imageSize = 0;
     bool m_verified = false;
     bool m_loggedFirstOpen = false;
+    uint64_t m_lastCam = 0;
+    uint64_t m_lastMgr = 0;
     CameraSyncBuffer m_syncBuf;
 };
 

@@ -1,10 +1,14 @@
 #include <windows.h>
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include "game_sync.h"
 #include "overlay_window.h"
@@ -146,7 +150,7 @@ void scriptMain() {
     g_bridge.gameFeed.open();
 
     auto dataDir = resolvePluginDataDir(g_module);
-    vh::log("Initializing LeonidaNativeMap v1.0.0-fr.14 (base=0x%llX build=%u data=%s)",
+    vh::log("Initializing LeonidaNativeMap v1.3 (base=0x%llX build=%u data=%s)",
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
             dataDir.string().c_str());
@@ -164,6 +168,19 @@ void scriptMain() {
     std::vector<uint32_t> scanHashes;
     std::vector<bool> scanByPosition;  // 'p' items: reported with the player position, never from the first pass
     std::vector<bool> scanReported;
+    // Category counters (kind 'n'): the game counts finds per category, so a find whose id is
+    // not in the table still shows there. When a counter rises by more than the known ids of
+    // its category explain, the overlay ticks the nearest uncollected marker of the pool.
+    struct CategoryCounter {
+        uint32_t category = 0;
+        std::string pool;
+        int unexplained = 0;      // found in the category minus known ids found, as last settled
+        bool pending = false;     // a rise seen at the end of the previous pass, to be confirmed
+        double pendingWx = 0.0;
+        double pendingWy = 0.0;
+    };
+    std::vector<CategoryCounter> counters;
+    std::vector<uint32_t> scanCategory;
     {
         lmap::GameItemMap gameItems;
         if (g_bridge.gameVersion == kSyncBuild && vh::nativeAvailable(ID_COLLECTABLE_GET_NUM_FOUND) &&
@@ -175,6 +192,12 @@ void scriptMain() {
                 }
             }
             scanReported.assign(scanHashes.size(), false);
+            scanCategory.assign(scanHashes.size(), 0u);
+            if (vh::nativeAvailable(ID_COLLECTABLE_GET_CATEGORY) && vh::nativeAvailable(ID_COLLECTABLE_CATEGORY_GET_NUM_FOUND)) {
+                for (const auto& item : gameItems.items()) {
+                    if (item.kind == 'n') counters.push_back({item.hash, item.progressKey});
+                }
+            }
         }
         vh::log("Game sync: scanning %zu collectibles through the game", scanHashes.size());
     }
@@ -210,12 +233,10 @@ void scriptMain() {
     int inventoryCount = 0;
     bool inventoryLogged = false;
     uint64_t lastPedInventoryRaw = 0;
-    const bool hasPedGotWeapon = vh::nativeAvailable(ID_HAS_PED_GOT_WEAPON);
-    std::vector<bool> kitCarried(kitHashes.size(), false);  // diagnostic only: HAS_PED_GOT_WEAPON on the current ped
     // Research aid: if data/../probe_names.txt exists, ask the game about each candidate
     // collectible name once per session and write what it answers to probe_results.txt.
     std::vector<std::string> probeNames;
-    std::vector<int> probeValues;
+    std::vector<std::string> probeValues;
     if (!scanHashes.empty()) {
         std::ifstream probeFile(dataDir / "probe_names.txt");
         std::string line;
@@ -226,6 +247,42 @@ void scriptMain() {
         if (!probeNames.empty()) vh::log("Game probe: %zu candidate names to try", probeNames.size());
     }
     size_t probeCursor = 0;
+    const bool probeExtra = vh::nativeAvailable(ID_COLLECTABLE_GET_NUM_TURNED_IN) && vh::nativeAvailable(ID_COLLECTABLE_GET_CATEGORY) &&
+                            vh::nativeAvailable(ID_COLLECTABLE_GET_SUBCATEGORY) && vh::nativeAvailable(ID_COLLECTABLE_CATEGORY_GET_NUM_FOUND) &&
+                            vh::nativeAvailable(ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES);
+    // Minimap blips: one game blip on each of the nearest uncollected markers, created when a
+    // marker enters the list and removed when it leaves it.
+    struct LiveBlip {
+        int handle = 0;
+        uint64_t targetId = 0;
+        bool keep = false;
+    };
+    std::vector<LiveBlip> blips;
+    std::vector<lmap::SharedBridge::MinimapTarget> blipTargets;
+    uint64_t blipSeenVersion = 0;
+    bool blipFailed = false;
+    std::unordered_map<int, int> blipLogged;  // icon rule -> blips written to the log
+    // Research catalog (minimap_blip_catalog=1): the names of data/minimap_catalog.txt shown once
+    // around the player, 12 per ring clockwise from north, for three minutes.
+    std::vector<std::string> catalogNames;
+    if (g_overlay.config().minimapBlipCatalog) {
+        std::ifstream catalogFile(dataDir / "data" / "minimap_catalog.txt");
+        std::string line;
+        while (catalogFile.is_open() && std::getline(catalogFile, line)) {
+            while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+            if (!line.empty() && line[0] != '#') catalogNames.push_back(line);
+        }
+        vh::log("Minimap catalog: %zu names to show", catalogNames.size());
+    }
+    std::vector<int> catalogHandles;
+    bool catalogShown = false;
+    bool catalogActive = false;
+    ULONGLONG catalogEndMs = 0;
+    const bool hasBlipSprite = vh::nativeAvailable(ID_SET_BLIP_SPRITE);
+    const bool hasBlipLabel = vh::nativeAvailable(ID_SET_BLIP_LABEL_KEY);
+    const bool hasBlips = g_bridge.gameVersion == kSyncBuild && vh::nativeAvailable(ID_BLIP_ADD_FOR_COORDS) &&
+                          vh::nativeAvailable(ID_REMOVE_BLIP) && vh::nativeAvailable(ID_DOES_BLIP_EXIST);
+    vh::log("Minimap blips: game natives %s", hasBlips ? "available" : "not available on this build");
     size_t scanCursor = 0;
     bool scanBaselineDone = false;  // first full pass: what was already found before this session
     uint64_t scanResumeTick = 0;
@@ -274,6 +331,9 @@ void scriptMain() {
         if (!scanHashes.empty() && pedValidTicks > 120 && ticks >= scanResumeTick &&
             g_bridge.gameSyncEnabled.load(std::memory_order_relaxed)) {
             for (int n = 0; n < 12 && scanCursor < scanHashes.size(); ++n, ++scanCursor) {
+                if (!counters.empty() && !scanBaselineDone) {
+                    scanCategory[scanCursor] = vh::invoke<uint32_t>(ID_COLLECTABLE_GET_CATEGORY, scanHashes[scanCursor]);
+                }
                 if (scanReported[scanCursor]) continue;
                 if (vh::invoke<int>(ID_COLLECTABLE_GET_NUM_FOUND, scanHashes[scanCursor]) > 0) {
                     scanReported[scanCursor] = true;
@@ -285,6 +345,39 @@ void scriptMain() {
                 }
             }
             if (scanCursor >= scanHashes.size()) {
+                for (auto& counter : counters) {
+                    int known = 0;
+                    for (size_t i = 0; i < scanHashes.size(); ++i) {
+                        if (scanReported[i] && scanCategory[i] == counter.category) ++known;
+                    }
+                    const int found = vh::invoke<int>(ID_COLLECTABLE_CATEGORY_GET_NUM_FOUND,
+                                                      static_cast<uint64_t>(counter.category), static_cast<uint64_t>(0));
+                    const int unexplained = found - known;
+                    if (!scanBaselineDone) {
+                        counter.unexplained = unexplained;
+                        vh::log("Game sync: category %08X (%s): %d found, %d by known ids",
+                                counter.category, counter.pool.c_str(), found, known);
+                    } else if (unexplained > counter.unexplained && tel.valid) {
+                        // Confirmed over two passes: a known id that flips a little after the
+                        // counter must not be taken for an unknown find
+                        if (!counter.pending) {
+                            counter.pending = true;
+                            counter.pendingWx = tel.wx;
+                            counter.pendingWy = tel.wy;
+                        } else {
+                            for (int n = counter.unexplained; n < unexplained; ++n) {
+                                g_bridge.pushFoundAt(counter.category, counter.pendingWx, counter.pendingWy);
+                            }
+                            vh::log("Game sync: category %08X (%s): %d find(s) without a known id",
+                                    counter.category, counter.pool.c_str(), unexplained - counter.unexplained);
+                            counter.unexplained = unexplained;
+                            counter.pending = false;
+                        }
+                    } else {
+                        counter.pending = false;
+                        if (unexplained < counter.unexplained) counter.unexplained = unexplained;
+                    }
+                }
                 scanCursor = 0;
                 scanBaselineDone = true;
                 scanResumeTick = ticks + 90;  // short pause: a pickup must be seen while the player is still there
@@ -336,10 +429,6 @@ void scriptMain() {
             }
             for (; budget > 0 && opCursor >= opHashes.size() && kitCursor < kitHashes.size(); --budget, ++kitCursor) {
                 if (kitReported[kitCursor]) continue;
-                if (hasPedGotWeapon && ped.valid() && !kitCarried[kitCursor]) {
-                    kitCarried[kitCursor] = (vh::invoke<uint64_t>(ID_HAS_PED_GOT_WEAPON, ped,
-                        static_cast<uint64_t>(kitHashes[kitCursor]), static_cast<uint64_t>(0), static_cast<uint64_t>(0)) & 0xFF) == 1;
-                }
                 for (int i = 0; i < inventoryCount; ++i) {
                     if (vh::invoke<int>(ID_INVENTORY_GET_ITEM_COUNT, static_cast<uint64_t>(inventoryIds[i]),
                                         static_cast<uint64_t>(kitHashes[kitCursor]), static_cast<uint64_t>(0)) > 0) {
@@ -350,17 +439,16 @@ void scriptMain() {
                 }
             }
             if (opCursor >= opHashes.size() && kitCursor >= kitHashes.size()) {
-                size_t ops = 0, kits = 0, carried = 0;
+                size_t ops = 0, kits = 0;
                 for (bool b : opReported) ops += b ? 1 : 0;
                 for (bool b : kitReported) kits += b ? 1 : 0;
-                for (bool b : kitCarried) carried += b ? 1 : 0;
                 // First pass, then whenever something new shows up (another character's
                 // inventory after a switch, a purchase, a location cleared)
-                if (!extraSummaryLogged || ops + kits + carried != extraLastTotal) {
+                if (!extraSummaryLogged || ops + kits != extraLastTotal) {
                     extraSummaryLogged = true;
-                    extraLastTotal = ops + kits + carried;
-                    vh::log("Game sync: %zu of %zu gang locations cleared, %zu of %zu weapon kits owned (%d inventories), %zu carried by the current character",
-                            ops, opHashes.size(), kits, kitHashes.size(), inventoryCount, carried);
+                    extraLastTotal = ops + kits;
+                    vh::log("Game sync: %zu of %zu gang locations cleared, %zu of %zu weapon kits owned (%d inventories)",
+                            ops, opHashes.size(), kits, kitHashes.size(), inventoryCount);
                     // What the game answered, for support: one id per line
                     std::ofstream state(dataDir / "sync_state.txt");
                     for (size_t i = 0; i < opHashes.size(); ++i) {
@@ -368,9 +456,6 @@ void scriptMain() {
                     }
                     for (size_t i = 0; i < kitHashes.size(); ++i) {
                         if (kitReported[i]) state << "k " << std::hex << std::uppercase << kitHashes[i] << '\n';
-                    }
-                    for (size_t i = 0; i < kitHashes.size(); ++i) {
-                        if (kitCarried[i]) state << "h " << std::hex << std::uppercase << kitHashes[i] << '\n';
                     }
                 }
                 opCursor = kitCursor = 0;
@@ -381,17 +466,158 @@ void scriptMain() {
         // 5. Optional research probe (see probe_names.txt above)
         if (probeCursor < probeNames.size() && pedValidTicks > 240) {
             for (int n = 0; n < 40 && probeCursor < probeNames.size(); ++n, ++probeCursor) {
-                probeValues.push_back(vh::invoke<int>(ID_COLLECTABLE_GET_NUM_FOUND, joaat(probeNames[probeCursor])));
+                // A line is a name, or a raw id written 0x1234ABCD
+                const std::string& name = probeNames[probeCursor];
+                const uint64_t id = name.rfind("0x", 0) == 0 ? std::strtoul(name.c_str(), nullptr, 16) : joaat(name);
+                const int found = vh::invoke<int>(ID_COLLECTABLE_GET_NUM_FOUND, id);
+                int turnedIn = -1;
+                uint32_t category = 0, subcategory = 0;
+                int catFound = -1, catTotal = -1;
+                if (probeExtra) {
+                    turnedIn = vh::invoke<int>(ID_COLLECTABLE_GET_NUM_TURNED_IN, id);
+                    category = vh::invoke<uint32_t>(ID_COLLECTABLE_GET_CATEGORY, id);
+                    subcategory = vh::invoke<uint32_t>(ID_COLLECTABLE_GET_SUBCATEGORY, id);
+                    catFound = vh::invoke<int>(ID_COLLECTABLE_CATEGORY_GET_NUM_FOUND, static_cast<uint64_t>(category), static_cast<uint64_t>(subcategory));
+                    catTotal = vh::invoke<int>(ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES, static_cast<uint64_t>(category), static_cast<uint64_t>(subcategory));
+                }
+                char line[160];
+                std::snprintf(line, sizeof(line), "%d turned_in=%d category=%08X sub=%08X category_found=%d/%d",
+                              found, turnedIn, category, subcategory, catFound, catTotal);
+                probeValues.push_back(line);
             }
             if (probeCursor >= probeNames.size()) {
                 size_t found = 0;
                 std::ofstream out(dataDir / "probe_results.txt");
                 for (size_t i = 0; i < probeNames.size(); ++i) {
-                    if (probeValues[i] != 0) ++found;
+                    if (probeValues[i].rfind("0 ", 0) != 0) ++found;
                     out << probeValues[i] << ' ' << probeNames[i] << '\n';
                 }
                 vh::log("Game probe: done, %zu of %zu names answered non-zero (probe_results.txt)",
                         found, probeNames.size());
+            }
+        }
+
+        // 6. Minimap blips
+        auto removeBlip = [](int handle) {
+            // REMOVE_BLIP takes the address of the handle and zeroes it
+            uint64_t handleSlot = static_cast<uint32_t>(handle);
+            vh::invoke<void>(ID_REMOVE_BLIP, reinterpret_cast<uint64_t>(&handleSlot));
+        };
+        auto blipExists = [](int handle) {
+            return handle != 0 && vh::invoke<int>(ID_DOES_BLIP_EXIST, static_cast<uint64_t>(static_cast<uint32_t>(handle))) != 0;
+        };
+        const uint32_t defaultStyle = joaat(g_overlay.config().minimapBlipStyle);
+
+        // 6a. Research catalog
+        if (hasBlips && !catalogNames.empty() && !catalogShown && pedValidTicks > 240 && tel.valid && !tel.screenFadedOut) {
+            catalogShown = true;
+            catalogActive = true;
+            catalogEndMs = GetTickCount64() + 300000;
+            for (auto& b : blips) {
+                if (blipExists(b.handle)) removeBlip(b.handle);
+            }
+            blips.clear();
+            const float z = static_cast<float>(tel.wz);
+            for (size_t i = 0; i < catalogNames.size() && i < 48; ++i) {
+                const int ring = static_cast<int>(i / 12);
+                const int clock = static_cast<int>(i % 12);
+                const double radius = 40.0 * (ring + 1);
+                const double angle = clock * 3.14159265358979 / 6.0;  // clockwise from north (+y)
+                const vh::Vector3 pos{static_cast<float>(tel.wx + radius * std::sin(angle)),
+                                      static_cast<float>(tel.wy + radius * std::cos(angle)), z, 0.0f};
+                // A line: <name> [sprite flag 0|1, default 1] [label key 0x...]
+                std::istringstream fields(catalogNames[i]);
+                std::string name, flagText, labelText;
+                fields >> name >> flagText >> labelText;
+                const uint64_t spriteFlag = flagText == "0" ? 0u : 1u;
+                const uint32_t label = labelText.rfind("0x", 0) == 0
+                    ? static_cast<uint32_t>(std::strtoul(labelText.c_str(), nullptr, 16)) : 0u;
+                const bool isStyle = name.rfind("blip_style_", 0) == 0;
+                const int handle = vh::invoke<int>(ID_BLIP_ADD_FOR_COORDS,
+                                                   static_cast<uint64_t>(isStyle ? joaat(name) : defaultStyle), pos);
+                const bool exists = blipExists(handle);
+                if (exists && !isStyle && hasBlipSprite) {
+                    vh::invoke<void>(ID_SET_BLIP_SPRITE, static_cast<uint64_t>(static_cast<uint32_t>(handle)),
+                                     static_cast<uint64_t>(joaat(name)), spriteFlag);
+                }
+                if (exists && label != 0 && hasBlipLabel) {
+                    vh::invoke<void>(ID_SET_BLIP_LABEL_KEY, static_cast<uint64_t>(static_cast<uint32_t>(handle)),
+                                     static_cast<uint64_t>(label));
+                }
+                if (exists) catalogHandles.push_back(handle);
+                vh::log("Minimap catalog: ring %d (%.0f m), %d o'clock: %s flag=%llu label=%08X -> handle=%d exists=%d",
+                        ring + 1, radius, clock == 0 ? 12 : clock, name.c_str(),
+                        static_cast<unsigned long long>(spriteFlag), label, handle, exists ? 1 : 0);
+            }
+        }
+        if (catalogActive && GetTickCount64() >= catalogEndMs) {
+            for (int handle : catalogHandles) {
+                if (blipExists(handle)) removeBlip(handle);
+            }
+            catalogHandles.clear();
+            catalogActive = false;
+            blipSeenVersion = ~0ull;  // redraw the usual blips at once
+            vh::log("Minimap catalog: removed");
+        }
+
+        // 6b. Usual blips on the nearest uncollected markers
+        if (hasBlips && !blipFailed && !catalogActive && pedValidTicks > 120 && !tel.screenFadedOut &&
+            g_bridge.takeMinimapTargets(blipSeenVersion, blipTargets)) {
+            const float z = static_cast<float>(tel.wz);
+            std::vector<bool> targetDone(blipTargets.size(), false);
+            for (auto& b : blips) {
+                b.keep = false;
+                // A blip the game dropped by itself (another save loaded) is simply forgotten
+                if (!blipExists(b.handle)) {
+                    b.handle = 0;
+                    continue;
+                }
+                for (size_t i = 0; i < blipTargets.size(); ++i) {
+                    if (!targetDone[i] && blipTargets[i].id == b.targetId) {
+                        targetDone[i] = true;
+                        b.keep = true;
+                        break;
+                    }
+                }
+                if (!b.keep) {
+                    removeBlip(b.handle);
+                    b.handle = 0;
+                }
+            }
+            blips.erase(std::remove_if(blips.begin(), blips.end(), [](const LiveBlip& b) { return b.handle == 0; }),
+                        blips.end());
+            for (size_t i = 0; i < blipTargets.size(); ++i) {
+                if (targetDone[i]) continue;
+                const auto& target = blipTargets[i];
+                const vh::Vector3 pos{static_cast<float>(target.wx), static_cast<float>(target.wy), z, 0.0f};
+                const uint32_t style = target.style != 0 ? target.style : defaultStyle;
+                int handle = vh::invoke<int>(ID_BLIP_ADD_FOR_COORDS, static_cast<uint64_t>(style), pos);
+                bool exists = blipExists(handle);
+                if (!exists && style != defaultStyle) {
+                    // A style this build does not know: fall back to the default one
+                    handle = vh::invoke<int>(ID_BLIP_ADD_FOR_COORDS, static_cast<uint64_t>(defaultStyle), pos);
+                    exists = blipExists(handle);
+                }
+                const bool setSprite = exists && target.sprite != 0 && hasBlipSprite;
+                if (setSprite) {
+                    vh::invoke<void>(ID_SET_BLIP_SPRITE, static_cast<uint64_t>(static_cast<uint32_t>(handle)),
+                                     static_cast<uint64_t>(target.sprite), static_cast<uint64_t>(1));
+                }
+                if (exists && target.label != 0 && hasBlipLabel) {
+                    vh::invoke<void>(ID_SET_BLIP_LABEL_KEY, static_cast<uint64_t>(static_cast<uint32_t>(handle)),
+                                     static_cast<uint64_t>(target.label));
+                }
+                if (blipLogged[target.rule]++ < 2) {
+                    vh::log("Minimap blips: rule %d blip at (%.0f, %.0f, %.0f) -> handle=%d exists=%d style=%08X sprite=%08X label=%08X",
+                            target.rule, pos.x, pos.y, pos.z, handle, exists ? 1 : 0, style, setSprite ? target.sprite : 0u,
+                            target.label);
+                }
+                if (!exists) {
+                    blipFailed = true;
+                    vh::log("Minimap blips: the game refused the blip, feature stopped for this session");
+                    break;
+                }
+                blips.push_back({handle, target.id, true});
             }
         }
 

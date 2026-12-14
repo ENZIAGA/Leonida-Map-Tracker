@@ -119,6 +119,18 @@ public:
     // empty if none. outDist receives its distance.
     std::string nearestUncollectedKey(const std::vector<std::string>& keys, double wx, double wy,
                                       double maxDist, double* outDist = nullptr);
+    // Uncollected markers of the enabled categories of the active source within maxDist metres
+    // of (wx, wy), nearest first, at most maxCount.
+    struct NearbyMarker {
+        std::string progressKey;
+        double wx = 0.0;
+        double wy = 0.0;
+        double dist = 0.0;
+        const Category* category = nullptr;
+        const CategoryGroup* group = nullptr;
+    };
+    void nearestUncollected(MapSource activeSource, double wx, double wy, double maxDist,
+                            size_t maxCount, std::vector<NearbyMarker>& out) const;
     // Add-only: marks the markers owning these progress keys, never unmarks. Returns how many were new.
     int markCollectedKeys(const std::vector<std::string>& keys, bool saveToDisk = true);
 

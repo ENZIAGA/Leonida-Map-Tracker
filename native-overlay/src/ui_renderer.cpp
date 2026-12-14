@@ -113,6 +113,19 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
             if (st.cfg.showTracker && st.cfg.overlayEnabled) {
                 renderCollectTracker(dc, st, icons);
             }
+            if (st.cfg.cursorProbe > 0) {
+                // Research: cyan = map centre, magenta = map manager +0x430 (pan target)
+                auto mark = [&](double wx, double wy, uint32_t rgb, float r) {
+                    float sx = 0.0f, sy = 0.0f;
+                    if (!st.nativeMap.projectWorldToDip(wx, wy, st.viewW, st.viewH, sx, sy)) return;
+                    m_brush->SetColor(rgba(rgb, 0.95f));
+                    dc->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(sx, sy), r, r), m_brush.Get(), 2.0f);
+                    dc->DrawLine(D2D1::Point2F(sx - r - 6.0f, sy), D2D1::Point2F(sx + r + 6.0f, sy), m_brush.Get(), 1.5f);
+                    dc->DrawLine(D2D1::Point2F(sx, sy - r - 6.0f), D2D1::Point2F(sx, sy + r + 6.0f), m_brush.Get(), 1.5f);
+                };
+                mark(st.nativeMap.camCenterX, st.nativeMap.camCenterY, 0x38E8FF, 10.0f);
+                mark(st.nativeMap.targetX, st.nativeMap.targetY, 0xFF2BD6, 6.0f);
+            }
         } else if (!st.menuOpen && st.cfg.showNearbyHud && tel.valid) {
             renderNearbyHud(dc, st, icons, tel);
         }
@@ -586,6 +599,12 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_GAME_SYNC:
                     name = tr(st, L"Sync Collected Items from Game", L"从游戏同步已收集物品", L"Synchronisation avec le jeu");
                     on = st.cfg.gameSync; val = on ? tr(st, L"ON", L"开启", L"Activé") : tr(st, L"OFF", L"关闭", L"Désactivé"); break;
+                case SET_MINIMAP_BLIPS:
+                    name = tr(st, L"Minimap Blips (nearest uncollected)", L"小地图标记（最近未收集）", L"Repères sur la mini-carte");
+                    on = st.cfg.minimapBlips > 0;
+                    if (on) { std::swprintf(vbuf, 64, L"%d", st.cfg.minimapBlips); val = vbuf; }
+                    else val = tr(st, L"OFF", L"关闭", L"Désactivé");
+                    break;
                 case SET_TRACKER_CORNER: {
                     name = tr(st, L"Collection Tracker Position", L"收集进度面板位置", L"Position du suivi de collecte"); on = true;
                     const wchar_t* en[] = {L"Top left", L"Top right", L"Bot. left", L"Bot. right"};

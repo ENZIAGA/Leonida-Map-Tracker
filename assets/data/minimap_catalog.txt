@@ -1,0 +1,27 @@
+# Research catalog (minimap_blip_catalog=1 in LeonidaNativeMap.ini): each name is shown once on the
+# minimap around the player for five minutes, 12 per ring (40 m, 80 m, 120 m, 160 m), clockwise
+# from north starting at 12 o'clock. A name starting with blip_style_ is shown as a style, the others as an
+# icon on the default style. ViceHook.log lists where each name went.
+# Round 1 (1.2): the known icons all show; a name that does not exist gives an invisible blip;
+# blip_card(s), book, magazine, collectible/collectable, treasure, chest, coin, gold, spray,
+# graffiti showed nothing.
+# Round 2: the 12 styles are small coloured dots (safehouse: a house); emoji camera, money,
+# fire, heart, star and eyes exist; emoji book, trophy, gem, basketball, flamingo, crown do not.
+# Round 3: emoji diamond, gun, bomb, party, poop, 100 and thumbs_up exist (fish unknown); books,
+# notebook, newspaper, magazine, bird, watch, clock, ball, money_bag, paint, art, comet, palm, rocket,
+# cool and laugh do not. A sprite blip shows on the pause map too, and the game's selector opens an
+# empty (black) card on it.
+# Round 4: every blip shows on the pause map, whatever the sprite flag (styles too, as dots);
+# the label key 0x33E2E9FD fills the game's card with "Pick-up".
+# Round 5: only the weapon kit's id is a text key (its name, in the game's language); the ids of a
+# gang location, card, flamingo, book swap, book and hoop, and an invented id, give the empty card.
+# Round 5, ring 1 (40 m): is the item's own id a text key? One star per family, the id as label.
+blip_emoji_star 1 0x0094BE96
+blip_emoji_star 1 0x2E7A0F25
+blip_emoji_star 1 0x092176F0
+blip_emoji_star 1 0xD45BEFC0
+blip_emoji_star 1 0x574146E2
+blip_emoji_star 1 0xBDDB04F2
+blip_emoji_star 1 0x5A4B139E
+blip_emoji_star 1 0x12345678
+blip_emoji_star 1 0x33E2E9FD

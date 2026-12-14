@@ -285,13 +285,13 @@ int main(int argc, char** argv) {
         for (const auto& item : items.items()) {
             CHECK(items.find(item.hash) == &item);
             CHECK(item.kind == 'c' || item.kind == 'w' || item.kind == 'g' || item.kind == 'k' ||
-                  item.kind == 's' || item.kind == 'p');
+                  item.kind == 's' || item.kind == 'p' || item.kind == 'n');
             if (item.kind == 's') {
                 CHECK(items.sets().count(item.progressKey) == 1);
                 ++resolved;
                 continue;
             }
-            if (item.kind == 'p') {
+            if (item.kind == 'p' || item.kind == 'n') {
                 CHECK(items.pool(item.progressKey) != nullptr && !items.pool(item.progressKey)->empty());
                 ++resolved;
                 continue;
@@ -363,6 +363,27 @@ int main(int argc, char** argv) {
             CHECK(st.data.nearestUncollectedKey(*ahol, target->wx + 3.0, target->wy - 4.0, 60.0, &dist) == target->progressKey);
             CHECK(std::fabs(dist - 5.0) < 0.01);
             CHECK(st.data.nearestUncollectedKey(*ahol, target->wx + 3.0, target->wy - 4.0, 4.0).empty());
+            {
+                // Minimap targets: nearest first, only enabled categories, never collected ones
+                auto& ds = st.data.mapgenie;
+                const bool wasEnabled = ds.categories[target->catIndex].enabled;
+                ds.categories[target->catIndex].enabled = true;
+                std::vector<lmap::MapDataStore::NearbyMarker> nearby;
+                st.data.nearestUncollected(lmap::MapSource::MapGenie, target->wx, target->wy, 300.0, 5, nearby);
+                CHECK(!nearby.empty() && nearby.size() <= 5 && nearby.front().progressKey == target->progressKey);
+                for (size_t i = 1; i < nearby.size(); ++i) CHECK(nearby[i - 1].dist <= nearby[i].dist && nearby[i].dist <= 300.0);
+                st.data.nearestUncollected(lmap::MapSource::Gamersky, target->wx, target->wy, 300.0, 5, nearby);
+                for (const auto& n : nearby) CHECK(n.progressKey != target->progressKey);
+                ds.categories[target->catIndex].enabled = false;
+                st.data.nearestUncollected(lmap::MapSource::MapGenie, target->wx, target->wy, 300.0, 5, nearby);
+                for (const auto& n : nearby) CHECK(n.progressKey != target->progressKey);
+                ds.categories[target->catIndex].enabled = true;
+                st.data.progress.collected.insert(target->progressKey);
+                st.data.nearestUncollected(lmap::MapSource::MapGenie, target->wx, target->wy, 300.0, 5, nearby);
+                for (const auto& n : nearby) CHECK(n.progressKey != target->progressKey);
+                st.data.progress.collected.erase(target->progressKey);
+                ds.categories[target->catIndex].enabled = wasEnabled;
+            }
             st.data.progress.collected.insert(target->progressKey);
             CHECK(st.data.nearestUncollectedKey(*ahol, target->wx, target->wy, 1.0).empty());
             if (!wasCollected) st.data.progress.collected.erase(target->progressKey);
@@ -376,6 +397,39 @@ int main(int argc, char** argv) {
             lmap::GameSyncResolver plain;
             plain.resolve(items, {poolHash}, none);
             CHECK(poolHash != 0 && none.empty());
+            // Category counters (kind 'n'): the reading category points at the reading markers,
+            // and never yields a key without a position either
+            const lmap::GameItem* reading = items.find(0xF00DFD81u);
+            CHECK(reading != nullptr && reading->kind == 'n' && reading->progressKey == "reading");
+            CHECK(items.pool("reading") != nullptr && items.pool("reading")->size() == 60);
+            plain.resolve(items, {0xF00DFD81u}, none);
+            CHECK(none.empty());
+            // Minimap icon rules: a category rule wins over its group's rule
+            lmap::MinimapIconRules iconRules;
+            CHECK(iconRules.load(assetsDir / "data" / "minimap_icons.txt"));
+            const lmap::MinimapIconRule* weaponRule = iconRules.match("Unique Weapon Variant", "Exploration");
+            CHECK(weaponRule != nullptr && weaponRule->sprite == "blip_weapon_pistol" &&
+                  weaponRule->spriteHash == lmap::joaat("blip_weapon_pistol"));
+            const lmap::MinimapIconRule* bookRule = iconRules.match("Magazine, Book, or Comic", "Exploration");
+            CHECK(bookRule != nullptr && bookRule->sprite.empty() && bookRule->spriteHash == 0 &&
+                  bookRule->styleHash == lmap::joaat("blip_style_investigation"));
+            CHECK(iconRules.match("ATM", "Points of Interest") == nullptr);
+            for (const auto& rule : iconRules.rules()) {
+                bool named = false;
+                for (const auto& c : st.data.mapgenie.categories) named = named || c.name == rule.name;
+                for (const auto& g : st.data.mapgenie.groups) named = named || g.name == rule.name;
+                CHECK(named);
+            }
+            CHECK(iconRules.labelFor('k', 0xCB1AC53u) == 0xCB1AC53u);   // weapon kit: its own name
+            CHECK(iconRules.labelFor('c', 0x00F01FA2u) == 0x33E2E9FDu);  // anything else: "Pick-up"
+            CHECK(iconRules.labelFor(0, 0) == 0x33E2E9FDu);
+            CHECK(iconRules.labelFor('k', 0) == 0x33E2E9FDu);
+            lmap::MinimapIconRules defaults;
+            defaults.loadDefaults();
+            CHECK(defaults.match("Unique Weapon Variant", "") != nullptr && defaults.match("Safe", "Robberies") == nullptr);
+            size_t counters = 0;
+            for (const auto& item : items.items()) counters += item.kind == 'n' ? 1 : 0;
+            CHECK(counters == 6);
         }
 
         // Loopback feed: one progress_update and one telemetry datagram sent to the listening socket

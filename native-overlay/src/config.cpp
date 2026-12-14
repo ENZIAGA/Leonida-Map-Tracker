@@ -103,8 +103,16 @@ bool Config::load(const std::filesystem::path& iniPath) {
             showMapBanner = parseBool(v, true);
         } else if (k == "show_tracker") {
             showTracker = parseBool(v, true);
-        } else if (k == "feed_log") {
-            feedLog = parseBool(v, false);
+        } else if (k == "minimap_blips") {
+            minimapBlips = std::clamp(std::atoi(v.c_str()), 0, 40);
+        } else if (k == "minimap_blip_range") {
+            minimapBlipRange = std::clamp(std::atoi(v.c_str()), 20, 5000);
+        } else if (k == "minimap_blip_style") {
+            if (!v.empty()) minimapBlipStyle = v;
+        } else if (k == "cursor_probe") {
+            cursorProbe = std::clamp(std::atoi(v.c_str()), 0, 2);
+        } else if (k == "minimap_blip_catalog") {
+            minimapBlipCatalog = parseBool(v, false);
         } else if (k == "game_sync") {
             gameSync = parseBool(v, true);
         } else if (k == "tracker_x") {
@@ -176,7 +184,11 @@ bool Config::save(const std::filesystem::path& iniPath) const {
         f << "tracker_corner=" << corners[std::clamp(trackerCorner, 0, 3)] << "\n";
     }
     f << "game_sync=" << (gameSync ? 1 : 0) << "\n";
-    f << "feed_log=" << (feedLog ? 1 : 0) << "\n";
+    f << "minimap_blips=" << minimapBlips << "\n";
+    f << "minimap_blip_range=" << minimapBlipRange << "\n";
+    f << "minimap_blip_style=" << minimapBlipStyle << "\n";
+    if (minimapBlipCatalog) f << "minimap_blip_catalog=1\n";
+    if (cursorProbe) f << "cursor_probe=" << cursorProbe << "\n";
     f << "tracker_x=" << trackerX << "\n";
     f << "tracker_y=" << trackerY << "\n";
     f << "icon_scale=" << iconScale << "\n";
