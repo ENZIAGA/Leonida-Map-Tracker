@@ -120,6 +120,12 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 
 **Avant de commencer** : il faut le jeu lancé avec VODKA et **ViceHook** déjà installé (un fichier `ViceHook.dll` dans un dossier `mods`). Sans ViceHook, le mod ne se charge pas.
 
+**Pas de `ViceHook.dll` ?** C'est un programme séparé, qui n'est pas dans notre archive :
+
+- **Le télécharger** : `ViceHook-<version>-windows-x64.zip` sur la [page officielle de ViceHook](https://github.com/0x000NULL/vicehook/releases/latest) (section *Assets*).
+- **L'installer** : jeu fermé, extraire l'archive et lancer `install.bat`. Il trouve le dossier `mods` et y place `ViceHook.dll`.
+- **Version** : le mod est testé avec ViceHook 0.3.3 ; les versions officielles récentes (0.10.0) ne sont pas encore testées.
+
 1. **Fermer le jeu.**
 2. **Télécharger** le fichier `Leonida-Map-Tracker-<version>.zip` de la dernière version sur la page [Releases](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest) (section *Assets*).
 3. **Extraire** l'archive (clic droit, *Extraire tout*).
@@ -243,6 +249,12 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 ### Installation
 
 **Requirements**: the game running under VODKA with **ViceHook** installed (`ViceHook.dll` in a `mods` folder).
+
+**No `ViceHook.dll`?** It is a separate program, not included in our archive:
+
+- **Download it**: `ViceHook-<version>-windows-x64.zip` from the [official ViceHook page](https://github.com/0x000NULL/vicehook/releases/latest) (*Assets* section).
+- **Install it**: with the game closed, extract the archive and run `install.bat`. It finds the `mods` folder and puts `ViceHook.dll` there.
+- **Version**: the mod is tested with ViceHook 0.3.3; recent official versions (0.10.0) have not been tested yet.
 
 1. **Close the game.**
 2. **Download** the `Leonida-Map-Tracker-<version>.zip` file of the latest version from the [Releases](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest) page (*Assets* section).
