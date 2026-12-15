@@ -5,7 +5,7 @@
 <p align="center">
   <b>Version 1.13</b> ·
   build du jeu <code>1794606036</code> ·
-  VODKA + ViceHook 0.3.3 ·
+  VODKA + ViceHook 0.10.0 ·
   par <b>Dimouch-Mod</b><br>
   <a href="#français">Français</a> · <a href="#english">English</a> · <a href="CHANGELOG.md">Journal des versions</a>
 </p>
@@ -124,7 +124,7 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 
 - **Le télécharger** : `ViceHook-<version>-windows-x64.zip` sur la [page officielle de ViceHook](https://github.com/0x000NULL/vicehook/releases/latest) (section *Assets*).
 - **L'installer** : jeu fermé, extraire l'archive et lancer `install.bat`. Il trouve le dossier `mods` et y place `ViceHook.dll`.
-- **Version** : le mod est testé avec ViceHook 0.3.3 ; les versions officielles récentes (0.10.0) ne sont pas encore testées.
+- **Version** : le mod est testé avec ViceHook 0.10.0 (version officielle) et 0.3.3 (copie fournie avec Kerosene 0.11).
 
 1. **Fermer le jeu.**
 2. **Télécharger** le fichier `Leonida-Map-Tracker-<version>.zip` de la dernière version sur la page [Releases](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest) (section *Assets*).
@@ -185,7 +185,7 @@ Les icônes de la mini-carte se changent dans `LeonidaMap\data\minimap_icons.txt
 | | |
 |---|---|
 | Jeu | build `1794606036` (Xbox Series 1.0.2.1) uniquement |
-| Environnement | VODKA avec ViceHook 0.3.3 (testé) ; LarpCity non testé |
+| Environnement | VODKA avec ViceHook 0.10.0 ou 0.3.3 (testés) ; LarpCity non testé |
 | Contrôles | clavier et souris ; manette pour parcourir la carte |
 | Autres mods | utilisé avec Kerosene et Dispatch Life sans conflit constaté |
 
@@ -254,7 +254,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 
 - **Download it**: `ViceHook-<version>-windows-x64.zip` from the [official ViceHook page](https://github.com/0x000NULL/vicehook/releases/latest) (*Assets* section).
 - **Install it**: with the game closed, extract the archive and run `install.bat`. It finds the `mods` folder and puts `ViceHook.dll` there.
-- **Version**: the mod is tested with ViceHook 0.3.3; recent official versions (0.10.0) have not been tested yet.
+- **Version**: the mod is tested with ViceHook 0.10.0 (official release) and 0.3.3 (the copy shipped with Kerosene 0.11).
 
 1. **Close the game.**
 2. **Download** the `Leonida-Map-Tracker-<version>.zip` file of the latest version from the [Releases](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest) page (*Assets* section).
