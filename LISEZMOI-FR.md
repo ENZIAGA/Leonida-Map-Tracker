@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.9`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.10`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -31,6 +31,12 @@ Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing Le
 
 - Si la caméra manque une mise à jour pendant un déplacement, la dernière capture valide est conservée jusqu'à 100 ms (`CameraSyncBuffer::holdLast`), en restant sur la ligne de temps retardée par `sync_delay_ms`, pour éviter un saut de toute la couche d'icônes.
 - Le survol entre marqueurs proches a une hystérésis (`InputController::pickProjectedPinNear`) : le marqueur déjà survolé reste sélectionné tant qu'un autre n'est pas nettement plus proche.
+
+### Molette de la souris sur la carte (depuis la 1.10)
+
+- Windows envoie la molette à la fenêtre placée sous le curseur. La fenêtre du mod, posée sur celle du jeu, avait `WS_EX_TRANSPARENT` sans `WS_EX_LAYERED` : elle ne laissait pas passer la souris vers une fenêtre d'un autre fil d'exécution, et gardait les crans de molette destinés au zoom de la carte.
+- Les styles sont définis dans `native-overlay/src/overlay_style.h`. `WS_EX_LAYERED` est permanent ; `WS_EX_TRANSPARENT` n'est retiré que pendant que le menu est ouvert, pour que la molette fasse défiler sa liste.
+- Un test crée deux petites fenêtres réelles et vérifie laquelle reçoit la souris, menu fermé puis ouvert.
 
 ### Suivi de collecte
 

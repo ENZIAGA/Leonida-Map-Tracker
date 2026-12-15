@@ -2,6 +2,11 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.10 — 15 décembre 2026
+
+- **Zoom de la carte à la molette** : la fenêtre transparente du mod pouvait garder la molette au lieu de la laisser au jeu (signalé par Hamktz, issue 1). Menu fermé, la souris va maintenant entièrement au jeu ; menu ouvert, la molette fait toujours défiler la liste.
+- Vérifié en jeu : le zoom à la molette fonctionne sur la carte.
+
 ## 1.9 — 15 décembre 2026
 
 - **Filtres gardés d'une partie à l'autre** : les catégories affichées sur la carte sont enregistrées dans `LeonidaMap\filters.txt` dès qu'on les change, et retrouvées au lancement suivant (avant, le préréglage Essentiels revenait à chaque fois). Les boutons Essentiels / Tous / Aucun restent là pour repartir d'une base.

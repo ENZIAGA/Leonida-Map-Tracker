@@ -10,12 +10,15 @@
 #include <map>
 #include <set>
 #include <algorithm>
+#include <atomic>
+#include <thread>
 #include "../src/game_sync.h"
 #include "../src/ui_strings.h"
 #include "../src/json_mini.h"
 #include <sstream>
 #include "../src/app_state.h"
 #include "../src/native_map_cam.h"
+#include "../src/overlay_style.h"
 #include "../src/tile_manager.h"
 #include "../src/ui_renderer.h"
 
@@ -439,6 +442,52 @@ int main(int argc, char** argv) {
         CHECK(std::fabs(out.camCenterX - 1350.0f) < 1.0f);
     }
     std::printf("[PASS] CameraSyncBuffer latency compensation, dedup, resting anchor & stop-decay verified\n");
+
+    {
+        // The mouse over the map: Windows sends the wheel to the window under the cursor, so the
+        // overlay must let it through to the game's window (another thread) while the menu is closed,
+        // and keep it while the menu is open. Two small real windows, no input sent.
+        WNDCLASSW wc{};
+        wc.lpfnWndProc = DefWindowProcW;
+        wc.hInstance = GetModuleHandleW(nullptr);
+        wc.lpszClassName = L"LeonidaVerifyMouseWnd";
+        RegisterClassW(&wc);
+        std::atomic<HWND> game{nullptr};
+        std::atomic<bool> created{false};
+        std::thread gameThread([&] {
+            HWND h = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"",
+                                     WS_POPUP, 0, 0, 40, 40, nullptr, nullptr, wc.hInstance, nullptr);
+            ShowWindow(h, SW_SHOWNOACTIVATE);
+            game = h;
+            created = true;
+            MSG m;
+            while (GetMessageW(&m, nullptr, 0, 0) > 0) {
+                if (m.message == WM_APP) break;
+                DispatchMessageW(&m);
+            }
+            if (h) DestroyWindow(h);
+        });
+        while (!created) Sleep(1);
+        HWND overlay = CreateWindowExW(lmap::overlayExStyle(false), wc.lpszClassName, L"", WS_POPUP,
+                                       0, 0, 40, 40, nullptr, nullptr, wc.hInstance, nullptr);
+        HWND under[4] = {};
+        const bool menu[4] = {false, true, false, true};
+        for (int i = 0; i < 4; ++i) {
+            lmap::applyOverlayStyle(overlay, menu[i]);
+            ShowWindow(overlay, SW_SHOWNOACTIVATE);
+            SetWindowPos(overlay, HWND_TOPMOST, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            under[i] = WindowFromPoint(POINT{20, 20});
+        }
+        const HWND gameWnd = game;
+        DestroyWindow(overlay);
+        PostMessageW(gameWnd, WM_APP, 0, 0);
+        gameThread.join();
+        CHECK(gameWnd && overlay);
+        CHECK(under[1] == overlay && under[3] == overlay);  // menu open: its list scrolls
+        CHECK(under[0] == gameWnd && under[2] == gameWnd);  // menu closed: the map zooms
+    }
+    std::printf("[PASS] Overlay window: the mouse wheel goes to the game, to the menu while it is open\n");
 
     // 4. Load Gamersky + MapGenie datasets
     lmap::OverlayAppState st;

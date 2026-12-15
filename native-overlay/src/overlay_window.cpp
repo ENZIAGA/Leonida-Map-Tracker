@@ -1,4 +1,5 @@
 #include "overlay_window.h"
+#include "overlay_style.h"
 #include "vicehook_dyn.h"
 #include <windowsx.h>
 #include <algorithm>
@@ -102,11 +103,10 @@ bool OverlayWindow::createOverlayHwnd() {
         return false;
     }
 
-    DWORD exStyle = WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOPMOST | WS_EX_TOOLWINDOW |
-                    WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
-    m_hwnd = CreateWindowExW(exStyle, kOverlayClassName, L"LeonidaNativeMapOverlay",
+    m_hwnd = CreateWindowExW(overlayExStyle(false), kOverlayClassName, L"LeonidaNativeMapOverlay",
                              WS_POPUP, 0, 0, m_width, m_height,
                              nullptr, nullptr, m_hInst, this);
+    if (m_hwnd) applyOverlayStyle(m_hwnd, false);
     return m_hwnd != nullptr;
 }
 
@@ -243,19 +243,14 @@ void OverlayWindow::setMenuMode(bool open) {
     }
 
     if (!m_hwnd) return;
-    LONG_PTR ex = GetWindowLongPtrW(m_hwnd, GWL_EXSTYLE);
+    applyOverlayStyle(m_hwnd, open);
     if (open) {
-        ex &= ~(WS_EX_TRANSPARENT | WS_EX_NOACTIVATE);
-        ex |= WS_EX_TOPMOST;
-        SetWindowLongPtrW(m_hwnd, GWL_EXSTYLE, ex);
         ShowWindow(m_hwnd, SW_SHOW);
         SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
         SetForegroundWindow(m_hwnd);
         SetFocus(m_hwnd);
         m_visible = true;
     } else {
-        ex |= (WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOPMOST);
-        SetWindowLongPtrW(m_hwnd, GWL_EXSTYLE, ex);
         SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         if (m_gameHwnd && IsWindow(m_gameHwnd)) {
