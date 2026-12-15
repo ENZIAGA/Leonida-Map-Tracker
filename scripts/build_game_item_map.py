@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also when run with python -I
-from game_item_rules import KENTON_SET, build_matches, kenton_block, norm  # noqa: E402
+from game_item_rules import KENTON_SET, activity_lines, build_matches, kenton_block, norm  # noqa: E402
 
 # Markers of the mixed pools (several map categories the game does not tell apart):
 # MapGenie group or category names, or a callable on (group, category, marker).
@@ -377,6 +377,10 @@ def main():
 
     lines += stunt_and_meditation_lines(root, places_path, mapgenie, per_category)
     lines += robbery_lines(root, mapgenie, per_category)
+    activities = activity_lines(mapgenie)
+    lines += activities
+    for kind, label in (("d", "drone routes"), ("h", "race challenges"), ("a", "shooting range courses")):
+        per_category[label] = sum(1 for line in activities if line.split()[1] == kind)
 
     if args.categories:
         counters = category_counters(Path(args.categories), lines, mapgenie, categories)
@@ -390,6 +394,7 @@ def main():
         "# Kind n: game category counter -> position pool (own research, scripts/data/collectable_categories.txt)",
         "# Kinds t/j: stunts (stat completionstate), m: meditation spots (stat 0xA74BEE3D), read by the mod (1.7)",
         "# Kinds r/q: robbery locations (stat robbed), r: exact marker, q: name used twice, by position (1.8)",
+        "# Kinds d/h/a: drone routes, race challenges, shooting range courses (1.12; d and a: owner and qualifier of the stat)",
     ]
     Path(args.out).write_text("\n".join(header + lines) + "\n", encoding="ascii")
     print("%d items written to %s" % (len(lines), args.out))

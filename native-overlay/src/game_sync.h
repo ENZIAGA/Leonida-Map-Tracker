@@ -22,12 +22,22 @@ struct GameItem {
     // 'j' stunt matched by position (same stat; progressKey holds the pool name),
     // 'm' meditation spot matched by position (bool stat 0xA74BEE3D; progressKey holds the pool name),
     // 'r' robbery location (int stat "robbed", robbed at least once; exact marker),
-    // 'q' robbery location whose name the map uses twice (same stat; progressKey holds the pool name)
+    // 'q' robbery location whose name the map uses twice (same stat; progressKey holds the pool name),
+    // 'd' drone route (int stat "completionstate" of its venue, flown at least once; exact marker),
+    // 'h' race challenge (int stat "highestmedal", bronze at least; exact marker),
+    // 'a' shooting range course (same stat, of its range; progressKey holds the set name: the range's
+    //     marker is ticked once every course has a medal)
     char kind = 'c';
     std::string progressKey;
+    // Kinds 'd' and 'a' only: their statistic; hash is then the hash of "<owner>.<qualifier>".
+    uint32_t statOwner = 0;
+    uint32_t statQualifier = 0;
 };
 
-// Items the game only numbers: their markers are ticked together once every member is found.
+// Kinds whose markers are ticked together once every member of the set is found.
+inline bool isSetKind(char kind) { return kind == 's' || kind == 'a'; }
+
+// Items the game only numbers, or the courses of a shooting range: their markers are ticked together once every member is found.
 struct GameItemSet {
     size_t memberCount = 0;
     std::vector<std::string> progressKeys;
@@ -87,6 +97,18 @@ inline uint32_t joaat(const std::string& text) {
     return h;
 }
 
+// Statistic that tells whether an item is done, and from which value on.
+struct GameStat {
+    uint32_t base = 0;
+    uint32_t qualifier = 0;
+    uint32_t owner = 0;
+    bool isBool = false;
+    uint32_t minimum = 1;
+    bool done(uint32_t value) const { return value >= minimum; }
+};
+// False for the kinds the game is asked about in another way.
+bool gameStatOf(const GameItem& item, GameStat& out);
+
 // Minimap blip look per map category or group (data/minimap_icons.txt), one rule per line:
 //   <style name> <sprite name or -> <MapGenie category or group name>
 // A category rule wins over a group rule; anything else gets the default style and no sprite.
@@ -133,17 +155,32 @@ private:
     std::unordered_map<uint32_t, std::string> m_keys;
 };
 
-// One line of data/stat_probe.txt (research, stat_probe=1): "<label> <int|bool> <base 0xHEX> <qualifier 0xHEX>",
-// written by scripts/make_stat_probe.py. False for comments, blank or malformed lines.
+// One line of data/stat_probe.txt (research, stat_probe=1): "<label> <int|bool> <base 0xHEX> <qualifier 0xHEX>
+// [<owner 0xHEX>]", written by scripts/make_stat_probe.py. Without an owner, 0 and story000 are both tried.
+// False for comments, blank or malformed lines.
 struct StatProbeEntry {
     std::string label;
     bool isBool = false;
     uint32_t base = 0;
     uint32_t qualifier = 0;
+    uint32_t owner = 0;
+    bool hasOwner = false;
 };
 bool parseStatProbeLine(const std::string& line, StatProbeEntry& out);
-// The label without its last ".<8 hex digits>" part, to sum results per family ("stunt.jump").
+// The label without its last ".<8 hex digits>" part, to sum results per family ("stunt.jump");
+// the first two parts of an activity's label ("act.drone_route").
 std::string statProbeGroup(const std::string& label);
+
+// Research: the activities ("act.…") are read again while playing, to see what a race or a round changes.
+class StatWatch {
+public:
+    static bool watched(const std::string& label) { return label.rfind("act.", 0) == 0; }
+    // True when this statistic was read before with another value, given in before.
+    bool changed(size_t index, int value, int& before);
+
+private:
+    std::unordered_map<size_t, int> m_last;
+};
 
 // Turns hashes the game reports as found into progress keys: one key per plain item, the keys
 // of a set once all its members have been seen, the learnt marker of a 'p' item, every marker of

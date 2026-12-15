@@ -2,6 +2,15 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.12 — 15 décembre 2026
+
+- **Drones cochés tout seuls** : les 42 parcours Top Fun, dès qu'un parcours est terminé (même sans battre le temps).
+- **Défis de course cochés tout seuls** : les 13, dès la médaille de bronze.
+- **Stands de tir cochés tout seuls** : 12 stands, quand tous leurs niveaux (3 ou 4) ont au moins le bronze. Les deux accueils et le tir libre n'ont pas de médaille et restent à cocher à la main.
+- Comme les cascades et les braquages, ce qui a été fait avant le mod est coché au chargement.
+- Les courses restent à cocher à la main : le jeu ne dit pas au mod de quelle course il s'agit.
+- Vérifié en jeu : au chargement, un parcours de drone et deux défis de course déjà faits sont cochés ; un stand dont un seul niveau sur quatre a une médaille ne l'est pas.
+
 ## 1.11 — 15 décembre 2026
 
 - **Vos préréglages de filtres** : dans l'onglet Filtres, `+` enregistre la sélection affichée sous un nom ; un clic la rappelle. Jusqu'à 8 préréglages, gardés dans `LeonidaMap\presets.txt`. Reprendre un nom existant le remplace ; `✕` au survol, puis un second clic, le supprime.

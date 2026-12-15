@@ -123,6 +123,68 @@ def joaat(text):
     return (h + (h << 15)) & 0xFFFFFFFF
 
 
+# Race challenges: marker title -> the game's name (stat highestmedal.<name>). Dirt Track Trial checked in game;
+# the names Save Garage lists by hash only were found by hashing (make_stat_probe.py).
+RACE_CHALLENGES = {
+    "Ambrosia Raceway - Raceway Trial": "ambrosiaambienttimetrial",
+    "Gellhorn Raceway - Dragway Trial": "gellhornracewaydragstrip",
+    "Gellhorn Raceway - Raceway Trial": "gellhornracewayambienttimetrial",
+    "Hamlet - BMX Stunt Run": "hamletbackyardbmx",
+    "Boone Speedway - Speedway Trial": "hamletambienttimetrial",
+    "Mount Kalaga - Cycling Trial": "mountkalagadownhillmtb",
+    "Thrillbilly Mud Club - Hill Climb Trial": "mudclubhillclimb",
+    "Thrillbilly Mud Club - Swamp Run Trial": "mudclubswamprun",
+    "Thrillbilly Mud Club - Drag Trial": "mudclubdragstrip",
+    "Thrillbilly Mud Club - Oval Trial": "mudclubmudovalambienttimetrial",
+    "Thrillbilly Mud Club - Air Time Stunt Run": "mudclubairtime",
+    "Thrillbilly Mud Club - Dirt Track Trial": "mudclubmxambienttimetrial",
+    "Waning Sands - Motocross Stunt Run": "waningsandsmx",
+}
+# Shooting ranges: marker title -> (the game's name, its courses). The two entrances and the free fire range have none.
+_GRIFFIN_OPEN = ("beginner", "intermediate", "advanced")
+_GRIFFIN_HOUSE = ("intermediate", "advanced", "master")
+_RODGERS = ("beginner", "intermediate", "advanced", "master")
+SHOOTING_RANGES = {
+    "Griffin 3-Point Range": ("griffin3pointrange", _GRIFFIN_OPEN),
+    "Griffin Hook Range": ("griffinhookrange", _GRIFFIN_OPEN),
+    "Griffin Loop Range": ("griffinlooprange", _GRIFFIN_OPEN),
+    "Griffin Maze Range": ("griffinmazerange", _GRIFFIN_HOUSE),
+    "Griffin Compound Range": ("griffincompoundrange", _GRIFFIN_HOUSE),
+    "Griffin Villa Range": ("griffinvillarange", _GRIFFIN_HOUSE),
+    "Rodgers Ranch Saloon Range": ("rodgerssaloonrange", _RODGERS),
+    "Rodgers Ranch Hunting Range": ("rodgershuntingrange", _RODGERS),
+    "Rodgers Ranch Zombie Range": ("rodgersundeadrange", _RODGERS),
+    "Rodgers Ranch Cops & Robbers Range": ("rodgerscopsandrobbersrange", _RODGERS),
+    "Rodgers Ranch Market Range": ("rodgersmarketrange", _RODGERS),
+    "Rodgers Ranch Alien Range": ("rodgersalienrange", _RODGERS),
+}
+# Venue written by the map in the drone markers -> the game's name, when removing the spaces is not enough
+DRONE_VENUES = {"moreau": "moreausawmill"}
+
+
+def activity_lines(mapgenie):
+    """Drone routes (kind d: the marker's venue and race number are the game's venue and route a, b, c),
+    race challenges (kind h) and shooting range courses (kind a, sets of one marker)."""
+    categories = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
+    drones, challenges, courses, sets = [], [], [], []
+    for marker in mapgenie["markers"]:
+        category, key = categories[marker["catId"]], "mg:%d" % marker["id"]
+        if category == "Top Fun Drones":
+            venue = re.search(r"\*\*Type:\*\* (.+)", marker["desc"]).group(1)
+            number = int(re.search(r"\*\*Race Number:\*\* (\d)", marker["desc"]).group(1))
+            owner = norm(venue).replace(" ", "")
+            owner = DRONE_VENUES.get(owner, owner)
+            route = "route" + "abc"[number - 1]
+            drones.append("%08X d %s %08X %08X" % (joaat(owner + "." + route), key, joaat(owner), joaat(route)))
+        elif category == "Racing Challenge":
+            challenges.append("%08X h %s" % (joaat(RACE_CHALLENGES[marker["title"]]), key))
+        elif category == "Shooting Range" and marker["title"] in SHOOTING_RANGES:
+            name, tiers = SHOOTING_RANGES[marker["title"]]
+            courses += ["%08X a %s %08X %08X" % (joaat(name + "." + tier), name, joaat(name), joaat(tier)) for tier in tiers]
+            sets.append("= %s %s" % (name, key))
+    return drones + challenges + courses + sets
+
+
 def load_item_table(path):
     """data/game_items.txt -> ({hash: (kind, key or set/pool name)}, {set: [keys]}, {set: [member hashes]})."""
     from pathlib import Path

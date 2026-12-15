@@ -9,6 +9,7 @@
 #include <fstream>
 #include <map>
 #include <set>
+#include <tuple>
 #include <algorithm>
 #include <atomic>
 #include <thread>
@@ -782,8 +783,9 @@ int main(int argc, char** argv) {
         for (const auto& item : items.items()) {
             CHECK(items.find(item.hash) == &item);
             CHECK(item.kind == 'c' || item.kind == 'g' || item.kind == 'k' || item.kind == 's' ||
-                  item.kind == 'n' || item.kind == 't' || item.kind == 'r' || lmap::isPoolKind(item.kind));
-            if (item.kind == 's') {
+                  item.kind == 'n' || item.kind == 't' || item.kind == 'r' || item.kind == 'd' ||
+                  item.kind == 'h' || item.kind == 'a' || lmap::isPoolKind(item.kind));
+            if (lmap::isSetKind(item.kind)) {
                 CHECK(items.sets().count(item.progressKey) == 1);
                 ++resolved;
                 continue;
@@ -1006,6 +1008,67 @@ int main(int argc, char** argv) {
                 robResolver.resolve(items, {0xCBAC4A98u}, robKeys);
                 CHECK(robKeys.size() == 1 && robKeys[0] == donovan->progressKey);
             }
+            // Activities (1.12): drone routes (kind d), race challenges (kind h), shooting ranges (kind a: one
+            // id per course, the range's marker once every course has a medal)
+            {
+                size_t routes = 0, challenges = 0, courses = 0;
+                std::unordered_map<std::string, int> perMarker;
+                for (const auto& item : items.items()) {
+                    routes += item.kind == 'd' ? 1 : 0;
+                    challenges += item.kind == 'h' ? 1 : 0;
+                    courses += item.kind == 'a' ? 1 : 0;
+                    if (item.kind == 'd' || item.kind == 'h') perMarker[item.progressKey]++;
+                }
+                CHECK(routes == 42 && challenges == 13 && courses == 42);
+                CHECK(perMarker.size() == 55);  // one marker each
+                auto titleOf = [&](const std::string& key) {
+                    for (const auto& m : st.data.mapgenie.markers) if (m.progressKey == key) return m.title;
+                    return std::string();
+                };
+                // What the game answered in the session of 15 December
+                const lmap::GameItem* draper = items.find(lmap::joaat("draperisland.routea"));
+                CHECK(draper != nullptr && draper->kind == 'd' && draper->progressKey == "mg:1091790");
+                lmap::GameStat stat;
+                CHECK(lmap::gameStatOf(*draper, stat));
+                CHECK(stat.base == lmap::joaat("completionstate") && stat.qualifier == lmap::joaat("routea") &&
+                      stat.owner == lmap::joaat("draperisland") && !stat.isBool);
+                CHECK(!stat.done(0) && stat.done(1) && stat.done(3));  // flown, then flown under par
+                const lmap::GameItem* dirt = items.find(lmap::joaat("mudclubmxambienttimetrial"));
+                CHECK(dirt != nullptr && dirt->kind == 'h' && titleOf(dirt->progressKey) == "Thrillbilly Mud Club - Dirt Track Trial");
+                const lmap::GameItem* oval = items.find(0x5F1C728Du);
+                CHECK(oval != nullptr && titleOf(oval->progressKey) == "Thrillbilly Mud Club - Oval Trial");
+                CHECK(lmap::gameStatOf(*dirt, stat));
+                CHECK(stat.base == lmap::joaat("highestmedal") && stat.qualifier == dirt->hash && stat.owner == lmap::joaat("story000"));
+                CHECK(!stat.done(0) && !stat.done(1) && stat.done(2) && stat.done(3) && stat.done(4));  // bronze at least
+                const lmap::GameItem* zombie = items.find(lmap::joaat("rodgersundeadrange.beginner"));
+                CHECK(zombie != nullptr && zombie->kind == 'a' && zombie->progressKey == "rodgersundeadrange");
+                CHECK(lmap::gameStatOf(*zombie, stat));
+                CHECK(stat.base == lmap::joaat("highestmedal") && stat.qualifier == lmap::joaat("beginner") &&
+                      stat.owner == lmap::joaat("rodgersundeadrange") && !stat.done(1) && stat.done(2));
+                // The zombie range waits for its four courses; a range has three or four
+                const auto& range = items.sets().at("rodgersundeadrange");
+                CHECK(range.memberCount == 4 && range.progressKeys.size() == 1 &&
+                      titleOf(range.progressKeys[0]) == "Rodgers Ranch Zombie Range");
+                CHECK(items.sets().at("griffin3pointrange").memberCount == 3);
+                lmap::GameSyncResolver ranges;
+                std::vector<std::string> rangeKeys;
+                ranges.resolve(items, {zombie->hash, lmap::joaat("rodgersundeadrange.intermediate"),
+                                       lmap::joaat("rodgersundeadrange.advanced")}, rangeKeys);
+                CHECK(rangeKeys.empty());
+                ranges.resolve(items, {lmap::joaat("rodgersundeadrange.master")}, rangeKeys);
+                CHECK(rangeKeys.size() == 1 && rangeKeys[0] == range.progressKeys[0]);
+                // The statistics of the earlier kinds are unchanged
+                CHECK(lmap::gameStatOf(*items.find(0x0C900C07u), stat));
+                CHECK(stat.base == lmap::joaat("completionstate") && stat.qualifier == 0x0C900C07u &&
+                      stat.owner == lmap::joaat("story000") && !stat.isBool && stat.done(1));
+                CHECK(lmap::gameStatOf(*items.find(0xCBAC4A98u), stat) && stat.base == lmap::joaat("robbed") && stat.done(1));
+                for (const auto& item : items.items()) {
+                    const bool read = lmap::gameStatOf(item, stat);
+                    CHECK(read == (std::string("tjmrqdha").find(item.kind) != std::string::npos));
+                    if (item.kind == 'm') CHECK(stat.isBool && stat.base == 0xA74BEE3Du && stat.done(1) && !stat.done(0));
+                }
+                std::printf("[PASS] Activities: 42 drone routes, 13 race challenges, 12 shooting ranges\n");
+            }
             // Research probe of game statistics (stat_probe=1): one line per statistic
             {
                 lmap::StatProbeEntry e;
@@ -1021,6 +1084,41 @@ int main(int argc, char** argv) {
                 CHECK(!lmap::parseStatProbeLine("label int 0x1", e));
                 CHECK(lmap::statProbeGroup("stunt.jump.011ee08f") == "stunt.jump");
                 CHECK(lmap::statProbeGroup("count.meditations") == "count.meditations");
+
+                // An owner of its own (a shooting range, a drone venue) as an optional last field
+                CHECK(lmap::parseStatProbeLine("stunt.jump.011ee08f int 0x1A2B3C4D 0x011EE08F", e) && !e.hasOwner);
+                CHECK(lmap::parseStatProbeLine("act.drone_route.capri.routea int 0x9164BFEF 0x00000012 0x00000034", e));
+                CHECK(e.hasOwner && e.owner == 0x34u && e.qualifier == 0x12u);
+                CHECK(!lmap::parseStatProbeLine("act.x int 0x1 0x2 nothex", e));
+                CHECK(lmap::statProbeGroup("act.drone_route.capri.routea") == "act.drone_route");
+                CHECK(lmap::statProbeGroup("act.race_won.063f3aef") == "act.race_won");
+
+                // Activities are watched while playing: only a change after the first reading counts
+                lmap::StatWatch watch;
+                CHECK(lmap::StatWatch::watched("act.race_won.063f3aef") && !lmap::StatWatch::watched("stunt.jump.011ee08f"));
+                int before = -1;
+                CHECK(!watch.changed(7, 0, before));
+                CHECK(!watch.changed(7, 0, before));
+                CHECK(watch.changed(7, 1, before) && before == 0);
+                CHECK(!watch.changed(7, 1, before));
+                CHECK(!watch.changed(8, 5, before));
+
+                // The list shipped: every activity, each statistic once
+                std::ifstream list(assetsDir / "data" / "stat_probe.txt");
+                CHECK(list.is_open());
+                std::map<std::string, int> groups;
+                std::set<std::tuple<uint32_t, uint32_t, uint32_t, bool>> ids;
+                std::string text;
+                while (std::getline(list, text)) {
+                    if (text.empty() || text[0] == '#') continue;
+                    CHECK(lmap::parseStatProbeLine(text, e));
+                    ++groups[lmap::statProbeGroup(e.label)];
+                    if (lmap::StatWatch::watched(e.label)) CHECK(ids.insert({e.base, e.qualifier, e.owner, e.hasOwner}).second);
+                }
+                CHECK(groups["act.race_won"] == 41 && groups["act.race_played"] == 41 && groups["act.challenge"] == 13);
+                CHECK(groups["act.range"] == 42 && groups["act.range_runs"] == 42);
+                CHECK(groups["act.drone_route"] == 42 && groups["act.drone_tries"] == 42 && groups["act.drone_found"] == 14);
+                std::printf("[PASS] Research probe: activities with their own owner, changes watched while playing\n");
             }
 
             // Catch-up at load for 'p' items: the learnt marker of an id, kept on disk

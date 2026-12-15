@@ -2,20 +2,32 @@
 
     python scripts/make_stat_probe.py --save-garage <checkout of Save Garage> [--out <file>]
 
-One line per statistic:  <label> <int|bool> <base 0xHEX> <qualifier 0xHEX>
-The probe reads each one with the owners 0 and joaat("story000") and writes what the game answers to
-stat_probe_results.txt, with a summary per label prefix in ViceHook.log. Nothing is ticked.
+One line per statistic:  <label> <int|bool> <base 0xHEX> <qualifier 0xHEX> [<owner 0xHEX>]
+The probe reads each one with its owner (without one: 0 and joaat("story000")) and writes what the game
+answers to stat_probe_results.txt, with a summary per label prefix in ViceHook.log. Then it reads the
+"act." lines every five seconds and writes their changes to stat_watch.txt. Nothing is ticked.
 
 Statistics, as Save Garage reads them from the saves (engine/savedit.py, activities.py, robberies.py):
   stunt.<group>.<id>      completionstate.<stunt>             0 not done, 1 done, 3 done with its challenge
   meditation.<id>         0xA74BEE3D.<spot>                   bool, spot completed
   robbery.<type>.<id>     robbed.<location>                   int, number of robberies at the location
   count.*                 the game's own counters, to compare the sums with
+  act.race_won/_played.<id>       raceswon / racesplayed.<race>           int
+  act.challenge.<name>            highestmedal.<challenge>                0 none, 1 passed, 2 bronze, 3 silver, 4 gold
+  act.range/_runs.<range>.<tier>  highestmedal / timescompleted.<tier>    owner: the range
+  act.drone_route/_tries.<venue>.<route>  completionstate / attempts.<route>  owner: the venue (1 flown, 3 under par)
+  act.drone_found.<venue>         found                                   bool, owner: the venue
 """
 
 import argparse
 import sys
 from pathlib import Path
+
+
+# Names of the race challenges Save Garage lists by hash only (checked against the hash)
+CHALLENGE_NAMES = {0x9CAAE678: "mudclubmxambienttimetrial", 0x83BC934E: "ambrosiaambienttimetrial",
+                   0x751CC590: "hamletambienttimetrial", 0x5D16F293: "waningsandsmx",
+                   0x5F1C728D: "mudclubmudovalambienttimetrial"}
 
 
 def joaat(text):
@@ -36,6 +48,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     sys.path.insert(0, str(args.save_garage / "engine"))
     import activities  # noqa: E402  (Save Garage, GPL-3: only its ids are used)
+    import activities2  # noqa: E402
     import completiondata  # noqa: E402
     import robberies  # noqa: E402
 
@@ -64,6 +77,33 @@ def main(argv=None):
     for key, (qual, _line, _label) in robberies.ALL_TYPES.items():
         lines.append(f"count.robbery.fullyhit.{key} int 0x{robberies.FULLYHIT:08X} 0x{joaat(qual):08X}")
     lines.append(f"count.robbery.hit int 0x{robberies.FULLYHIT:08X} 0x00000000")
+
+    def add(label, base, qualifier=0, owner=None, kind="int"):
+        value = lambda x: x if isinstance(x, int) else joaat(x)  # noqa: E731
+        tail = "" if owner is None else f" 0x{value(owner):08X}"
+        lines.append(f"{label} {kind} 0x{joaat(base):08X} 0x{value(qualifier):08X}{tail}")
+
+    for race in activities2.RACES:
+        add(f"act.race_won.{race:08x}", "raceswon", race)
+        add(f"act.race_played.{race:08x}", "racesplayed", race)
+    for group, *_ in activities2.RACE_GROUPS:
+        add(f"act.racegroup_won.{group}", "uniqueraceswon", group)
+        add(f"act.racegroup_played.{group}", "racesplayed", group)
+    for challenge, _label in activities2.RACE_CHALLENGES:
+        name = CHALLENGE_NAMES.get(challenge, f"{challenge:08x}") if isinstance(challenge, int) else challenge
+        assert not isinstance(challenge, int) or name == f"{challenge:08x}" or joaat(name) == challenge
+        add(f"act.challenge.{name}", "highestmedal", challenge)
+    for _venue, range_name, tier in activities2._courses():
+        add(f"act.range.{range_name}.{tier}", "highestmedal", tier, range_name)
+        add(f"act.range_runs.{range_name}.{tier}", "timescompleted", tier, range_name)
+    for venue in activities2.DRONE_VENUES:
+        add(f"act.drone_found.{venue}", "found", 0, venue, "bool")
+        for route in activities2.DRONE_ROUTES:
+            add(f"act.drone_route.{venue}.{route}", "completionstate", route, venue)
+            add(f"act.drone_tries.{venue}.{route}", "attempts", route, venue)
+    for label, base in (("races_won", "uniqueraceswon"), ("drones_found", "droneracesfound"),
+                        ("drones_flown", "droneracesroutescompleted"), ("range_medals", "shootingrangetotalmedals")):
+        add(f"act.count_{label}", base, 0, "story000")
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"{args.out}: {len(lines) - 1} statistics")
     return 0

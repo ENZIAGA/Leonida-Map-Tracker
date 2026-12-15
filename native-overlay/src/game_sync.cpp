@@ -38,13 +38,59 @@ bool GameItemMap::load(const std::filesystem::path& path) {
         item.hash = static_cast<uint32_t>(hash);
         item.kind = kind[0];
         item.progressKey = key;
+        if (item.kind == 'd' || item.kind == 'a') {  // "<id> <kind> <key or set> <owner> <qualifier>"
+            std::string owner, qualifier;
+            if (!(in >> owner >> qualifier)) continue;
+            item.statOwner = static_cast<uint32_t>(std::strtoul(owner.c_str(), nullptr, 16));
+            item.statQualifier = static_cast<uint32_t>(std::strtoul(qualifier.c_str(), nullptr, 16));
+            if (item.statOwner == 0 || item.statQualifier == 0) continue;
+        }
         if (m_byHash.emplace(item.hash, m_items.size()).second) {
-            if (item.kind == 's') m_sets[item.progressKey].memberCount++;
+            if (isSetKind(item.kind)) m_sets[item.progressKey].memberCount++;
             if (isPoolKind(item.kind)) m_poolItems[item.progressKey]++;
             m_items.push_back(std::move(item));
         }
     }
     return !m_items.empty();
+}
+
+bool gameStatOf(const GameItem& item, GameStat& out) {
+    GameStat stat;
+    stat.qualifier = item.hash;
+    stat.owner = joaat("story000");
+    switch (item.kind) {
+        case 't':
+        case 'j':
+            stat.base = joaat("completionstate");
+            break;
+        case 'm':
+            stat.base = 0xA74BEE3Du;
+            stat.isBool = true;
+            break;
+        case 'r':
+        case 'q':
+            stat.base = joaat("robbed");
+            break;
+        case 'd':  // 1 flown, 3 flown under the par time
+            stat.base = joaat("completionstate");
+            stat.owner = item.statOwner;
+            stat.qualifier = item.statQualifier;
+            break;
+        case 'h':  // 1 finished without a medal, 2 bronze, 3 silver, 4 gold
+            stat.base = joaat("highestmedal");
+            stat.minimum = 2;
+            break;
+        case 'a':
+            stat.base = joaat("highestmedal");
+            stat.owner = item.statOwner;
+            stat.qualifier = item.statQualifier;
+            stat.minimum = 2;
+            break;
+        default:
+            return false;
+    }
+    out = stat;
+    return true;
 }
 
 void MinimapIconRules::defaultLabels() {
@@ -134,11 +180,24 @@ bool parseStatProbeLine(const std::string& line, StatProbeEntry& out) {
     e.label = label;
     e.isBool = type == "bool";
     if (!hex(base, e.base) || !hex(qual, e.qualifier)) return false;
+    if (std::string owner; in >> owner) {
+        if (!hex(owner, e.owner)) return false;
+        e.hasOwner = true;
+    }
     out = e;
     return true;
 }
 
+bool StatWatch::changed(size_t index, int value, int& before) {
+    const auto [it, first] = m_last.emplace(index, value);
+    if (first || it->second == value) return false;
+    before = it->second;
+    it->second = value;
+    return true;
+}
+
 std::string statProbeGroup(const std::string& label) {
+    if (StatWatch::watched(label)) return label.substr(0, label.find('.', 4));
     const size_t dot = label.rfind('.');
     if (dot == std::string::npos || label.size() - dot - 1 != 8) return label;
     for (size_t i = dot + 1; i < label.size(); ++i) {
@@ -217,7 +276,7 @@ void GameSyncResolver::resolve(const GameItemMap& map, const std::vector<uint32_
             if (pool && count == pool->size() && seen.size() == count) completePool(map, item->progressKey, outKeys);
             continue;
         }
-        if (item->kind != 's') {
+        if (!isSetKind(item->kind)) {
             outKeys.push_back(item->progressKey);
             continue;
         }

@@ -609,3 +609,296 @@ count.robbery.fullyhit.ammunation int 0x85209C63 0x746626B8
 count.robbery.fullyhit.kiosk int 0x85209C63 0x19C84AD5
 count.robbery.fullyhit.fastfood int 0x85209C63 0x914A602B
 count.robbery.hit int 0x85209C63 0x00000000
+act.race_won.063f3aef int 0x2984A514 0x063F3AEF
+act.race_played.063f3aef int 0x793DFA4A 0x063F3AEF
+act.race_won.138ed13e int 0x2984A514 0x138ED13E
+act.race_played.138ed13e int 0x793DFA4A 0x138ED13E
+act.race_won.1545ad16 int 0x2984A514 0x1545AD16
+act.race_played.1545ad16 int 0x793DFA4A 0x1545AD16
+act.race_won.1759b54c int 0x2984A514 0x1759B54C
+act.race_played.1759b54c int 0x793DFA4A 0x1759B54C
+act.race_won.1cd960c4 int 0x2984A514 0x1CD960C4
+act.race_played.1cd960c4 int 0x793DFA4A 0x1CD960C4
+act.race_won.2c40df1a int 0x2984A514 0x2C40DF1A
+act.race_played.2c40df1a int 0x793DFA4A 0x2C40DF1A
+act.race_won.2df90ee6 int 0x2984A514 0x2DF90EE6
+act.race_played.2df90ee6 int 0x793DFA4A 0x2DF90EE6
+act.race_won.35dfe3cc int 0x2984A514 0x35DFE3CC
+act.race_played.35dfe3cc int 0x793DFA4A 0x35DFE3CC
+act.race_won.3998e6ec int 0x2984A514 0x3998E6EC
+act.race_played.3998e6ec int 0x793DFA4A 0x3998E6EC
+act.race_won.39ef7a77 int 0x2984A514 0x39EF7A77
+act.race_played.39ef7a77 int 0x793DFA4A 0x39EF7A77
+act.race_won.3a97b294 int 0x2984A514 0x3A97B294
+act.race_played.3a97b294 int 0x793DFA4A 0x3A97B294
+act.race_won.3bc1fa0e int 0x2984A514 0x3BC1FA0E
+act.race_played.3bc1fa0e int 0x793DFA4A 0x3BC1FA0E
+act.race_won.3cb1207f int 0x2984A514 0x3CB1207F
+act.race_played.3cb1207f int 0x793DFA4A 0x3CB1207F
+act.race_won.40500734 int 0x2984A514 0x40500734
+act.race_played.40500734 int 0x793DFA4A 0x40500734
+act.race_won.45ed32eb int 0x2984A514 0x45ED32EB
+act.race_played.45ed32eb int 0x793DFA4A 0x45ED32EB
+act.race_won.4849131c int 0x2984A514 0x4849131C
+act.race_played.4849131c int 0x793DFA4A 0x4849131C
+act.race_won.520f3da1 int 0x2984A514 0x520F3DA1
+act.race_played.520f3da1 int 0x793DFA4A 0x520F3DA1
+act.race_won.62fc6d09 int 0x2984A514 0x62FC6D09
+act.race_played.62fc6d09 int 0x793DFA4A 0x62FC6D09
+act.race_won.7a88f79b int 0x2984A514 0x7A88F79B
+act.race_played.7a88f79b int 0x793DFA4A 0x7A88F79B
+act.race_won.8a528867 int 0x2984A514 0x8A528867
+act.race_played.8a528867 int 0x793DFA4A 0x8A528867
+act.race_won.933828f9 int 0x2984A514 0x933828F9
+act.race_played.933828f9 int 0x793DFA4A 0x933828F9
+act.race_won.959544ac int 0x2984A514 0x959544AC
+act.race_played.959544ac int 0x793DFA4A 0x959544AC
+act.race_won.968b33a9 int 0x2984A514 0x968B33A9
+act.race_played.968b33a9 int 0x793DFA4A 0x968B33A9
+act.race_won.a9710164 int 0x2984A514 0xA9710164
+act.race_played.a9710164 int 0x793DFA4A 0xA9710164
+act.race_won.aad55c3d int 0x2984A514 0xAAD55C3D
+act.race_played.aad55c3d int 0x793DFA4A 0xAAD55C3D
+act.race_won.b9dffa52 int 0x2984A514 0xB9DFFA52
+act.race_played.b9dffa52 int 0x793DFA4A 0xB9DFFA52
+act.race_won.ba1e9b50 int 0x2984A514 0xBA1E9B50
+act.race_played.ba1e9b50 int 0x793DFA4A 0xBA1E9B50
+act.race_won.bc6ebba5 int 0x2984A514 0xBC6EBBA5
+act.race_played.bc6ebba5 int 0x793DFA4A 0xBC6EBBA5
+act.race_won.bf54853b int 0x2984A514 0xBF54853B
+act.race_played.bf54853b int 0x793DFA4A 0xBF54853B
+act.race_won.c84cb7ac int 0x2984A514 0xC84CB7AC
+act.race_played.c84cb7ac int 0x793DFA4A 0xC84CB7AC
+act.race_won.c85c8052 int 0x2984A514 0xC85C8052
+act.race_played.c85c8052 int 0x793DFA4A 0xC85C8052
+act.race_won.cd8a21a6 int 0x2984A514 0xCD8A21A6
+act.race_played.cd8a21a6 int 0x793DFA4A 0xCD8A21A6
+act.race_won.d88ca927 int 0x2984A514 0xD88CA927
+act.race_played.d88ca927 int 0x793DFA4A 0xD88CA927
+act.race_won.dc4de70d int 0x2984A514 0xDC4DE70D
+act.race_played.dc4de70d int 0x793DFA4A 0xDC4DE70D
+act.race_won.e2b74c00 int 0x2984A514 0xE2B74C00
+act.race_played.e2b74c00 int 0x793DFA4A 0xE2B74C00
+act.race_won.e9bf7da0 int 0x2984A514 0xE9BF7DA0
+act.race_played.e9bf7da0 int 0x793DFA4A 0xE9BF7DA0
+act.race_won.ecd5c9f9 int 0x2984A514 0xECD5C9F9
+act.race_played.ecd5c9f9 int 0x793DFA4A 0xECD5C9F9
+act.race_won.f2f6f630 int 0x2984A514 0xF2F6F630
+act.race_played.f2f6f630 int 0x793DFA4A 0xF2F6F630
+act.race_won.f600aec8 int 0x2984A514 0xF600AEC8
+act.race_played.f600aec8 int 0x793DFA4A 0xF600AEC8
+act.race_won.fc237a04 int 0x2984A514 0xFC237A04
+act.race_played.fc237a04 int 0x793DFA4A 0xFC237A04
+act.race_won.ff7f818a int 0x2984A514 0xFF7F818A
+act.race_played.ff7f818a int 0x793DFA4A 0xFF7F818A
+act.racegroup_won.vcgroup int 0xD70BB3FC 0x5D32A699
+act.racegroup_played.vcgroup int 0x793DFA4A 0x5D32A699
+act.racegroup_won.thrillbillymudclubgroup int 0xD70BB3FC 0xF45D9CDA
+act.racegroup_played.thrillbillymudclubgroup int 0x793DFA4A 0xF45D9CDA
+act.racegroup_won.gellhornracewaygroup int 0xD70BB3FC 0xFEB8FF99
+act.racegroup_played.gellhornracewaygroup int 0x793DFA4A 0xFEB8FF99
+act.racegroup_won.hamletboonespeedwaygroup int 0xD70BB3FC 0x688C41E4
+act.racegroup_played.hamletboonespeedwaygroup int 0x793DFA4A 0x688C41E4
+act.racegroup_won.ambrosiagroup int 0xD70BB3FC 0x0AFACAB5
+act.racegroup_played.ambrosiagroup int 0x793DFA4A 0x0AFACAB5
+act.racegroup_won.lcgroup int 0xD70BB3FC 0x3DD1F261
+act.racegroup_played.lcgroup int 0x793DFA4A 0x3DD1F261
+act.challenge.5f1c728d int 0x88B7A27F 0x5F1C728D
+act.challenge.hamletambienttimetrial int 0x88B7A27F 0x751CC590
+act.challenge.ambrosiaambienttimetrial int 0x88B7A27F 0x83BC934E
+act.challenge.mudclubmxambienttimetrial int 0x88B7A27F 0x9CAAE678
+act.challenge.gellhornracewayambienttimetrial int 0x88B7A27F 0xF1CE4060
+act.challenge.gellhornracewaydragstrip int 0x88B7A27F 0xAC802ADF
+act.challenge.mountkalagadownhillmtb int 0x88B7A27F 0xE656DED1
+act.challenge.hamletbackyardbmx int 0x88B7A27F 0x4F1F599E
+act.challenge.waningsandsmx int 0x88B7A27F 0x5D16F293
+act.challenge.mudclubairtime int 0x88B7A27F 0x1DCF1743
+act.challenge.mudclubhillclimb int 0x88B7A27F 0xDB9CC39D
+act.challenge.mudclubswamprun int 0x88B7A27F 0x51FBD5E3
+act.challenge.mudclubdragstrip int 0x88B7A27F 0x90BFB16A
+act.range.griffin3pointrange.beginner int 0x88B7A27F 0x51AF2B7E 0x2DA06564
+act.range_runs.griffin3pointrange.beginner int 0x6FB7DC51 0x51AF2B7E 0x2DA06564
+act.range.griffin3pointrange.intermediate int 0x88B7A27F 0xF2BE5437 0x2DA06564
+act.range_runs.griffin3pointrange.intermediate int 0x6FB7DC51 0xF2BE5437 0x2DA06564
+act.range.griffin3pointrange.advanced int 0x88B7A27F 0x0B71A8A7 0x2DA06564
+act.range_runs.griffin3pointrange.advanced int 0x6FB7DC51 0x0B71A8A7 0x2DA06564
+act.range.griffinhookrange.beginner int 0x88B7A27F 0x51AF2B7E 0x00167F88
+act.range_runs.griffinhookrange.beginner int 0x6FB7DC51 0x51AF2B7E 0x00167F88
+act.range.griffinhookrange.intermediate int 0x88B7A27F 0xF2BE5437 0x00167F88
+act.range_runs.griffinhookrange.intermediate int 0x6FB7DC51 0xF2BE5437 0x00167F88
+act.range.griffinhookrange.advanced int 0x88B7A27F 0x0B71A8A7 0x00167F88
+act.range_runs.griffinhookrange.advanced int 0x6FB7DC51 0x0B71A8A7 0x00167F88
+act.range.griffinlooprange.beginner int 0x88B7A27F 0x51AF2B7E 0xE93F1518
+act.range_runs.griffinlooprange.beginner int 0x6FB7DC51 0x51AF2B7E 0xE93F1518
+act.range.griffinlooprange.intermediate int 0x88B7A27F 0xF2BE5437 0xE93F1518
+act.range_runs.griffinlooprange.intermediate int 0x6FB7DC51 0xF2BE5437 0xE93F1518
+act.range.griffinlooprange.advanced int 0x88B7A27F 0x0B71A8A7 0xE93F1518
+act.range_runs.griffinlooprange.advanced int 0x6FB7DC51 0x0B71A8A7 0xE93F1518
+act.range.griffincompoundrange.intermediate int 0x88B7A27F 0xF2BE5437 0x9D80E001
+act.range_runs.griffincompoundrange.intermediate int 0x6FB7DC51 0xF2BE5437 0x9D80E001
+act.range.griffincompoundrange.advanced int 0x88B7A27F 0x0B71A8A7 0x9D80E001
+act.range_runs.griffincompoundrange.advanced int 0x6FB7DC51 0x0B71A8A7 0x9D80E001
+act.range.griffincompoundrange.master int 0x88B7A27F 0xF21DA8B2 0x9D80E001
+act.range_runs.griffincompoundrange.master int 0x6FB7DC51 0xF21DA8B2 0x9D80E001
+act.range.griffinmazerange.intermediate int 0x88B7A27F 0xF2BE5437 0xD7E7A910
+act.range_runs.griffinmazerange.intermediate int 0x6FB7DC51 0xF2BE5437 0xD7E7A910
+act.range.griffinmazerange.advanced int 0x88B7A27F 0x0B71A8A7 0xD7E7A910
+act.range_runs.griffinmazerange.advanced int 0x6FB7DC51 0x0B71A8A7 0xD7E7A910
+act.range.griffinmazerange.master int 0x88B7A27F 0xF21DA8B2 0xD7E7A910
+act.range_runs.griffinmazerange.master int 0x6FB7DC51 0xF21DA8B2 0xD7E7A910
+act.range.griffinvillarange.intermediate int 0x88B7A27F 0xF2BE5437 0x29E41E4C
+act.range_runs.griffinvillarange.intermediate int 0x6FB7DC51 0xF2BE5437 0x29E41E4C
+act.range.griffinvillarange.advanced int 0x88B7A27F 0x0B71A8A7 0x29E41E4C
+act.range_runs.griffinvillarange.advanced int 0x6FB7DC51 0x0B71A8A7 0x29E41E4C
+act.range.griffinvillarange.master int 0x88B7A27F 0xF21DA8B2 0x29E41E4C
+act.range_runs.griffinvillarange.master int 0x6FB7DC51 0xF21DA8B2 0x29E41E4C
+act.range.rodgersalienrange.beginner int 0x88B7A27F 0x51AF2B7E 0x646A68FC
+act.range_runs.rodgersalienrange.beginner int 0x6FB7DC51 0x51AF2B7E 0x646A68FC
+act.range.rodgersalienrange.intermediate int 0x88B7A27F 0xF2BE5437 0x646A68FC
+act.range_runs.rodgersalienrange.intermediate int 0x6FB7DC51 0xF2BE5437 0x646A68FC
+act.range.rodgersalienrange.advanced int 0x88B7A27F 0x0B71A8A7 0x646A68FC
+act.range_runs.rodgersalienrange.advanced int 0x6FB7DC51 0x0B71A8A7 0x646A68FC
+act.range.rodgersalienrange.master int 0x88B7A27F 0xF21DA8B2 0x646A68FC
+act.range_runs.rodgersalienrange.master int 0x6FB7DC51 0xF21DA8B2 0x646A68FC
+act.range.rodgerscopsandrobbersrange.beginner int 0x88B7A27F 0x51AF2B7E 0x4F07285C
+act.range_runs.rodgerscopsandrobbersrange.beginner int 0x6FB7DC51 0x51AF2B7E 0x4F07285C
+act.range.rodgerscopsandrobbersrange.intermediate int 0x88B7A27F 0xF2BE5437 0x4F07285C
+act.range_runs.rodgerscopsandrobbersrange.intermediate int 0x6FB7DC51 0xF2BE5437 0x4F07285C
+act.range.rodgerscopsandrobbersrange.advanced int 0x88B7A27F 0x0B71A8A7 0x4F07285C
+act.range_runs.rodgerscopsandrobbersrange.advanced int 0x6FB7DC51 0x0B71A8A7 0x4F07285C
+act.range.rodgerscopsandrobbersrange.master int 0x88B7A27F 0xF21DA8B2 0x4F07285C
+act.range_runs.rodgerscopsandrobbersrange.master int 0x6FB7DC51 0xF21DA8B2 0x4F07285C
+act.range.rodgershuntingrange.beginner int 0x88B7A27F 0x51AF2B7E 0x39C71EEA
+act.range_runs.rodgershuntingrange.beginner int 0x6FB7DC51 0x51AF2B7E 0x39C71EEA
+act.range.rodgershuntingrange.intermediate int 0x88B7A27F 0xF2BE5437 0x39C71EEA
+act.range_runs.rodgershuntingrange.intermediate int 0x6FB7DC51 0xF2BE5437 0x39C71EEA
+act.range.rodgershuntingrange.advanced int 0x88B7A27F 0x0B71A8A7 0x39C71EEA
+act.range_runs.rodgershuntingrange.advanced int 0x6FB7DC51 0x0B71A8A7 0x39C71EEA
+act.range.rodgershuntingrange.master int 0x88B7A27F 0xF21DA8B2 0x39C71EEA
+act.range_runs.rodgershuntingrange.master int 0x6FB7DC51 0xF21DA8B2 0x39C71EEA
+act.range.rodgersmarketrange.beginner int 0x88B7A27F 0x51AF2B7E 0xC74F6967
+act.range_runs.rodgersmarketrange.beginner int 0x6FB7DC51 0x51AF2B7E 0xC74F6967
+act.range.rodgersmarketrange.intermediate int 0x88B7A27F 0xF2BE5437 0xC74F6967
+act.range_runs.rodgersmarketrange.intermediate int 0x6FB7DC51 0xF2BE5437 0xC74F6967
+act.range.rodgersmarketrange.advanced int 0x88B7A27F 0x0B71A8A7 0xC74F6967
+act.range_runs.rodgersmarketrange.advanced int 0x6FB7DC51 0x0B71A8A7 0xC74F6967
+act.range.rodgersmarketrange.master int 0x88B7A27F 0xF21DA8B2 0xC74F6967
+act.range_runs.rodgersmarketrange.master int 0x6FB7DC51 0xF21DA8B2 0xC74F6967
+act.range.rodgerssaloonrange.beginner int 0x88B7A27F 0x51AF2B7E 0xAB5F3DA1
+act.range_runs.rodgerssaloonrange.beginner int 0x6FB7DC51 0x51AF2B7E 0xAB5F3DA1
+act.range.rodgerssaloonrange.intermediate int 0x88B7A27F 0xF2BE5437 0xAB5F3DA1
+act.range_runs.rodgerssaloonrange.intermediate int 0x6FB7DC51 0xF2BE5437 0xAB5F3DA1
+act.range.rodgerssaloonrange.advanced int 0x88B7A27F 0x0B71A8A7 0xAB5F3DA1
+act.range_runs.rodgerssaloonrange.advanced int 0x6FB7DC51 0x0B71A8A7 0xAB5F3DA1
+act.range.rodgerssaloonrange.master int 0x88B7A27F 0xF21DA8B2 0xAB5F3DA1
+act.range_runs.rodgerssaloonrange.master int 0x6FB7DC51 0xF21DA8B2 0xAB5F3DA1
+act.range.rodgersundeadrange.beginner int 0x88B7A27F 0x51AF2B7E 0x8E14FB43
+act.range_runs.rodgersundeadrange.beginner int 0x6FB7DC51 0x51AF2B7E 0x8E14FB43
+act.range.rodgersundeadrange.intermediate int 0x88B7A27F 0xF2BE5437 0x8E14FB43
+act.range_runs.rodgersundeadrange.intermediate int 0x6FB7DC51 0xF2BE5437 0x8E14FB43
+act.range.rodgersundeadrange.advanced int 0x88B7A27F 0x0B71A8A7 0x8E14FB43
+act.range_runs.rodgersundeadrange.advanced int 0x6FB7DC51 0x0B71A8A7 0x8E14FB43
+act.range.rodgersundeadrange.master int 0x88B7A27F 0xF21DA8B2 0x8E14FB43
+act.range_runs.rodgersundeadrange.master int 0x6FB7DC51 0xF21DA8B2 0x8E14FB43
+act.drone_found.ambrosia bool 0x66593D26 0x00000000 0x3CD82F9F
+act.drone_route.ambrosia.routea int 0x9164BFEF 0x1F0298AB 0x3CD82F9F
+act.drone_tries.ambrosia.routea int 0x5A13AC35 0x1F0298AB 0x3CD82F9F
+act.drone_route.ambrosia.routeb int 0x9164BFEF 0x89ECEE7E 0x3CD82F9F
+act.drone_tries.ambrosia.routeb int 0x5A13AC35 0x89ECEE7E 0x3CD82F9F
+act.drone_route.ambrosia.routec int 0x9164BFEF 0x739EC1E2 0x3CD82F9F
+act.drone_tries.ambrosia.routec int 0x5A13AC35 0x739EC1E2 0x3CD82F9F
+act.drone_found.balsero bool 0x66593D26 0x00000000 0x51C2E05B
+act.drone_route.balsero.routea int 0x9164BFEF 0x1F0298AB 0x51C2E05B
+act.drone_tries.balsero.routea int 0x5A13AC35 0x1F0298AB 0x51C2E05B
+act.drone_route.balsero.routeb int 0x9164BFEF 0x89ECEE7E 0x51C2E05B
+act.drone_tries.balsero.routeb int 0x5A13AC35 0x89ECEE7E 0x51C2E05B
+act.drone_route.balsero.routec int 0x9164BFEF 0x739EC1E2 0x51C2E05B
+act.drone_tries.balsero.routec int 0x5A13AC35 0x739EC1E2 0x51C2E05B
+act.drone_found.buckskinswamp bool 0x66593D26 0x00000000 0xB9685140
+act.drone_route.buckskinswamp.routea int 0x9164BFEF 0x1F0298AB 0xB9685140
+act.drone_tries.buckskinswamp.routea int 0x5A13AC35 0x1F0298AB 0xB9685140
+act.drone_route.buckskinswamp.routeb int 0x9164BFEF 0x89ECEE7E 0xB9685140
+act.drone_tries.buckskinswamp.routeb int 0x5A13AC35 0x89ECEE7E 0xB9685140
+act.drone_route.buckskinswamp.routec int 0x9164BFEF 0x739EC1E2 0xB9685140
+act.drone_tries.buckskinswamp.routec int 0x5A13AC35 0x739EC1E2 0xB9685140
+act.drone_found.capri bool 0x66593D26 0x00000000 0xDEB3E8B0
+act.drone_route.capri.routea int 0x9164BFEF 0x1F0298AB 0xDEB3E8B0
+act.drone_tries.capri.routea int 0x5A13AC35 0x1F0298AB 0xDEB3E8B0
+act.drone_route.capri.routeb int 0x9164BFEF 0x89ECEE7E 0xDEB3E8B0
+act.drone_tries.capri.routeb int 0x5A13AC35 0x89ECEE7E 0xDEB3E8B0
+act.drone_route.capri.routec int 0x9164BFEF 0x739EC1E2 0xDEB3E8B0
+act.drone_tries.capri.routec int 0x5A13AC35 0x739EC1E2 0xDEB3E8B0
+act.drone_found.daltonisland bool 0x66593D26 0x00000000 0xBACBF749
+act.drone_route.daltonisland.routea int 0x9164BFEF 0x1F0298AB 0xBACBF749
+act.drone_tries.daltonisland.routea int 0x5A13AC35 0x1F0298AB 0xBACBF749
+act.drone_route.daltonisland.routeb int 0x9164BFEF 0x89ECEE7E 0xBACBF749
+act.drone_tries.daltonisland.routeb int 0x5A13AC35 0x89ECEE7E 0xBACBF749
+act.drone_route.daltonisland.routec int 0x9164BFEF 0x739EC1E2 0xBACBF749
+act.drone_tries.daltonisland.routec int 0x5A13AC35 0x739EC1E2 0xBACBF749
+act.drone_found.downtown bool 0x66593D26 0x00000000 0x1FC6D6C0
+act.drone_route.downtown.routea int 0x9164BFEF 0x1F0298AB 0x1FC6D6C0
+act.drone_tries.downtown.routea int 0x5A13AC35 0x1F0298AB 0x1FC6D6C0
+act.drone_route.downtown.routeb int 0x9164BFEF 0x89ECEE7E 0x1FC6D6C0
+act.drone_tries.downtown.routeb int 0x5A13AC35 0x89ECEE7E 0x1FC6D6C0
+act.drone_route.downtown.routec int 0x9164BFEF 0x739EC1E2 0x1FC6D6C0
+act.drone_tries.downtown.routec int 0x5A13AC35 0x739EC1E2 0x1FC6D6C0
+act.drone_found.draperisland bool 0x66593D26 0x00000000 0x085BCAEC
+act.drone_route.draperisland.routea int 0x9164BFEF 0x1F0298AB 0x085BCAEC
+act.drone_tries.draperisland.routea int 0x5A13AC35 0x1F0298AB 0x085BCAEC
+act.drone_route.draperisland.routeb int 0x9164BFEF 0x89ECEE7E 0x085BCAEC
+act.drone_tries.draperisland.routeb int 0x5A13AC35 0x89ECEE7E 0x085BCAEC
+act.drone_route.draperisland.routec int 0x9164BFEF 0x739EC1E2 0x085BCAEC
+act.drone_tries.draperisland.routec int 0x5A13AC35 0x739EC1E2 0x085BCAEC
+act.drone_found.hamlet bool 0x66593D26 0x00000000 0x46FD1BD8
+act.drone_route.hamlet.routea int 0x9164BFEF 0x1F0298AB 0x46FD1BD8
+act.drone_tries.hamlet.routea int 0x5A13AC35 0x1F0298AB 0x46FD1BD8
+act.drone_route.hamlet.routeb int 0x9164BFEF 0x89ECEE7E 0x46FD1BD8
+act.drone_tries.hamlet.routeb int 0x5A13AC35 0x89ECEE7E 0x46FD1BD8
+act.drone_route.hamlet.routec int 0x9164BFEF 0x739EC1E2 0x46FD1BD8
+act.drone_tries.hamlet.routec int 0x5A13AC35 0x739EC1E2 0x46FD1BD8
+act.drone_found.millport bool 0x66593D26 0x00000000 0x174FBA75
+act.drone_route.millport.routea int 0x9164BFEF 0x1F0298AB 0x174FBA75
+act.drone_tries.millport.routea int 0x5A13AC35 0x1F0298AB 0x174FBA75
+act.drone_route.millport.routeb int 0x9164BFEF 0x89ECEE7E 0x174FBA75
+act.drone_tries.millport.routeb int 0x5A13AC35 0x89ECEE7E 0x174FBA75
+act.drone_route.millport.routec int 0x9164BFEF 0x739EC1E2 0x174FBA75
+act.drone_tries.millport.routec int 0x5A13AC35 0x739EC1E2 0x174FBA75
+act.drone_found.moreausawmill bool 0x66593D26 0x00000000 0x7AC3C89B
+act.drone_route.moreausawmill.routea int 0x9164BFEF 0x1F0298AB 0x7AC3C89B
+act.drone_tries.moreausawmill.routea int 0x5A13AC35 0x1F0298AB 0x7AC3C89B
+act.drone_route.moreausawmill.routeb int 0x9164BFEF 0x89ECEE7E 0x7AC3C89B
+act.drone_tries.moreausawmill.routeb int 0x5A13AC35 0x89ECEE7E 0x7AC3C89B
+act.drone_route.moreausawmill.routec int 0x9164BFEF 0x739EC1E2 0x7AC3C89B
+act.drone_tries.moreausawmill.routec int 0x5A13AC35 0x739EC1E2 0x7AC3C89B
+act.drone_found.portgellhorn bool 0x66593D26 0x00000000 0x6F6A1339
+act.drone_route.portgellhorn.routea int 0x9164BFEF 0x1F0298AB 0x6F6A1339
+act.drone_tries.portgellhorn.routea int 0x5A13AC35 0x1F0298AB 0x6F6A1339
+act.drone_route.portgellhorn.routeb int 0x9164BFEF 0x89ECEE7E 0x6F6A1339
+act.drone_tries.portgellhorn.routeb int 0x5A13AC35 0x89ECEE7E 0x6F6A1339
+act.drone_route.portgellhorn.routec int 0x9164BFEF 0x739EC1E2 0x6F6A1339
+act.drone_tries.portgellhorn.routec int 0x5A13AC35 0x739EC1E2 0x6F6A1339
+act.drone_found.vicebeach bool 0x66593D26 0x00000000 0xDB188B8A
+act.drone_route.vicebeach.routea int 0x9164BFEF 0x1F0298AB 0xDB188B8A
+act.drone_tries.vicebeach.routea int 0x5A13AC35 0x1F0298AB 0xDB188B8A
+act.drone_route.vicebeach.routeb int 0x9164BFEF 0x89ECEE7E 0xDB188B8A
+act.drone_tries.vicebeach.routeb int 0x5A13AC35 0x89ECEE7E 0xDB188B8A
+act.drone_route.vicebeach.routec int 0x9164BFEF 0x739EC1E2 0xDB188B8A
+act.drone_tries.vicebeach.routec int 0x5A13AC35 0x739EC1E2 0xDB188B8A
+act.drone_found.waningsands bool 0x66593D26 0x00000000 0x928F6272
+act.drone_route.waningsands.routea int 0x9164BFEF 0x1F0298AB 0x928F6272
+act.drone_tries.waningsands.routea int 0x5A13AC35 0x1F0298AB 0x928F6272
+act.drone_route.waningsands.routeb int 0x9164BFEF 0x89ECEE7E 0x928F6272
+act.drone_tries.waningsands.routeb int 0x5A13AC35 0x89ECEE7E 0x928F6272
+act.drone_route.waningsands.routec int 0x9164BFEF 0x739EC1E2 0x928F6272
+act.drone_tries.waningsands.routec int 0x5A13AC35 0x739EC1E2 0x928F6272
+act.drone_found.watsonbay bool 0x66593D26 0x00000000 0x787E4C22
+act.drone_route.watsonbay.routea int 0x9164BFEF 0x1F0298AB 0x787E4C22
+act.drone_tries.watsonbay.routea int 0x5A13AC35 0x1F0298AB 0x787E4C22
+act.drone_route.watsonbay.routeb int 0x9164BFEF 0x89ECEE7E 0x787E4C22
+act.drone_tries.watsonbay.routeb int 0x5A13AC35 0x89ECEE7E 0x787E4C22
+act.drone_route.watsonbay.routec int 0x9164BFEF 0x739EC1E2 0x787E4C22
+act.drone_tries.watsonbay.routec int 0x5A13AC35 0x739EC1E2 0x787E4C22
+act.count_races_won int 0xD70BB3FC 0x00000000 0x5B5EEFFE
+act.count_drones_found int 0xA628B460 0x00000000 0x5B5EEFFE
+act.count_drones_flown int 0xED95C41D 0x00000000 0x5B5EEFFE
+act.count_range_medals int 0xCC1C74F4 0x00000000 0x5B5EEFFE

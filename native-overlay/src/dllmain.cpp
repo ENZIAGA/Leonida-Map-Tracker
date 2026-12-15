@@ -131,7 +131,7 @@ void scriptMain() {
     g_bridge.gameVersion = vh::api().getGameVersion ? vh::api().getGameVersion() : 0u;
 
     auto dataDir = resolvePluginDataDir(g_module);
-    vh::log("Initializing LeonidaNativeMap v1.11 (base=0x%llX build=%u data=%s)",
+    vh::log("Initializing LeonidaNativeMap v1.12 (base=0x%llX build=%u data=%s)",
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
             dataDir.string().c_str());
@@ -219,9 +219,11 @@ void scriptMain() {
     // stat 0xA74BEE3D), qualifiers of the owner story000. Found at load: reported without a position
     // (t: its marker; j, m: learnt marker or complete pool); found later: with the player's position
     // and recent path (a base jump is reported at the landing, its marker is the take-off).
+    // Activities (1.12: kinds d, h, a) have exact markers and are reported without a position too.
     struct StatItem {
         uint32_t hash = 0;
         char kind = 't';
+        lmap::GameStat stat;
         bool reported = false;
     };
     std::vector<StatItem> statItems;
@@ -230,18 +232,13 @@ void scriptMain() {
         const bool statsOk = vh::nativeAvailable(ID_STAT_ID_GET_BOOL) && vh::nativeAvailable(ID_STAT_ID_GET_INT);
         if (g_bridge.gameVersion == kSyncBuild && statsOk && gameItems.load(dataDir / "data" / "game_items.txt")) {
             for (const auto& item : gameItems.items()) {
-                if (item.kind == 't' || item.kind == 'j' || item.kind == 'm' || item.kind == 'r' || item.kind == 'q') {
-                    statItems.push_back({item.hash, item.kind});
-                }
+                lmap::GameStat stat;
+                if (lmap::gameStatOf(item, stat)) statItems.push_back({item.hash, item.kind, stat});
             }
         }
-        vh::log("Game sync: scanning %zu stunts, meditation spots and robbery locations through the game's stats",
+        vh::log("Game sync: scanning %zu stunts, meditation spots, robbery locations and activities through the game's stats",
                 statItems.size());
     }
-    const uint32_t kStatCompletionState = joaat("completionstate");
-    constexpr uint32_t kStatMeditationSpot = 0xA74BEE3Du;
-    const uint32_t kStatRobbed = joaat("robbed");  // robberies at a location: robbed at least once when > 0
-    const uint32_t kOwnerStory = joaat("story000");
     size_t statCursor = 0;
     bool statBaselineDone = false;
     uint64_t statResumeTick = 0;
@@ -287,6 +284,23 @@ void scriptMain() {
                                vh::nativeAvailable(ID_STAT_ID_GET_INT);
     std::vector<std::string> statProbeResults;
     size_t statProbeCursor = 0;
+    // Then, every five seconds, the activities again: each change goes to stat_watch.txt with where
+    // the player is and went (a race starts far from its end).
+    lmap::StatWatch statWatch;
+    size_t watchCursor = 0;
+    uint64_t watchResumeTick = 0;
+    bool watchStarted = false;
+    std::vector<std::string> watchChanges;
+    std::vector<std::pair<double, double>> watchPath;
+    auto readProbeStat = [](const lmap::StatProbeEntry& e, uint32_t owner, int& valid, int& ok) {
+        uint64_t statId[4];
+        lmap::makeStatId(e.base, e.qualifier, owner, statId);
+        valid = vh::invoke<int>(ID_STAT_ID_IS_VALID, reinterpret_cast<uint64_t>(statId)) != 0 ? 1 : 0;
+        uint64_t value = 0;
+        ok = vh::invoke<int>(e.isBool ? ID_STAT_ID_GET_BOOL : ID_STAT_ID_GET_INT,
+                             reinterpret_cast<uint64_t>(statId), reinterpret_cast<uint64_t>(&value)) != 0 ? 1 : 0;
+        return static_cast<int>(static_cast<int32_t>(value & 0xFFFFFFFFull));
+    };
     const bool probeExtra = vh::nativeAvailable(ID_COLLECTABLE_GET_NUM_TURNED_IN) && vh::nativeAvailable(ID_COLLECTABLE_GET_CATEGORY) &&
                             vh::nativeAvailable(ID_COLLECTABLE_GET_SUBCATEGORY) && vh::nativeAvailable(ID_COLLECTABLE_CATEGORY_GET_NUM_FOUND) &&
                             vh::nativeAvailable(ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES);
@@ -527,38 +541,37 @@ void scriptMain() {
                 if (item.reported) continue;
                 uint64_t statId[4];
                 uint64_t value = 0;
-                bool done = false;
-                if (item.kind == 'm') {
-                    lmap::makeStatId(kStatMeditationSpot, item.hash, kOwnerStory, statId);
-                    done = vh::invoke<int>(ID_STAT_ID_GET_BOOL, reinterpret_cast<uint64_t>(statId),
-                                           reinterpret_cast<uint64_t>(&value)) != 0 && (value & 0xFFFFFFFFull) != 0;
-                } else {
-                    const bool robbery = item.kind == 'r' || item.kind == 'q';
-                    lmap::makeStatId(robbery ? kStatRobbed : kStatCompletionState, item.hash, kOwnerStory, statId);
-                    done = vh::invoke<int>(ID_STAT_ID_GET_INT, reinterpret_cast<uint64_t>(statId),
-                                           reinterpret_cast<uint64_t>(&value)) != 0 && (value & 0xFFFFFFFFull) != 0;
-                }
-                if (!done) continue;
+                lmap::makeStatId(item.stat.base, item.stat.qualifier, item.stat.owner, statId);
+                const bool answered = vh::invoke<int>(item.stat.isBool ? ID_STAT_ID_GET_BOOL : ID_STAT_ID_GET_INT,
+                                                      reinterpret_cast<uint64_t>(statId),
+                                                      reinterpret_cast<uint64_t>(&value)) != 0;
+                if (!answered || !item.stat.done(static_cast<uint32_t>(value & 0xFFFFFFFFull))) continue;
                 item.reported = true;
-                if (item.kind == 't' || item.kind == 'r' || !statBaselineDone || !tel.valid) {
+                if (!lmap::isPoolKind(item.kind) || !statBaselineDone || !tel.valid) {
                     g_bridge.pushFound(item.hash);
                 } else {
                     g_bridge.pushFoundAt(item.hash, tel.wx, tel.wy, recentPath);
                 }
             }
             if (statCursor >= statItems.size()) {
-                size_t stunts = 0, baseJumps = 0, spots = 0, robbed = 0;
+                size_t stunts = 0, baseJumps = 0, spots = 0, robbed = 0, drones = 0, challenges = 0, courses = 0;
                 for (const auto& item : statItems) {
                     if (!item.reported) continue;
                     stunts += item.kind == 't' ? 1 : 0;
                     baseJumps += item.kind == 'j' ? 1 : 0;
                     spots += item.kind == 'm' ? 1 : 0;
                     robbed += (item.kind == 'r' || item.kind == 'q') ? 1 : 0;
+                    drones += item.kind == 'd' ? 1 : 0;
+                    challenges += item.kind == 'h' ? 1 : 0;
+                    courses += item.kind == 'a' ? 1 : 0;
                 }
-                if (stunts + baseJumps + spots + robbed != statLastLogged) {
-                    statLastLogged = stunts + baseJumps + spots + robbed;
+                const size_t total = stunts + baseJumps + spots + robbed + drones + challenges + courses;
+                if (total != statLastLogged) {
+                    statLastLogged = total;
                     vh::log("Game sync: %zu stunts, %zu base jumps, %zu meditation spots, %zu robbery locations done (game stats)",
                             stunts, baseJumps, spots, robbed);
+                    vh::log("Game sync: %zu drone routes flown, %zu race challenges and %zu shooting range courses with a medal",
+                            drones, challenges, courses);
                 }
                 statCursor = 0;
                 statBaselineDone = true;
@@ -610,19 +623,16 @@ void scriptMain() {
             for (int n = 0; n < 24 && statProbeCursor < statProbes.size(); ++n, ++statProbeCursor) {
                 const auto& e = statProbes[statProbeCursor];
                 std::string line = e.label;
-                for (int o = 0; o < 2; ++o) {
-                    const uint32_t owner = o == 0 ? 0u : story000;
+                for (int o = e.hasOwner ? 1 : 0; o < 2; ++o) {
+                    const uint32_t owner = e.hasOwner ? e.owner : (o == 0 ? 0u : story000);
                     // The game reads 32-bit fields {base, qualifier, owner}: probe 2 showed the owner in the second
                     // 64-bit slot (story000 counters answer) and a qualifier in the third ignored. For the gang
                     // locations the location is the owner (Save Garage gangs.py), which is why {base, location} works.
-                    uint64_t statId[4] = {static_cast<uint64_t>(e.base) | (static_cast<uint64_t>(e.qualifier) << 32), owner, 0, 0};
-                    const int valid = vh::invoke<int>(ID_STAT_ID_IS_VALID, reinterpret_cast<uint64_t>(statId)) != 0 ? 1 : 0;
-                    uint64_t value = 0;
-                    const int ok = vh::invoke<int>(e.isBool ? ID_STAT_ID_GET_BOOL : ID_STAT_ID_GET_INT,
-                                                   reinterpret_cast<uint64_t>(statId), reinterpret_cast<uint64_t>(&value)) != 0 ? 1 : 0;
+                    int valid = 0, ok = 0;
+                    const int value = readProbeStat(e, owner, valid, ok);
                     char part[96];
-                    std::snprintf(part, sizeof(part), " | owner %s: valid=%d ok=%d value=%d", o == 0 ? "0" : "story000",
-                                  valid, ok, static_cast<int>(static_cast<int32_t>(value & 0xFFFFFFFFull)));
+                    std::snprintf(part, sizeof(part), " | owner %s: valid=%d ok=%d value=%d",
+                                  e.hasOwner ? "given" : (o == 0 ? "0" : "story000"), valid, ok, value);
                     line += part;
                 }
                 statProbeResults.push_back(line);
@@ -640,7 +650,7 @@ void scriptMain() {
                     if (it == sums.end()) { sums.push_back({group, Sum{}}); it = sums.end() - 1; }
                     it->second.lines++;
                     for (int o = 0; o < 2; ++o) {
-                        const std::string tag = o == 0 ? "owner 0: " : "owner story000: ";
+                        const std::string tag = o == 0 ? "owner 0: " : statProbes[i].hasOwner ? "owner given: " : "owner story000: ";
                         const size_t at = statProbeResults[i].find(tag);
                         if (at == std::string::npos) continue;
                         int valid = 0, ok = 0, value = 0;
@@ -650,10 +660,52 @@ void scriptMain() {
                     }
                 }
                 for (const auto& [group, sum] : sums) {
-                    vh::log("Stat probe: %s: %d line(s); owner 0: %d answered, %d non-zero; owner story000: %d answered, %d non-zero",
+                    vh::log("Stat probe: %s: %d line(s); owner 0: %d answered, %d non-zero; owner story000 or given: %d answered, %d non-zero",
                             group.c_str(), sum.lines, sum.ok[0], sum.set[0], sum.ok[1], sum.set[1]);
                 }
                 vh::log("Stat probe: done (stat_probe_results.txt)");
+            }
+        }
+        if (!statProbeResults.empty() && statProbeCursor >= statProbes.size() && tel.valid && ticks >= watchResumeTick) {
+            const uint32_t story000 = joaat("story000");
+            for (int n = 0; n < 24 && watchCursor < statProbes.size(); ++watchCursor) {
+                const auto& e = statProbes[watchCursor];
+                if (!lmap::StatWatch::watched(e.label)) continue;
+                ++n;
+                int valid = 0, ok = 0, before = 0;
+                const int value = readProbeStat(e, e.hasOwner ? e.owner : story000, valid, ok);
+                if (ok && statWatch.changed(watchCursor, value, before)) {
+                    watchChanges.push_back(e.label + " " + std::to_string(before) + " -> " + std::to_string(value));
+                }
+            }
+            if (watchCursor >= statProbes.size()) {
+                watchCursor = 0;
+                watchResumeTick = ticks + 200;
+                watchPath.emplace_back(tel.wx, tel.wy);
+                if (watchPath.size() > 240) watchPath.erase(watchPath.begin());
+                if (!watchStarted || !watchChanges.empty()) {
+                    std::ofstream out(dataDir / "stat_watch.txt", std::ios::app);
+                    SYSTEMTIME now{};
+                    GetLocalTime(&now);
+                    char head[96];
+                    std::snprintf(head, sizeof(head), "[%02u/%02u %02u:%02u:%02u] (%.0f, %.0f) ", now.wDay, now.wMonth,
+                                  now.wHour, now.wMinute, now.wSecond, tel.wx, tel.wy);
+                    if (!watchStarted) {
+                        out << head << "watching the activities\n";
+                        vh::log("Stat watch: watching the activities (stat_watch.txt)");
+                    }
+                    for (const auto& change : watchChanges) {
+                        out << head << change << '\n';
+                        vh::log("Stat watch: %s", change.c_str());
+                    }
+                    if (!watchChanges.empty()) {
+                        out << "  path";
+                        for (const auto& [x, y] : watchPath) out << ' ' << std::llround(x) << ',' << std::llround(y);
+                        out << '\n';
+                    }
+                    watchStarted = true;
+                    watchChanges.clear();
+                }
             }
         }
 

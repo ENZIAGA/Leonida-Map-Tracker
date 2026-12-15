@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.11`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.12`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -120,6 +120,18 @@ Le jeu compte les braquages de chaque lieu dans la statistique `robbed.<lieu>` d
 
 La liste des 175 lieux (code, type, nom) vient de `engine/robberies.py` de Save Garage. Le générateur les relie aux marqueurs du groupe « Robberies » par le nom ; la carte écrit les banques et prêts « <lieu> <marque> [Big] Bank » là où le jeu écrit « <marque> - <lieu> », et la taille indiquée par Save Garage ne correspond pas toujours au classement de la carte : le nom de la bonne taille est essayé d'abord, les autres formes ensuite parmi les marqueurs libres. Résultat : 160 lieux reliés exactement (type `r`), 4 noms présents deux fois sur la carte (deux grandes Lombank d'Ocean Beach, trois paires de supérettes) en familles de deux départagées par position (type `q`), 7 lieux sans marqueur ignorés. Distributeurs, coffres-forts, labos et contacts ne sont pas dans cette liste.
 
+### Drones, défis de course et stands de tir (depuis la 1.12)
+
+Statistiques lues avec `STAT_ID_GET_INT`, vérifiées en jeu le 15 décembre 2026 avec la sonde (`lmap::gameStatOf` donne la statistique et le seuil de chaque type) :
+
+- type `d`, parcours de drone : `completionstate.<routea|routeb|routec>`, propriétaire = le lieu (`draperisland`…) ; 1 terminé, 3 sous le temps à battre. Coché dès 1. La description du marqueur donne le lieu (« Type ») et le numéro du parcours ;
+- type `h`, défi de course : `highestmedal.<défi>`, propriétaire `story000` ; 1 terminé sans médaille, 2 bronze, 3 argent, 4 or. Coché dès 2 ;
+- type `a`, niveau d'un stand de tir : `highestmedal.<beginner|intermediate|advanced|master>`, propriétaire = le stand (`rodgersundeadrange`…), même échelle. Les niveaux d'un stand forment un lot : son marqueur est coché quand tous ont au moins le bronze.
+
+Les lignes `d` et `a` de `data/game_items.txt` portent en plus le propriétaire et le qualificatif ; leur premier champ est le code de « propriétaire.qualificatif ». Les noms viennent de Save Garage ; cinq défis qu'il ne connaît que par leur code ont été retrouvés par calcul (`scripts/make_stat_probe.py`). Vérifiés en jeu par une activité : le parcours « Draper Island Terminal », le défi « Dirt Track Trial » et le stand Zombie (Novice). « Speedway Trial » de Boone (`hamletambienttimetrial`) est relié par élimination.
+
+Courses : le jeu les compte par code (`raceswon.<code>`, victoires seulement), sans nom connu, et plusieurs partent du même endroit ; elles ne sont pas reliées. Seule « Mud Club - Oval - Skid Loop » est identifiée (`e9bf7da0`).
+
 ### Rattrapage au chargement des familles par position (depuis la 1.4)
 
 Aucune fonction du jeu ne donne la position d'un objet à collectionner (vérifié dans la table des natives du build `1794606036` : seules existent les fonctions de comptage et de catégorie). Au chargement, le mod sait donc qu'un objet d'une famille par position est trouvé, sans savoir lequel des marqueurs c'est. Trois cas sont rattrapés :
@@ -211,7 +223,7 @@ Désactivés par défaut, à activer dans `LeonidaNativeMap.ini` le temps d'une 
 | `minimap_blip_catalog=1` | pose une fois les noms de `data/minimap_catalog.txt` autour du joueur, pendant cinq minutes, pour savoir quelles icônes existent |
 | `cursor_probe=1` | dessine sur la grande carte le centre de la carte (cyan) et le point visé (magenta), qui est sous le sélecteur de la manette |
 | `cursor_probe=2` | en plus, relève dans `cursor_probe.txt` ce qui change dans les objets de la carte |
-| `stat_probe=1` | lit une fois les statistiques du jeu listées dans `data/stat_probe.txt` (cascades, points de méditation, compteurs ; fichier produit par `scripts/make_stat_probe.py --save-garage <checkout>`) et écrit les réponses dans `stat_probe_results.txt`, avec un résumé par famille dans `ViceHook.log`. Rien n'est coché |
+| `stat_probe=1` | lit une fois les statistiques du jeu listées dans `data/stat_probe.txt` (cascades, points de méditation, compteurs ; fichier produit par `scripts/make_stat_probe.py --save-garage <checkout>`) et écrit les réponses dans `stat_probe_results.txt`, avec un résumé par famille dans `ViceHook.log`. Relit ensuite toutes les cinq secondes les activités (lignes `act.` : courses, défis, drones, stands de tir) et ajoute chaque changement à `stat_watch.txt`, avec la position et le trajet du joueur. Rien n'est coché |
 | fichier `probe_names.txt` | interroge le jeu sur chaque nom ou code (`0x…`) et écrit ses réponses dans `probe_results.txt` |
 
 ## Non versionné
