@@ -443,6 +443,15 @@ void OverlayWindow::threadMain() {
                     const GameItem* item = gameItems.find(at.hash);
                     const auto* pool = item ? gameItems.pool(item->progressKey) : nullptr;
                     if (!pool) continue;
+                    if (isCounterKind(item->kind)) {
+                        const CounterReach reach = counterReach(item->kind);
+                        double away = 0.0;
+                        const std::string towed = m_state.data.nearestKeyAlong(*pool, at.trail, at.wx, at.wy, reach.fromPlayer, reach.fromPath, &away);
+                        vh::log("Game sync: %s counted by the game at (%.0f, %.0f): %s, %.0f m from the path",
+                                item->progressKey.c_str(), at.wx, at.wy, towed.empty() ? "no marker near" : towed.c_str(), away);
+                        if (!towed.empty()) positionMarked += m_state.data.markCollectedKeys({towed});
+                        continue;
+                    }
                     if (isPoolKind(item->kind)) {
                         std::vector<std::string> known;
                         gameSyncResolver.resolve(gameItems, {at.hash}, known, &learnedItems);

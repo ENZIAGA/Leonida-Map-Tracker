@@ -15,6 +15,7 @@ bool GameItemMap::load(const std::filesystem::path& path) {
     m_sets.clear();
     m_pools.clear();
     m_poolItems.clear();
+    m_companions.clear();
     std::ifstream f(path);
     if (!f.is_open()) return false;
     std::string line;
@@ -28,6 +29,10 @@ bool GameItemMap::load(const std::filesystem::path& path) {
         }
         if (hashHex == "@") {  // "@ <pool name> <progress key>"
             m_pools[kind].push_back(key);
+            continue;
+        }
+        if (hashHex == "+") {  // "+ <progress key> <progress key ticked with it>"
+            m_companions[kind].push_back(key);
             continue;
         }
         if (hashHex.size() != 8 || kind.size() != 1) continue;
@@ -44,6 +49,9 @@ bool GameItemMap::load(const std::filesystem::path& path) {
             item.statOwner = static_cast<uint32_t>(std::strtoul(owner.c_str(), nullptr, 16));
             item.statQualifier = static_cast<uint32_t>(std::strtoul(qualifier.c_str(), nullptr, 16));
             if (item.statOwner == 0 || item.statQualifier == 0) continue;
+        }
+        if (item.kind == 'v') {  // "<id> v <set> <races of the circuit>"
+            if (!(in >> item.statMinimum) || item.statMinimum == 0) continue;
         }
         if (m_byHash.emplace(item.hash, m_items.size()).second) {
             if (isSetKind(item.kind)) m_sets[item.progressKey].memberCount++;
@@ -69,6 +77,7 @@ bool gameStatOf(const GameItem& item, GameStat& out) {
             break;
         case 'r':
         case 'q':
+        case 'x':
             stat.base = joaat("robbed");
             break;
         case 'd':  // 1 flown, 3 flown under the par time
@@ -85,6 +94,14 @@ bool gameStatOf(const GameItem& item, GameStat& out) {
             stat.owner = item.statOwner;
             stat.qualifier = item.statQualifier;
             stat.minimum = 2;
+            break;
+        case 'y':  // all optional tasks together
+            stat.base = item.hash;
+            stat.qualifier = 0;
+            break;
+        case 'v':
+            stat.base = joaat("uniqueraceswon");
+            stat.minimum = item.statMinimum;
             break;
         default:
             return false;
@@ -263,6 +280,7 @@ void GameSyncResolver::resolve(const GameItemMap& map, const std::vector<uint32_
             completePool(map, item->progressKey, outKeys);
             continue;
         }
+        if (isCounterKind(item->kind)) continue;  // a count says nothing about the place
         if (isPoolKind(item->kind)) {
             const auto* pool = map.pool(item->progressKey);
             const std::string* key = learned ? learned->find(hash) : nullptr;
@@ -278,6 +296,9 @@ void GameSyncResolver::resolve(const GameItemMap& map, const std::vector<uint32_
         }
         if (!isSetKind(item->kind)) {
             outKeys.push_back(item->progressKey);
+            if (const auto* with = map.companions(item->progressKey)) {
+                outKeys.insert(outKeys.end(), with->begin(), with->end());
+            }
             continue;
         }
         auto setIt = map.sets().find(item->progressKey);

@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also when run with python -I
-from game_item_rules import KENTON_SET, activity_lines, build_matches, kenton_block, norm  # noqa: E402
+from game_item_rules import KENTON_SET, activity_lines, atm_lines, build_matches, circuit_lines, kenton_block, lab_lines, norm, safe_lines  # noqa: E402
 
 # Markers of the mixed pools (several map categories the game does not tell apart):
 # MapGenie group or category names, or a callable on (group, category, marker).
@@ -216,6 +216,8 @@ def save_garage_names(engine_dir):
     items += [(key, "Unidentified reading material #%d" % n) for n, key in enumerate(coll.MAGAZINE_UNNAMED.values(), 1)]
     weapons = [(key, gamelabels.QUALIFIER_LABELS[key]) for key in weapontypes.KITS if key in gamelabels.QUALIFIER_LABELS]
     operations = [(key, value[1] if isinstance(value, (tuple, list)) else str(value)) for key, value in gangs._MAP.items()]
+    # Not one of the 39 that count for 100 %, but a place of the map with the same statistic
+    operations += [(key, value[0]) for key, value in gangs._NOT.items() if value[0] == "Illegal Goods Store"]
     return items, weapons, operations
 
 
@@ -382,6 +384,14 @@ def main():
     for kind, label in (("d", "drone routes"), ("h", "race challenges"), ("a", "shooting range courses")):
         per_category[label] = sum(1 for line in activities if line.split()[1] == kind)
 
+    circuits = circuit_lines(mapgenie)
+    safes = safe_lines(mapgenie)
+    atms = atm_lines(mapgenie)
+    lines += circuits + safes + atms + lab_lines(mapgenie)
+    per_category["pool atm_tow"] = len(atms) - 1
+    per_category["race circuits"] = sum(1 for line in circuits if line.split()[1] == "v")
+    per_category["safes, with their operation"] = len(safes)
+
     if args.categories:
         counters = category_counters(Path(args.categories), lines, mapgenie, categories)
         lines += counters
@@ -395,6 +405,10 @@ def main():
         "# Kinds t/j: stunts (stat completionstate), m: meditation spots (stat 0xA74BEE3D), read by the mod (1.7)",
         "# Kinds r/q: robbery locations (stat robbed), r: exact marker, q: name used twice, by position (1.8)",
         "# Kinds d/h/a: drone routes, race challenges, shooting range courses (1.12; d and a: owner and qualifier of the stat)",
+        "# Kind v: race circuit and its number of races (stat uniqueraceswon), all won = its markers, a set (1.13)",
+        "# Kind x: counter without places, towed ATMs (stat robbed), by position at each rise (1.13)",
+        "# Kind y: the same with the count of all optional tasks, for the labs (1.13)",
+        "# Lines +: marker ticked with another one, the safes of an illegal operation (1.13)",
     ]
     Path(args.out).write_text("\n".join(header + lines) + "\n", encoding="ascii")
     print("%d items written to %s" % (len(lines), args.out))

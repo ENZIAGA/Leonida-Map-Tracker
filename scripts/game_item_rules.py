@@ -13,6 +13,7 @@ Each rule was checked in game against markers already marked by hand:
 """
 
 import collections
+import math
 import re
 import unicodedata
 
@@ -20,6 +21,8 @@ CARD_ALIASES = {"rightwing": "right wing", "junior taufua": "tusi taufua"}
 # Treasure names as written in the wreck descriptions -> title of the treasure marker.
 TREASURE_ALIASES = {"cermonial knife": "ceremonial knife", "santa eulalia bell": "sierra santa bell"}
 KENTON_SET = "kenton_wrecks"
+# Name of an illegal operation in Save Garage -> title of its marker, when they differ.
+OPERATION_ALIASES = {"m7 compound": "nova auto junkyard"}
 
 
 def kenton_block(table, mapgenie):
@@ -84,7 +87,7 @@ def build_matches(table, found, mapgenie):
             continue
         marker = None
         if category == "gang_operations":
-            hits = operations.get(norm(name), [])
+            hits = operations.get(OPERATION_ALIASES.get(norm(name), norm(name)), [])
             marker = hits[0] if len(hits) == 1 else None
         elif category == "weapons":
             key = norm(name)
@@ -185,6 +188,62 @@ def activity_lines(mapgenie):
     return drones + challenges + courses + sets
 
 
+# Race circuits: map category -> the game's group (stat uniqueraceswon.<group>, different races won there).
+RACE_CIRCUITS = {
+    "Hit 'n' Run VC": "vcgroup",
+    "Thrillbilly Mud Club": "thrillbillymudclubgroup",
+    "Gellhorn Raceway": "gellhornracewaygroup",
+    "Hamlet Boone Speedway": "hamletboonespeedwaygroup",
+    "Ambrosia Raceway": "ambrosiagroup",
+    "Animal Crackers": "lcgroup",
+}
+SAFE_MAX_DIST = 120.0  # the farthest safe is 105 m from the marker of its operation
+
+
+def circuit_lines(mapgenie):
+    """Race circuits (kind v): the game's group, how many races it has, and their markers (a set). The game
+    does not tell which race is which marker, so a circuit is ticked once all its races are won."""
+    categories = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
+    out = []
+    for category, group in RACE_CIRCUITS.items():
+        keys = ["mg:%d" % m["id"] for m in mapgenie["markers"] if categories[m["catId"]] == category]
+        out.append("%08X v %s %d" % (joaat(group), group, len(keys)))
+        out += ["= %s %s" % (group, key) for key in keys]
+    return out
+
+
+def safe_lines(mapgenie):
+    """"+ <operation> <safe>": the map's safes are key valuables of illegal operations, and the game only calls
+    an operation cleared once its key valuables are looted. Each safe goes with the nearest operation."""
+    categories = {c["id"]: (g["name"], c["name"]) for g in mapgenie["groups"] for c in g["categories"]}
+    operations = [m for m in mapgenie["markers"] if categories[m["catId"]][0] == "Illegal Operations"]
+    out = []
+    for safe in mapgenie["markers"]:
+        if categories[safe["catId"]][1] != "Safe":
+            continue
+        dist = lambda m: math.hypot(m["wx"] - safe["wx"], m["wy"] - safe["wy"])  # noqa: E731
+        nearest = min(operations, key=dist)
+        if dist(nearest) <= SAFE_MAX_DIST:
+            out.append("+ mg:%d mg:%d" % (nearest["id"], safe["id"]))
+    return out
+
+
+def atm_lines(mapgenie):
+    """Towable ATMs (kind x): the game counts the towed ones (robbed.atmrobberylocations, checked in game) without
+    saying where, so the mod ticks the one the player was at. The ordinary ATMs of the map are services."""
+    categories = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
+    return ["%08X x atm_tow" % joaat("atmrobberylocations")] + [
+        "@ atm_tow mg:%d" % m["id"] for m in mapgenie["markers"] if categories[m["catId"]] == "ATM (Towable)"]
+
+
+def lab_lines(mapgenie):
+    """Labs (kind y): finishing one raises the count of optional tasks, the only statistic seen to move in game;
+    the mod ticks the lab when the player is right there."""
+    categories = {c["id"]: c["name"] for g in mapgenie["groups"] for c in g["categories"]}
+    return ["%08X y lab" % joaat("sidetaskscompleted")] + [
+        "@ lab mg:%d" % m["id"] for m in mapgenie["markers"] if categories[m["catId"]] == "Kitty Litter Lab"]
+
+
 def load_item_table(path):
     """data/game_items.txt -> ({hash: (kind, key or set/pool name)}, {set: [keys]}, {set: [member hashes]})."""
     from pathlib import Path
@@ -195,7 +254,7 @@ def load_item_table(path):
             continue
         if parts[0] == "=":
             sets[parts[1]].append(parts[2])
-        elif parts[0] != "@":
+        elif parts[0] not in ("@", "+"):
             items[int(parts[0], 16)] = (parts[1], parts[2])
             if parts[1] == "s":
                 set_members[parts[2]].append(int(parts[0], 16))

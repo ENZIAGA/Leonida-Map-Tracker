@@ -556,6 +556,29 @@ std::string MapDataStore::nearestUncollectedKeyAlong(const std::vector<std::stri
     return best;
 }
 
+std::string MapDataStore::nearestKeyAlong(const std::vector<std::string>& keys,
+                                          const std::vector<std::pair<double, double>>& path, double wx, double wy,
+                                          double maxFromPlayer, double maxDist, double* outDist) {
+    ensureKeyIndex();
+    std::string best;
+    double bestDist = maxDist;
+    for (const auto& key : keys) {
+        auto it = m_keyIndex.find(key);
+        if (it == m_keyIndex.end()) continue;
+        const Marker& m = datasetFor(it->second.source).markers[it->second.index];
+        if (std::hypot(m.wx - wx, m.wy - wy) > maxFromPlayer) continue;
+        for (const auto& [px, py] : path) {
+            const double dist = std::hypot(m.wx - px, m.wy - py);
+            if (dist <= bestDist) {
+                bestDist = dist;
+                best = key;
+            }
+        }
+    }
+    if (outDist && !best.empty()) *outDist = bestDist;
+    return best;
+}
+
 void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double wy, double maxDist,
                                       size_t maxCount, std::vector<NearbyMarker>& out) const {
     out.clear();

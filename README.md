@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Version 1.12</b> ·
+  <b>Version 1.13</b> ·
   build du jeu <code>1794606036</code> ·
   VODKA + ViceHook 0.3.3 ·
   par <b>Dimouch-Mod</b><br>
@@ -92,7 +92,7 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 |---|---|---|
 | Cartes à collectionner, flamants, boîtes à livres, doublons d'or, 46 des 100 paniers de basket | ✅ au chargement de la partie | ✅ tout seul |
 | Épaves de Kenton et leurs trésors | ✅ en bloc, quand tous les trésors d'une épave sont trouvés | ✅ en bloc |
-| Opérations illégales (38) | ✅ pour les lieux que le jeu déclare nettoyés | ✅ tout seul |
+| Opérations illégales (40) et leurs coffres-forts (40) | ✅ pour les lieux que le jeu déclare nettoyés | ✅ tout seul |
 | Variantes d'armes uniques (98) | ✅ quand l'arme est dans l'inventaire du personnage joué | ✅ à l'obtention |
 | Magazines, livres et BD | ✋ à la main | ✅ par le compteur du jeu, le plus proche dans un rayon de 60 m |
 | Art urbain AHOL, montres, météorites, autres paniers, tatouages et coiffures de magazine, lieux WAiNK, découvertes sous-marines, objets sans nom | ✋ à la main, sauf : famille entièrement trouvée (art urbain, montres, tatouages, styles de Lucia, quatre séries de cartes) et objet déjà reconnu une fois par le mod | ✅ le plus proche dans un rayon de 60 m |
@@ -103,7 +103,10 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 | Drones Top Fun (42 parcours) | ✅ au chargement, dès qu'un parcours a été terminé | ✅ tout seul |
 | Défis de course (13) | ✅ au chargement, dès le bronze | ✅ tout seul |
 | Stands de tir (12) | ✅ au chargement, quand tous les niveaux du stand ont au moins le bronze | ✅ tout seul |
-| Courses, distributeurs, coffres-forts, labos, contacts | ✋ à la main | ✋ à la main |
+| Courses (40) | ✅ par circuit entier, quand toutes ses courses sont gagnées | ✅ par circuit entier |
+| Distributeurs remorquables (127) | ✋ à la main | ✅ celui que vous venez d'arracher |
+| Labos (20) | ✋ à la main | ✅ celui que vous venez de terminer, si vous êtes sur place |
+| Distributeurs ordinaires, contacts | ✋ à la main | ✋ à la main |
 | Véhicules remarquables, le reste | ✋ à la main | ✋ à la main |
 
 À savoir :
@@ -134,7 +137,7 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
         └── icons\                  icônes des marqueurs
 ```
 
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.12`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.13`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer.
 - **Désinstaller** : supprimer `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
@@ -217,7 +220,7 @@ Interface in French, English or Chinese, and open to more: every language is a p
 |---|---|---|
 | Collectible cards, flamingos, book swaps, gold doubloons, 46 of the 100 basketball hoops | ✅ when the save loads | ✅ automatically |
 | Kenton's wrecks and treasures | ✅ as a block, once all of a wreck's treasures are found | ✅ as a block |
-| Illegal operations (38) | ✅ for the locations the game reports as cleared | ✅ automatically |
+| Illegal operations (40) and their safes (40) | ✅ for the locations the game reports as cleared | ✅ automatically |
 | Unique weapon variants (98) | ✅ when the weapon is in the played character's inventory | ✅ when obtained |
 | Magazines, books and comics | ✋ by hand | ✅ through the game's counter, nearest one within 60 m |
 | AHOL street art, watches, meteorites, other hoops, magazine tattoos and styles, WAiNK spots, underwater discoveries, unnamed items | ✋ by hand, except: whole family found (street art, watches, tattoos, Lucia's styles, four card series) and items the mod has already recognised once | ✅ nearest one within 60 m |
@@ -228,7 +231,10 @@ Interface in French, English or Chinese, and open to more: every language is a p
 | Top Fun drones (42 routes) | ✅ when the save loads, once a route has been finished | ✅ automatically |
 | Race challenges (13) | ✅ when the save loads, from bronze up | ✅ automatically |
 | Shooting ranges (12) | ✅ when the save loads, once every course of the range has at least bronze | ✅ automatically |
-| Races, ATMs, safes, labs, contacts | ✋ by hand | ✋ by hand |
+| Races (40) | ✅ a whole circuit at once, when all its races are won | ✅ a whole circuit at once |
+| Towable ATMs (127) | ✋ by hand | ✅ the one you have just pulled out |
+| Labs (20) | ✋ by hand | ✅ the one you have just finished, if you are on the spot |
+| Ordinary ATMs, contacts | ✋ by hand | ✋ by hand |
 | Standout vehicles, the rest | ✋ by hand | ✋ by hand |
 
 Allow a few seconds to a minute after a pickup, and stay close: proximity ticking takes the marker nearest to you. A magazine, book or comic title may appear at several places on the map, but the game counts one copy per title. When the mod ticks an item by proximity (within 25 m), it remembers which game id matches which marker in `LeonidaMap\learned_items.txt`, so that item is ticked straight away at the next load.
@@ -244,7 +250,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 5. **Copy into it** both items of the archive's `mods` folder: `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
 6. **Start the game**, load a save and **open the map**. `N` opens the menu.
 
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.12`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.13`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present.
 - **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.

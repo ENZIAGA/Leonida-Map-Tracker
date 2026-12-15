@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.12`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.13`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -130,7 +130,15 @@ Statistiques lues avec `STAT_ID_GET_INT`, vérifiées en jeu le 15 décembre 202
 
 Les lignes `d` et `a` de `data/game_items.txt` portent en plus le propriétaire et le qualificatif ; leur premier champ est le code de « propriétaire.qualificatif ». Les noms viennent de Save Garage ; cinq défis qu'il ne connaît que par leur code ont été retrouvés par calcul (`scripts/make_stat_probe.py`). Vérifiés en jeu par une activité : le parcours « Draper Island Terminal », le défi « Dirt Track Trial » et le stand Zombie (Novice). « Speedway Trial » de Boone (`hamletambienttimetrial`) est relié par élimination.
 
-Courses : le jeu les compte par code (`raceswon.<code>`, victoires seulement), sans nom connu, et plusieurs partent du même endroit ; elles ne sont pas reliées. Seule « Mud Club - Oval - Skid Loop » est identifiée (`e9bf7da0`).
+Courses : le jeu les compte par code (`raceswon.<code>`, victoires seulement), sans nom connu, et plusieurs partent du même endroit ; elles ne sont pas reliées une à une (voir les circuits, 1.13). Seule « Mud Club - Oval - Skid Loop » est identifiée (`e9bf7da0`).
+
+### Coffres-forts, circuits, distributeurs et labos (depuis la 1.13)
+
+- Coffres-forts : chaque ligne `+ <opération> <coffre>` de `data/game_items.txt` coche le coffre avec son opération illégale (`ganglocationcleared`). 39 des 40 marqueurs se disent « Key Valuable » d'une opération, le dernier (entrepôt de Brooks Boatworks) est sur le même site ; chacun est relié à l'opération la plus proche (105 m au plus). Selon les guides cités par Save Garage, un lieu n'est nettoyé qu'une fois tous ses objets de valeur pris.
+- Opérations ajoutées : « Nova Auto Junkyard » s'appelle « M7 Compound » dans Save Garage (`compoundm7junkyard`) ; « Illegal Goods Store » (`compoundpttyillegalgoodsstore`) a la même statistique mais ne compte pas dans les 39 du 100 %.
+- Type `v`, circuit : `uniqueraceswon.<groupe>`, propriétaire `story000`, nombre de courses différentes gagnées. Ses courses forment un lot, coché quand ce nombre atteint celui des marqueurs du circuit (dernier champ de la ligne).
+- Type `x`, distributeurs remorquables : `robbed.atmrobberylocations`, propriétaire `story000`, monte de un quand un distributeur est arraché (vérifié en jeu le 15 décembre 2026 sur deux d'entre eux ; l'argent arrive plus tard, dans `robbedcashvalue.atmrobberylocations`). À chaque hausse de un, le mod coche le marqueur « ATM (Towable) » le plus proche du trajet de la dernière minute (30 m au plus du trajet, 150 m au plus du joueur). Les marqueurs déjà cochés comptent dans la recherche : arracher deux fois le même n'en coche pas un voisin.
+- Type `y`, labos : `sidetaskscompleted`, propriétaire `story000`, compte toutes les tâches facultatives. Vu en jeu le 15 décembre 2026 : 69 → 70 à la fin de « North Crosstown Lockup Lab », le joueur à 7 m du marqueur. À chaque hausse de un, le mod coche le labo situé à 45 m au plus du trajet des dix dernières secondes (25 m au premier essai : « Central Crosstown Lockup Lab » manqué, le joueur à 25,7 m ; deux labos sont à 66 m l'un de l'autre au moins). Une autre tâche facultative terminée au même endroit cocherait le labo à tort. `numcompleted.syntheticslabmissions` existe mais n'a pas bougé. `ao_deal_t_synth` est la mission « Take Out Kitty Litter ».
 
 ### Rattrapage au chargement des familles par position (depuis la 1.4)
 
@@ -223,7 +231,7 @@ Désactivés par défaut, à activer dans `LeonidaNativeMap.ini` le temps d'une 
 | `minimap_blip_catalog=1` | pose une fois les noms de `data/minimap_catalog.txt` autour du joueur, pendant cinq minutes, pour savoir quelles icônes existent |
 | `cursor_probe=1` | dessine sur la grande carte le centre de la carte (cyan) et le point visé (magenta), qui est sous le sélecteur de la manette |
 | `cursor_probe=2` | en plus, relève dans `cursor_probe.txt` ce qui change dans les objets de la carte |
-| `stat_probe=1` | lit une fois les statistiques du jeu listées dans `data/stat_probe.txt` (cascades, points de méditation, compteurs ; fichier produit par `scripts/make_stat_probe.py --save-garage <checkout>`) et écrit les réponses dans `stat_probe_results.txt`, avec un résumé par famille dans `ViceHook.log`. Relit ensuite toutes les cinq secondes les activités (lignes `act.` : courses, défis, drones, stands de tir) et ajoute chaque changement à `stat_watch.txt`, avec la position et le trajet du joueur. Rien n'est coché |
+| `stat_probe=1` | lit une fois les statistiques du jeu listées dans `data/stat_probe.txt` (cascades, points de méditation, compteurs ; fichier produit par `scripts/make_stat_probe.py --save-garage <checkout>`) et écrit les réponses dans `stat_probe_results.txt`, avec un résumé par famille dans `ViceHook.log`. Relit ensuite toutes les cinq secondes les activités (lignes `act.` : courses, défis, drones, stands de tir, distributeurs, labos) et ajoute chaque changement à `stat_watch.txt`, avec la position et le trajet du joueur. Rien n'est coché |
 | fichier `probe_names.txt` | interroge le jeu sur chaque nom ou code (`0x…`) et écrit ses réponses dans `probe_results.txt` |
 
 ## Non versionné

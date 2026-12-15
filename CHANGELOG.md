@@ -2,6 +2,16 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.13 — 15 décembre 2026
+
+- **Coffres-forts cochés tout seuls** : les 40, avec l'opération illégale dont ils font partie. Le jeu ne déclare un lieu « nettoyé » qu'une fois ses objets de valeur pris : un coffre vidé dans un lieu pas encore fini est donc coché à la fin du lieu. Ce qui a été fait avant le mod est coché au chargement.
+- **Deux opérations illégales de plus** : Nova Auto Junkyard et Illegal Goods Store, soit 40 au lieu de 38.
+- **Courses cochées par circuit** : les courses d'un circuit sont cochées ensemble, une fois toutes gagnées. Une course seule reste à cocher à la main : le jeu ne dit pas au mod de laquelle il s'agit.
+- **Distributeurs remorquables cochés tout seuls** : les 127, quand vous en arrachez un pendant la partie. Le jeu les compte sans dire lesquels : ceux d'avant le mod restent à cocher à la main. Les distributeurs ordinaires sont des services, il n'y a rien à y terminer.
+- **Labos cochés tout seuls** : quand vous en terminez un pendant la partie. Le jeu ne compte que l'ensemble des tâches facultatives : le mod coche le labo si vous êtes sur place (45 m) au moment où ce compte monte. Ceux d'avant le mod restent à cocher à la main.
+- Sonde de recherche : compteurs des distributeurs et des labos.
+- Vérifié en jeu : un distributeur arraché et un labo terminé sont cochés aussitôt ; au chargement, les 14 coffres-forts des 14 lieux déjà nettoyés sont cochés, sans rien perdre ; le compteur des distributeurs monte de un à chaque distributeur arraché, et celui des tâches facultatives à la fin d'un labo.
+
 ## 1.12 — 15 décembre 2026
 
 - **Drones cochés tout seuls** : les 42 parcours Top Fun, dès qu'un parcours est terminé (même sans battre le temps).

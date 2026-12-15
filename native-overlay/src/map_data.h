@@ -148,6 +148,10 @@ public:
     std::string nearestUncollectedKeyAlong(const std::vector<std::string>& keys,
                                            const std::vector<std::pair<double, double>>& path,
                                            double maxDist, double* outDist = nullptr);
+    // Collected or not, the marker nearest to any point of the path, among those within maxFromPlayer
+    // metres of where the player is now (a towed ATM can be towed again: its neighbour must not be taken).
+    std::string nearestKeyAlong(const std::vector<std::string>& keys, const std::vector<std::pair<double, double>>& path,
+                                double wx, double wy, double maxFromPlayer, double maxDist, double* outDist = nullptr);
     // Uncollected markers of the enabled categories of the active source within maxDist metres
     // of (wx, wy), nearest first, at most maxCount.
     struct NearbyMarker {

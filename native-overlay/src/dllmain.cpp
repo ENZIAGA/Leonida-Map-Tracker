@@ -131,7 +131,7 @@ void scriptMain() {
     g_bridge.gameVersion = vh::api().getGameVersion ? vh::api().getGameVersion() : 0u;
 
     auto dataDir = resolvePluginDataDir(g_module);
-    vh::log("Initializing LeonidaNativeMap v1.12 (base=0x%llX build=%u data=%s)",
+    vh::log("Initializing LeonidaNativeMap v1.13 (base=0x%llX build=%u data=%s)",
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
             dataDir.string().c_str());
@@ -219,12 +219,13 @@ void scriptMain() {
     // stat 0xA74BEE3D), qualifiers of the owner story000. Found at load: reported without a position
     // (t: its marker; j, m: learnt marker or complete pool); found later: with the player's position
     // and recent path (a base jump is reported at the landing, its marker is the take-off).
-    // Activities (1.12: kinds d, h, a) have exact markers and are reported without a position too.
+    // Activities (kinds d, h, a, v) have exact markers and are reported without a position too.
     struct StatItem {
         uint32_t hash = 0;
         char kind = 't';
         lmap::GameStat stat;
         bool reported = false;
+        lmap::CounterRise counter;  // kinds x and y only
     };
     std::vector<StatItem> statItems;
     {
@@ -545,6 +546,15 @@ void scriptMain() {
                 const bool answered = vh::invoke<int>(item.stat.isBool ? ID_STAT_ID_GET_BOOL : ID_STAT_ID_GET_INT,
                                                       reinterpret_cast<uint64_t>(statId),
                                                       reinterpret_cast<uint64_t>(&value)) != 0;
+                if (lmap::isCounterKind(item.kind)) {  // never settled: every rise is a find, where the player was just before
+                    if (answered && item.counter.next(static_cast<uint32_t>(value & 0xFFFFFFFFull)) && tel.valid) {
+                        const size_t keep = std::min<size_t>(recentPath.size(), lmap::counterReach(item.kind).seconds);
+                        std::vector<std::pair<double, double>> lastPoints(recentPath.end() - keep, recentPath.end());
+                        lastPoints.emplace_back(tel.wx, tel.wy);
+                        g_bridge.pushFoundAt(item.hash, tel.wx, tel.wy, std::move(lastPoints));
+                    }
+                    continue;
+                }
                 if (!answered || !item.stat.done(static_cast<uint32_t>(value & 0xFFFFFFFFull))) continue;
                 item.reported = true;
                 if (!lmap::isPoolKind(item.kind) || !statBaselineDone || !tel.valid) {
@@ -554,7 +564,7 @@ void scriptMain() {
                 }
             }
             if (statCursor >= statItems.size()) {
-                size_t stunts = 0, baseJumps = 0, spots = 0, robbed = 0, drones = 0, challenges = 0, courses = 0;
+                size_t stunts = 0, baseJumps = 0, spots = 0, robbed = 0, drones = 0, challenges = 0, courses = 0, circuits = 0;
                 for (const auto& item : statItems) {
                     if (!item.reported) continue;
                     stunts += item.kind == 't' ? 1 : 0;
@@ -564,14 +574,15 @@ void scriptMain() {
                     drones += item.kind == 'd' ? 1 : 0;
                     challenges += item.kind == 'h' ? 1 : 0;
                     courses += item.kind == 'a' ? 1 : 0;
+                    circuits += item.kind == 'v' ? 1 : 0;
                 }
-                const size_t total = stunts + baseJumps + spots + robbed + drones + challenges + courses;
+                const size_t total = stunts + baseJumps + spots + robbed + drones + challenges + courses + circuits;
                 if (total != statLastLogged) {
                     statLastLogged = total;
                     vh::log("Game sync: %zu stunts, %zu base jumps, %zu meditation spots, %zu robbery locations done (game stats)",
                             stunts, baseJumps, spots, robbed);
-                    vh::log("Game sync: %zu drone routes flown, %zu race challenges and %zu shooting range courses with a medal",
-                            drones, challenges, courses);
+                    vh::log("Game sync: %zu drone routes flown, %zu race challenges and %zu shooting range courses with a medal, %zu race circuits won",
+                            drones, challenges, courses, circuits);
                 }
                 statCursor = 0;
                 statBaselineDone = true;

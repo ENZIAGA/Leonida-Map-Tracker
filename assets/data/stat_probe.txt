@@ -703,7 +703,7 @@ act.racegroup_won.ambrosiagroup int 0xD70BB3FC 0x0AFACAB5
 act.racegroup_played.ambrosiagroup int 0x793DFA4A 0x0AFACAB5
 act.racegroup_won.lcgroup int 0xD70BB3FC 0x3DD1F261
 act.racegroup_played.lcgroup int 0x793DFA4A 0x3DD1F261
-act.challenge.5f1c728d int 0x88B7A27F 0x5F1C728D
+act.challenge.mudclubmudovalambienttimetrial int 0x88B7A27F 0x5F1C728D
 act.challenge.hamletambienttimetrial int 0x88B7A27F 0x751CC590
 act.challenge.ambrosiaambienttimetrial int 0x88B7A27F 0x83BC934E
 act.challenge.mudclubmxambienttimetrial int 0x88B7A27F 0x9CAAE678
@@ -902,3 +902,62 @@ act.count_races_won int 0xD70BB3FC 0x00000000 0x5B5EEFFE
 act.count_drones_found int 0xA628B460 0x00000000 0x5B5EEFFE
 act.count_drones_flown int 0xED95C41D 0x00000000 0x5B5EEFFE
 act.count_range_medals int 0xCC1C74F4 0x00000000 0x5B5EEFFE
+act.atm.robbed.atm int 0x3CC7FBB1 0x81B00DFB 0x5B5EEFFE
+act.atm.robbed.atmrobbery int 0x3CC7FBB1 0x84386A09 0x5B5EEFFE
+act.atm.robbed.atmrobberylocations int 0x3CC7FBB1 0x01CEBB0E 0x5B5EEFFE
+act.atm.holdups.atm int 0xB06021EB 0x81B00DFB 0x5B5EEFFE
+act.atm.holdups.atmrobbery int 0xB06021EB 0x84386A09 0x5B5EEFFE
+act.atm.holdups.atmrobberylocations int 0xB06021EB 0x01CEBB0E 0x5B5EEFFE
+act.atm.robbedcashvalue.atm int 0x802E8E07 0x81B00DFB 0x5B5EEFFE
+act.atm.robbedcashvalue.atmrobbery int 0x802E8E07 0x84386A09 0x5B5EEFFE
+act.atm.robbedcashvalue.atmrobberylocations int 0x802E8E07 0x01CEBB0E 0x5B5EEFFE
+act.atm.holdupcash.atm int 0xA4C912F9 0x81B00DFB 0x5B5EEFFE
+act.atm.holdupcash.atmrobbery int 0xA4C912F9 0x84386A09 0x5B5EEFFE
+act.atm.holdupcash.atmrobberylocations int 0xA4C912F9 0x01CEBB0E 0x5B5EEFFE
+act.atm.lifetimemoneyearned.atm int 0xD5188146 0x81B00DFB 0x5B5EEFFE
+act.atm.lifetimemoneyearned.atmrobbery int 0xD5188146 0x84386A09 0x5B5EEFFE
+act.atm.lifetimemoneyearned.atmrobberylocations int 0xD5188146 0x01CEBB0E 0x5B5EEFFE
+act.atm.destroyed.atm int 0x5534050D 0x81B00DFB 0x5B5EEFFE
+act.atm.destroyed.atmrobbery int 0x5534050D 0x84386A09 0x5B5EEFFE
+act.atm.destroyed.atmrobberylocations int 0x5534050D 0x01CEBB0E 0x5B5EEFFE
+act.atm.hits.atm int 0xBCB81C29 0x81B00DFB 0x5B5EEFFE
+act.atm.hits.atmrobbery int 0xBCB81C29 0x84386A09 0x5B5EEFFE
+act.atm.hits.atmrobberylocations int 0xBCB81C29 0x01CEBB0E 0x5B5EEFFE
+act.atm.stolen.atm int 0x18A68431 0x81B00DFB 0x5B5EEFFE
+act.atm.stolen.atmrobbery int 0x18A68431 0x84386A09 0x5B5EEFFE
+act.atm.stolen.atmrobberylocations int 0x18A68431 0x01CEBB0E 0x5B5EEFFE
+act.atm.looted.atm int 0xC53CD33B 0x81B00DFB 0x5B5EEFFE
+act.atm.looted.atmrobbery int 0xC53CD33B 0x84386A09 0x5B5EEFFE
+act.atm.looted.atmrobberylocations int 0xC53CD33B 0x01CEBB0E 0x5B5EEFFE
+act.atm.numcompleted.atm int 0x2C89E9C5 0x81B00DFB 0x5B5EEFFE
+act.atm.numcompleted.atmrobbery int 0x2C89E9C5 0x84386A09 0x5B5EEFFE
+act.atm.numcompleted.atmrobberylocations int 0x2C89E9C5 0x01CEBB0E 0x5B5EEFFE
+act.atm.uniquehits.atm int 0x9A32AA0A 0x81B00DFB 0x5B5EEFFE
+act.atm.uniquehits.atmrobbery int 0x9A32AA0A 0x84386A09 0x5B5EEFFE
+act.atm.uniquehits.atmrobberylocations int 0x9A32AA0A 0x01CEBB0E 0x5B5EEFFE
+act.lab.numcompleted.syntheticslabmissions int 0x2C89E9C5 0x2CC46CBE 0x5B5EEFFE
+act.lab.numcompleted.ao_deal_t_synth int 0x2C89E9C5 0x00000000 0x4FCFBEED
+act.lab.completed.syntheticslabmissions int 0x362E5B2F 0x2CC46CBE 0x5B5EEFFE
+act.lab.completed.ao_deal_t_synth int 0x362E5B2F 0x00000000 0x4FCFBEED
+act.lab.numtimescompleted.syntheticslabmissions int 0x6F7F6305 0x2CC46CBE 0x5B5EEFFE
+act.lab.numtimescompleted.ao_deal_t_synth int 0x6F7F6305 0x00000000 0x4FCFBEED
+act.lab.timescompleted.syntheticslabmissions int 0x6FB7DC51 0x2CC46CBE 0x5B5EEFFE
+act.lab.timescompleted.ao_deal_t_synth int 0x6FB7DC51 0x00000000 0x4FCFBEED
+act.lab.taskscompleted.syntheticslabmissions int 0xE562F0FA 0x2CC46CBE 0x5B5EEFFE
+act.lab.taskscompleted.ao_deal_t_synth int 0xE562F0FA 0x00000000 0x4FCFBEED
+act.lab.started.syntheticslabmissions int 0xD7A1767D 0x2CC46CBE 0x5B5EEFFE
+act.lab.started.ao_deal_t_synth int 0xD7A1767D 0x00000000 0x4FCFBEED
+act.lab.attempts.syntheticslabmissions int 0x5A13AC35 0x2CC46CBE 0x5B5EEFFE
+act.lab.attempts.ao_deal_t_synth int 0x5A13AC35 0x00000000 0x4FCFBEED
+act.lab.highestmedal.syntheticslabmissions int 0x88B7A27F 0x2CC46CBE 0x5B5EEFFE
+act.lab.highestmedal.ao_deal_t_synth int 0x88B7A27F 0x00000000 0x4FCFBEED
+act.lab.completionstate.syntheticslabmissions int 0x9164BFEF 0x2CC46CBE 0x5B5EEFFE
+act.lab.completionstate.ao_deal_t_synth int 0x9164BFEF 0x00000000 0x4FCFBEED
+act.lab.lifetimemoneyearned.syntheticslabmissions int 0xD5188146 0x2CC46CBE 0x5B5EEFFE
+act.lab.lifetimemoneyearned.ao_deal_t_synth int 0xD5188146 0x00000000 0x4FCFBEED
+act.lab.totalprogressmade.syntheticslabmissions int 0xD3526971 0x2CC46CBE 0x5B5EEFFE
+act.lab.totalprogressmade.ao_deal_t_synth int 0xD3526971 0x00000000 0x4FCFBEED
+act.count_side_tasks int 0x2494118A 0x00000000 0x5B5EEFFE
+act.count_robbedsafes int 0x555BE214 0x00000000 0x5B5EEFFE
+act.count_robbedlockboxes int 0x79F58149 0x00000000 0x5B5EEFFE
+act.count_robbedtills int 0x294BDE17 0x00000000 0x5B5EEFFE

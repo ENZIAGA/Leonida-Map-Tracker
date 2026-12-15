@@ -26,16 +26,22 @@ struct GameItem {
     // 'd' drone route (int stat "completionstate" of its venue, flown at least once; exact marker),
     // 'h' race challenge (int stat "highestmedal", bronze at least; exact marker),
     // 'a' shooting range course (same stat, of its range; progressKey holds the set name: the range's
-    //     marker is ticked once every course has a medal)
+    //     marker is ticked once every course has a medal),
+    // 'v' race circuit (int stat "uniqueraceswon"; progressKey holds the set name: its races are ticked
+    //     together once as many different races are won as the circuit has),
+    // 'x' counter without places (int stat "robbed", towed ATMs; progressKey holds the pool name): each
+    //     rise during play ticks the marker of the pool the player was at; nothing is known at load,
+    // 'y' the same with the count of all optional tasks ("sidetaskscompleted"), for the labs: only right at one
     char kind = 'c';
     std::string progressKey;
     // Kinds 'd' and 'a' only: their statistic; hash is then the hash of "<owner>.<qualifier>".
     uint32_t statOwner = 0;
     uint32_t statQualifier = 0;
+    uint32_t statMinimum = 1;  // kind 'v' only: races of the circuit
 };
 
 // Kinds whose markers are ticked together once every member of the set is found.
-inline bool isSetKind(char kind) { return kind == 's' || kind == 'a'; }
+inline bool isSetKind(char kind) { return kind == 's' || kind == 'a' || kind == 'v'; }
 
 // Items the game only numbers, or the courses of a shooting range: their markers are ticked together once every member is found.
 struct GameItemSet {
@@ -49,6 +55,11 @@ public:
     const GameItem* find(uint32_t hash) const;
     const std::vector<GameItem>& items() const { return m_items; }
     const std::unordered_map<std::string, GameItemSet>& sets() const { return m_sets; }
+    // Markers ticked with that one: the safes of an illegal operation, cleared only once they are looted.
+    const std::vector<std::string>* companions(const std::string& progressKey) const {
+        auto it = m_companions.find(progressKey);
+        return it == m_companions.end() ? nullptr : &it->second;
+    }
     // Markers a 'p' item of that pool can be: the nearest uncollected one around the player is ticked.
     const std::vector<std::string>* pool(const std::string& name) const {
         auto it = m_pools.find(name);
@@ -65,6 +76,7 @@ private:
     std::unordered_map<std::string, GameItemSet> m_sets;
     std::unordered_map<std::string, std::vector<std::string>> m_pools;
     std::unordered_map<std::string, size_t> m_poolItems;
+    std::unordered_map<std::string, std::vector<std::string>> m_companions;
     std::unordered_map<uint32_t, size_t> m_byHash;
 };
 
@@ -105,6 +117,36 @@ struct GameStat {
     bool isBool = false;
     uint32_t minimum = 1;
     bool done(uint32_t value) const { return value >= minimum; }
+};
+// Counters without places: each rise during play is matched with where the player was.
+inline bool isCounterKind(char kind) { return kind == 'x' || kind == 'y'; }
+
+// How far a rise may be matched: seconds of path looked at, metres from the player and from that path.
+struct CounterReach {
+    int seconds;
+    double fromPlayer;
+    double fromPath;
+};
+// A towed ATM moves with the player; an optional task counts for a lab only when it ends right there
+// (7 and 26 m from the marker in game, up to 42 m during the job; two labs are 66 m apart at least).
+inline CounterReach counterReach(char kind) {
+    return kind == 'y' ? CounterReach{10, 60.0, 45.0} : CounterReach{60, 150.0, 30.0};
+}
+
+// Tells the finds from a counter's successive values: a rise of exactly one. The first value, and any
+// other change (another save was loaded), is only remembered.
+class CounterRise {
+public:
+    bool next(uint32_t value) {
+        const bool rose = m_known && value == m_last + 1;
+        m_known = true;
+        m_last = value;
+        return rose;
+    }
+
+private:
+    bool m_known = false;
+    uint32_t m_last = 0;
 };
 // False for the kinds the game is asked about in another way.
 bool gameStatOf(const GameItem& item, GameStat& out);

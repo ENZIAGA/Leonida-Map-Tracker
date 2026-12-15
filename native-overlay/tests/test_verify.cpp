@@ -784,13 +784,13 @@ int main(int argc, char** argv) {
             CHECK(items.find(item.hash) == &item);
             CHECK(item.kind == 'c' || item.kind == 'g' || item.kind == 'k' || item.kind == 's' ||
                   item.kind == 'n' || item.kind == 't' || item.kind == 'r' || item.kind == 'd' ||
-                  item.kind == 'h' || item.kind == 'a' || lmap::isPoolKind(item.kind));
+                  item.kind == 'h' || item.kind == 'v' || lmap::isCounterKind(item.kind) || item.kind == 'a' || lmap::isPoolKind(item.kind));
             if (lmap::isSetKind(item.kind)) {
                 CHECK(items.sets().count(item.progressKey) == 1);
                 ++resolved;
                 continue;
             }
-            if (lmap::isPoolKind(item.kind) || item.kind == 'n') {
+            if (lmap::isPoolKind(item.kind) || item.kind == 'n' || lmap::isCounterKind(item.kind)) {
                 CHECK(items.pool(item.progressKey) != nullptr && !items.pool(item.progressKey)->empty());
                 ++resolved;
                 continue;
@@ -1064,10 +1064,109 @@ int main(int argc, char** argv) {
                 CHECK(lmap::gameStatOf(*items.find(0xCBAC4A98u), stat) && stat.base == lmap::joaat("robbed") && stat.done(1));
                 for (const auto& item : items.items()) {
                     const bool read = lmap::gameStatOf(item, stat);
-                    CHECK(read == (std::string("tjmrqdha").find(item.kind) != std::string::npos));
+                    CHECK(read == (std::string("tjmrqdhavxy").find(item.kind) != std::string::npos));
                     if (item.kind == 'm') CHECK(stat.isBool && stat.base == 0xA74BEE3Du && stat.done(1) && !stat.done(0));
                 }
                 std::printf("[PASS] Activities: 42 drone routes, 13 race challenges, 12 shooting ranges\n");
+            }
+            // Safes (1.13): ticked with the illegal operation they belong to. Circuits (kind v): the races of a
+            // circuit, once the game counts as many different races won as the map has markers
+            {
+                size_t operations = 0, circuits = 0;
+                for (const auto& item : items.items()) {
+                    operations += item.kind == 'g' ? 1 : 0;
+                    circuits += item.kind == 'v' ? 1 : 0;
+                }
+                CHECK(operations == 40 && circuits == 6);
+                lmap::GameSyncResolver safes;
+                std::vector<std::string> ticked;
+                const uint32_t rvPark = lmap::joaat("compoundkingfishersbreedingcamp");
+                safes.resolve(items, {rvPark}, ticked);
+                CHECK(ticked.size() == 3);  // the operation and its two safes
+                CHECK(std::find(ticked.begin(), ticked.end(), "mg:1090292") != ticked.end());
+                CHECK(std::find(ticked.begin(), ticked.end(), "mg:1090293") != ticked.end());
+                // An operation without a safe ticks its own marker only
+                ticked.clear();
+                safes.resolve(items, {lmap::joaat("compoundkingfishersfishingshacks")}, ticked);
+                CHECK(ticked.size() == 1);
+                std::vector<uint32_t> every;
+                for (const auto& item : items.items()) if (item.kind == 'g') every.push_back(item.hash);
+                ticked.clear();
+                safes.resolve(items, every, ticked);
+                CHECK(std::set<std::string>(ticked.begin(), ticked.end()).size() == 80);  // 40 operations, 40 safes
+
+                const lmap::GameItem* mudClub = items.find(lmap::joaat("thrillbillymudclubgroup"));
+                CHECK(mudClub != nullptr && mudClub->kind == 'v');
+                lmap::GameStat stat;
+                CHECK(lmap::gameStatOf(*mudClub, stat));
+                CHECK(stat.base == lmap::joaat("uniqueraceswon") && stat.qualifier == mudClub->hash &&
+                      stat.owner == lmap::joaat("story000") && !stat.isBool);
+                CHECK(!stat.done(0) && !stat.done(7) && stat.done(8));
+                ticked.clear();
+                safes.resolve(items, {mudClub->hash}, ticked);
+                CHECK(ticked.size() == 8);
+                std::printf("[PASS] Safes with their operation, race circuits\n");
+            }
+            // Towed ATMs (1.13, kind x): the game only counts them (stat robbed.atmrobberylocations), each rise
+            // ticks the towable ATM the player was at. Positions and path of the session of 15 December
+            {
+                const lmap::GameItem* atm = items.find(lmap::joaat("atmrobberylocations"));
+                CHECK(atm != nullptr && atm->kind == 'x');
+                const auto* pool = items.pool(atm->progressKey);
+                CHECK(pool != nullptr && pool->size() == 127);
+                lmap::GameStat stat;
+                CHECK(lmap::gameStatOf(*atm, stat) && stat.base == lmap::joaat("robbed") && stat.owner == lmap::joaat("story000"));
+                // Never from a hash alone: what was towed before the mod has no place
+                std::vector<std::string> placed;
+                lmap::GameSyncResolver atms;
+                atms.resolve(items, {atm->hash}, placed);
+                CHECK(placed.empty());
+
+                const std::vector<std::pair<double, double>> first = {
+                    {-6306, 4064}, {-6334, 3919}, {-6385, 3928}, {-6389, 3921}, {-6380, 3915}, {-6381, 3917}, {-6360, 3946}};
+                const std::vector<std::pair<double, double>> second = {
+                    {-6418, 3494}, {-6421, 3495}, {-6337, 2740}, {-6322, 2750}, {-6314, 2731}, {-6324, 2736}};
+                double away = 0.0;
+                CHECK(st.data.nearestKeyAlong(*pool, first, -6360, 3946, 150.0, 30.0, &away) == "mg:1090121" && away < 10.0);
+                CHECK(st.data.nearestKeyAlong(*pool, second, -6324, 2736, 150.0, 30.0) == "mg:1090119");
+                // A marker met on the way but left far behind is not the one
+                CHECK(st.data.nearestKeyAlong(*pool, first, -6360, 4946, 150.0, 30.0).empty());
+                CHECK(st.data.nearestKeyAlong(*pool, {}, -6360, 3946, 150.0, 30.0).empty());
+                // Towed again: the same marker comes back, not its neighbour, even once collected
+                const bool had = st.data.progress.isCollected("mg:1090121");
+                st.data.progress.collected.insert("mg:1090121");
+                CHECK(st.data.nearestKeyAlong(*pool, first, -6360, 3946, 150.0, 30.0) == "mg:1090121");
+                if (!had) st.data.progress.collected.erase("mg:1090121");
+
+                // One find per rise of one; the first reading and another save's value are only remembered
+                lmap::CounterRise rise;
+                CHECK(!rise.next(4) && !rise.next(4) && rise.next(5) && !rise.next(5));
+                CHECK(!rise.next(0) && rise.next(1) && !rise.next(12) && rise.next(13));
+                std::printf("[PASS] Towed ATMs: counter rises, nearest towable ATM of the path\n");
+            }
+            // Labs (1.13, kind y): the game only counts the optional tasks as a whole, so a rise ticks a lab
+            // only when the player is right there. Position of the session of 15 December
+            {
+                const lmap::GameItem* lab = items.find(lmap::joaat("sidetaskscompleted"));
+                CHECK(lab != nullptr && lab->kind == 'y' && lmap::isCounterKind('y') && lmap::isCounterKind('x'));
+                const auto* pool = items.pool(lab->progressKey);
+                CHECK(pool != nullptr && pool->size() == 20);
+                lmap::GameStat stat;
+                CHECK(lmap::gameStatOf(*lab, stat) && stat.base == lmap::joaat("sidetaskscompleted") &&
+                      stat.qualifier == 0 && stat.owner == lmap::joaat("story000"));
+                const lmap::CounterReach reach = lmap::counterReach('y');
+                CHECK(reach.seconds == 10 && reach.fromPath < 66.0 &&  // two labs are 66 m apart at least
+                       lmap::counterReach('x').seconds == 60);
+                CHECK(st.data.nearestKeyAlong(*pool, {{-615, 1061}, {-631, 1066}}, -631, 1066, reach.fromPlayer, reach.fromPath) == "mg:1097658");
+                // The lockup is larger than its marker: missed by 70 cm in game with a reach of 25 m
+                CHECK(st.data.nearestKeyAlong(*pool, {{-721, 943}}, -721, 943, reach.fromPlayer, reach.fromPath) == "mg:1097654");
+                // Another optional task ended a street away ticks nothing
+                CHECK(st.data.nearestKeyAlong(*pool, {{-657, 970}}, -657, 970, reach.fromPlayer, reach.fromPath).empty());
+                std::vector<std::string> placed;
+                lmap::GameSyncResolver labs;
+                labs.resolve(items, {lab->hash}, placed);
+                CHECK(placed.empty());
+                std::printf("[PASS] Labs: optional tasks counter, only right at a lab\n");
             }
             // Research probe of game statistics (stat_probe=1): one line per statistic
             {

@@ -16,6 +16,7 @@ Statistics, as Save Garage reads them from the saves (engine/savedit.py, activit
   act.challenge.<name>            highestmedal.<challenge>                0 none, 1 passed, 2 bronze, 3 silver, 4 gold
   act.range/_runs.<range>.<tier>  highestmedal / timescompleted.<tier>    owner: the range
   act.drone_route/_tries.<venue>.<route>  completionstate / attempts.<route>  owner: the venue (1 flown, 3 under par)
+  act.atm.* / act.lab.* / act.count_*  totals that may move with an ATM or a lab   owner: story000 or the mission
   act.drone_found.<venue>         found                                   bool, owner: the venue
 """
 
@@ -104,6 +105,20 @@ def main(argv=None):
     for label, base in (("races_won", "uniqueraceswon"), ("drones_found", "droneracesfound"),
                         ("drones_flown", "droneracesroutescompleted"), ("range_medals", "shootingrangetotalmedals")):
         add(f"act.count_{label}", base, 0, "story000")
+    # ATMs and Tyrone's labs (mission "Take Out Kitty Litter"): no per-place id is known, so see which totals move.
+    # The names are the game's; which of them go together is a guess the probe settles.
+    for base in ("robbed", "holdups", "robbedcashvalue", "holdupcash", "lifetimemoneyearned", "destroyed", "hits",
+                 "stolen", "looted", "numcompleted", "uniquehits"):
+        for qualifier in ("atm", "atmrobbery", "atmrobberylocations"):
+            add(f"act.atm.{base}.{qualifier}", base, qualifier, "story000")
+    lab_bases = ("numcompleted", "completed", "numtimescompleted", "timescompleted", "taskscompleted", "started",
+                 "attempts", "highestmedal", "completionstate", "lifetimemoneyearned", "totalprogressmade")
+    for base in lab_bases:
+        add(f"act.lab.{base}.syntheticslabmissions", base, "syntheticslabmissions", "story000")
+        add(f"act.lab.{base}.ao_deal_t_synth", base, 0, "ao_deal_t_synth")
+    add("act.count_side_tasks", "sidetaskscompleted", 0, "story000")
+    for base in ("robbedsafes", "robbedlockboxes", "robbedtills"):
+        add(f"act.count_{base}", base, 0, "story000")
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"{args.out}: {len(lines) - 1} statistics")
     return 0
