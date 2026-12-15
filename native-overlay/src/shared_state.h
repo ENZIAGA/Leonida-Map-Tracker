@@ -44,6 +44,7 @@ struct SharedBridge {
 
     std::atomic<bool> menuOpen{false};
     std::atomic<bool> nativeMapOpen{false};
+    std::atomic<bool> typingText{false};  // a text field of the menu has the keyboard: no hotkeys
     std::atomic<bool> toggleMenuRequested{false};
     std::atomic<bool> toggleOverlayRequested{false};
     std::atomic<bool> quickCollectRequested{false};

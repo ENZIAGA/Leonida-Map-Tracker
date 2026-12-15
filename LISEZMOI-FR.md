@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.10`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.11`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -31,6 +31,14 @@ Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing Le
 
 - Si la caméra manque une mise à jour pendant un déplacement, la dernière capture valide est conservée jusqu'à 100 ms (`CameraSyncBuffer::holdLast`), en restant sur la ligne de temps retardée par `sync_delay_ms`, pour éviter un saut de toute la couche d'icônes.
 - Le survol entre marqueurs proches a une hystérésis (`InputController::pickProjectedPinNear`) : le marqueur déjà survolé reste sélectionné tant qu'un autre n'est pas nettement plus proche.
+
+### Préréglages de filtres (depuis la 1.11)
+
+- Onglet Filtres, sous Essentiels / Tous / Aucun : `+ Enregistrer ces filtres` (ou `+ Préréglage`) ouvre un champ de nom (20 caractères au plus) ; Entrée ou `✓` enregistre, Échap ou `✕` annule. Un clic sur un préréglage l'applique ; il est en violet quand les filtres affichés lui correspondent exactement.
+- Enregistrer sous un nom existant, quelle que soit sa casse, le remplace. Suppression : `✕` au survol, puis un second clic sur « Supprimer ? » ; tout autre clic y renonce. 8 préréglages au maximum.
+- Un préréglage contient les catégories affichées des deux sources (MapGenie et Gamersky), pas le choix de la source. L'appliquer masque toutes les autres catégories, et met aussi à jour `filters.txt`.
+- Fichier `LeonidaMap\presets.txt`, en UTF-8 : une ligne `preset\t<nom>`, puis une ligne `<source>\t<groupe>\t<catégorie>` par catégorie affichée. Une catégorie inconnue de la version installée est conservée dans le fichier.
+- Pendant la saisie d'un texte dans le menu (nom ou recherche), les raccourcis du mod reçus par ViceHook sont ignorés : taper un « n » ne ferme pas le menu.
 
 ### Molette de la souris sur la carte (depuis la 1.10)
 

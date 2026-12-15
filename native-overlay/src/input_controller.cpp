@@ -83,8 +83,57 @@ void InputController::performQuickTeleport(OverlayAppState& st, SharedBridge& br
     }
 }
 
+void InputController::saveNamedPreset(OverlayAppState& st) {
+    using Stored = MapDataStore::PresetStored;
+    const Stored stored = st.data.storePreset(st.presetName);
+    if (stored == Stored::Invalid) return;  // nothing typed yet: the field stays open
+    if (stored == Stored::Full) {
+        wchar_t buf[160];
+        std::swprintf(buf, 160, tr(st, "input.preset_limit_d"), static_cast<int>(MapDataStore::kMaxPresets));
+        st.showToast(buf, 3.5);
+        return;
+    }
+    const bool written = st.savePresets();
+    st.showToast(written ? tr(st, stored == Stored::Added ? "input.preset_saved" : "input.preset_replaced") + st.presetName
+                         : std::wstring(tr(st, "input.preset_not_written")), written ? 2.4 : 4.0);
+    st.leavePresetEditing();
+}
+
 void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int btnId, int dir) {
+    constexpr int kPresets = static_cast<int>(MapDataStore::kMaxPresets);
+    const int del = btnId - BTN_USER_PRESET_DEL_0;
+    const bool confirmed = del >= 0 && del < kPresets && st.presetDeleteArmed == del;
+    st.presetDeleteArmed = -1;  // any other button gives up the deletion
+    if (del >= 0 && del < kPresets) {
+        if (!confirmed) {
+            st.presetDeleteArmed = del;
+        } else if (del < static_cast<int>(st.data.presets.size())) {
+            const std::wstring name = st.data.presets[del].name;
+            st.data.removePreset(del);
+            st.showToast(st.savePresets() ? tr(st, "input.preset_deleted") + name : std::wstring(tr(st, "input.preset_not_written")));
+        }
+        return;
+    }
+    if (const int idx = btnId - BTN_USER_PRESET_0; idx >= 0 && idx < kPresets) {
+        if (st.data.applyPreset(idx)) {
+            st.saveFilters();
+            st.showToast(tr(st, "input.preset_applied") + st.data.presets[idx].name);
+        }
+        return;
+    }
     switch (btnId) {
+        case BTN_USER_PRESET_ADD:
+            st.leavePresetEditing();
+            st.presetNaming = true;
+            break;
+        case BTN_USER_PRESET_NAME:
+            break;
+        case BTN_USER_PRESET_OK:
+            saveNamedPreset(st);
+            break;
+        case BTN_USER_PRESET_CANCEL:
+            st.leavePresetEditing();
+            break;
         case BTN_CLOSE_MENU:
             if (m_onToggleMenu) m_onToggleMenu(false);
             break;
@@ -101,11 +150,13 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             break;
         case BTN_TAB_SEARCH:
             st.activeTab = MenuTab::Search;
+            st.leavePresetEditing();
             st.listScroll = 0.0f;
             st.listCursor = 0;
             break;
         case BTN_TAB_SETTINGS:
             st.activeTab = MenuTab::Settings;
+            st.leavePresetEditing();
             st.searchFocused = false;
             st.listScroll = 0.0f;
             st.listCursor = 0;
@@ -489,6 +540,8 @@ void InputController::onLButtonDown(OverlayAppState& st, SharedBridge& bridge, c
         }
     }
 
+    st.presetDeleteArmed = -1;
+
     if (st.trackerRect.right > st.trackerRect.left && ptInRect(st.trackerRect, x, y) &&
         !ptInRect(st.menuRect, x, y)) {
         m_dragTracker = true;
@@ -551,6 +604,16 @@ void InputController::onMouseWheel(OverlayAppState& st, float x, float y, int de
 }
 
 void InputController::onKeyDown(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, WPARAM vk) {
+    if (st.presetNaming) {  // every key belongs to the name, the menu key included
+        if (vk == VK_ESCAPE) st.leavePresetEditing();
+        else if (vk == VK_RETURN) saveNamedPreset(st);
+        else if (vk == VK_BACK && !st.presetName.empty()) {
+            const bool pair = IS_LOW_SURROGATE(st.presetName.back());
+            st.presetName.pop_back();
+            if (pair && !st.presetName.empty()) st.presetName.pop_back();
+        }
+        return;
+    }
     if (st.searchFocused) {
         if (vk == VK_ESCAPE) {
             st.searchFocused = false;
@@ -616,8 +679,12 @@ void InputController::onKeyDown(OverlayAppState& st, SharedBridge& bridge, const
 }
 
 void InputController::onChar(OverlayAppState& st, wchar_t ch) {
-    if (!st.searchFocused) return;
     if (ch < 32 || ch == 127) return;
+    if (st.presetNaming) {
+        if (st.presetName.size() < MapDataStore::kMaxPresetName) st.presetName.push_back(ch);
+        return;
+    }
+    if (!st.searchFocused) return;
     if (st.searchW.size() < 48) {
         st.searchW.push_back(ch);
         st.searchDirty = true;

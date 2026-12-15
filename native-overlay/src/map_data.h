@@ -111,6 +111,29 @@ public:
     // keep their current state (the default preset). false when the file is missing or unreadable.
     bool loadFilters(const std::filesystem::path& path);
     bool saveFilters(const std::filesystem::path& path) const;
+
+    // The user's own filter presets: the shown categories of both sources under a name
+    // (presets.txt: a "preset\t<name>" line, then one "<source>\t<group>\t<category>" per shown one).
+    // Applying one hides every category it does not name.
+    struct FilterPreset {
+        std::wstring name;
+        std::vector<bool> gamersky;         // shown, by category index
+        std::vector<bool> mapgenie;
+        std::vector<std::string> unknown;   // categories this version does not have, written back
+    };
+    enum class PresetStored { Added, Replaced, Full, Invalid };
+    static constexpr size_t kMaxPresets = 8;
+    static constexpr size_t kMaxPresetName = 20;
+    std::vector<FilterPreset> presets;
+    std::filesystem::path presetsPath;  // baseDir/presets.txt
+
+    bool loadPresets(const std::filesystem::path& path);
+    bool savePresets(const std::filesystem::path& path) const;
+    // Keeps the current filters under this name; the same name (whatever its case) is replaced.
+    PresetStored storePreset(const std::wstring& name);
+    bool applyPreset(int idx);
+    bool removePreset(int idx);
+    bool presetShown(int idx) const;  // the current filters are exactly this preset
     // Texts of MapGenie in another language, from dataDir/markers.<code>.json (Gamersky untouched).
     // Clears the previous language first; false when the file is missing or unreadable.
     bool applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code);

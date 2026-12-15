@@ -33,6 +33,7 @@ std::filesystem::path resolvePluginDataDir(HMODULE mod) {
 void onViceHookKey(DWORD key, WORD /*repeats*/, BYTE /*scanCode*/, BOOL /*isExtended*/,
                    BOOL /*isWithAlt*/, BOOL wasDownBefore, BOOL isUpNow) {
     if (isUpNow || wasDownBefore) return;
+    if (g_bridge.typingText.load(std::memory_order_acquire)) return;
     const auto& cfg = g_overlay.config();
     if (cfg.menuKey != 0 && key == cfg.menuKey) {
         g_bridge.toggleMenuRequested.store(true, std::memory_order_release);
@@ -130,7 +131,7 @@ void scriptMain() {
     g_bridge.gameVersion = vh::api().getGameVersion ? vh::api().getGameVersion() : 0u;
 
     auto dataDir = resolvePluginDataDir(g_module);
-    vh::log("Initializing LeonidaNativeMap v1.10 (base=0x%llX build=%u data=%s)",
+    vh::log("Initializing LeonidaNativeMap v1.11 (base=0x%llX build=%u data=%s)",
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
             dataDir.string().c_str());

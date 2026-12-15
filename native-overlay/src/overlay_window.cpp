@@ -238,6 +238,7 @@ void OverlayWindow::setMenuMode(bool open) {
     if (m_state.menuOpen == open) return;
     m_state.menuOpen = open;
     m_state.searchFocused = false;
+    m_state.leavePresetEditing();
     if (m_bridge) {
         m_bridge->menuOpen.store(open, std::memory_order_release);
     }
@@ -568,6 +569,7 @@ void OverlayWindow::threadMain() {
             }
         }
         if (m_bridge) {
+            m_bridge->typingText.store(m_state.menuOpen && m_state.typingText(), std::memory_order_release);
             m_input.updateFrame(m_state, *m_bridge, tel, m_gameHwnd, m_dpi, dt);
         }
 

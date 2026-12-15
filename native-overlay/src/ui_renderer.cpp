@@ -349,6 +349,64 @@ void UiRenderer::drawPillButton(ID2D1DeviceContext* dc, OverlayAppState& st, int
     dc->DrawText(label.c_str(), static_cast<UINT32>(label.size()), m_fontSmallCenter.Get(), r, m_brush.Get());
 }
 
+// The user's own filter presets, three to a row, then the button that keeps the current filters.
+// Returns the top of what comes next.
+float UiRenderer::renderUserPresets(ID2D1DeviceContext* dc, OverlayAppState& st, float x0, float x1, float y) {
+    constexpr float kH = 25.0f, kGap = 4.0f;
+    if (st.presetNaming) {
+        const D2D1_RECT_F field = D2D1::RectF(x0, y, x1 - 2.0f * (28.0f + kGap), y + kH);
+        st.buttons.push_back({BTN_USER_PRESET_NAME, field});
+        m_brush->SetColor(rgba(0x161E2F, 0.96f));
+        dc->FillRoundedRectangle(D2D1::RoundedRect(field, 6.0f, 6.0f), m_brush.Get());
+        m_brush->SetColor(rgba(0x38E8FF, 1.0f));
+        dc->DrawRoundedRectangle(D2D1::RoundedRect(field, 6.0f, 6.0f), m_brush.Get(), 1.5f);
+        const std::wstring text = st.presetName.empty() ? L"|  " + std::wstring(tr(st, "ui.preset_name_hint")) : st.presetName + L"|";
+        m_brush->SetColor(st.presetName.empty() ? rgba(0x7084A6, 0.95f) : rgba(0xFFFFFF, 1.0f));
+        dc->DrawText(text.c_str(), static_cast<UINT32>(text.size()), m_fontSmall.Get(),
+                     D2D1::RectF(field.left + 9.0f, field.top, field.right - 6.0f, field.bottom), m_brush.Get());
+        const D2D1_RECT_F ok = D2D1::RectF(field.right + kGap, y, field.right + kGap + 28.0f, y + kH);
+        drawPillButton(dc, st, BTN_USER_PRESET_OK, ok, L"✓", !st.presetName.empty(), ptIn(ok, st.mouseX, st.mouseY), 0x38D9A9);
+        const D2D1_RECT_F cancel = D2D1::RectF(x1 - 28.0f, y, x1, y + kH);
+        drawPillButton(dc, st, BTN_USER_PRESET_CANCEL, cancel, L"✕", false, ptIn(cancel, st.mouseX, st.mouseY), 0xFF5E7E);
+        return y + kH + kGap;
+    }
+
+    const int count = static_cast<int>(std::min(st.data.presets.size(), MapDataStore::kMaxPresets));
+    const float w = (x1 - x0 - 2.0f * kGap) / 3.0f;
+    for (int i = 0; i <= count; ++i) {
+        const float left = x0 + (i % 3) * (w + kGap);
+        const float top = y + (i / 3) * (kH + kGap);
+        if (i == count) {  // alone on its row, the button has room for its full text
+            const bool wide = i % 3 == 0;
+            const D2D1_RECT_F r = D2D1::RectF(left, top, wide ? x1 : left + w, top + kH);
+            drawPillButton(dc, st, BTN_USER_PRESET_ADD, r, tr(st, wide ? "ui.preset_add_long" : "ui.preset_add"),
+                           false, ptIn(r, st.mouseX, st.mouseY), 0x38E8FF);
+            break;
+        }
+        const D2D1_RECT_F r = D2D1::RectF(left, top, left + w, top + kH);
+        const bool hovered = ptIn(r, st.mouseX, st.mouseY);
+        if (st.presetDeleteArmed == i) {
+            drawPillButton(dc, st, BTN_USER_PRESET_DEL_0 + i, r, tr(st, "ui.preset_delete"), true, hovered, 0xFF5E7E);
+            continue;
+        }
+        if (hovered) {  // pushed first: it takes the click over the preset below it
+            const D2D1_RECT_F x = D2D1::RectF(r.right - 22.0f, top, r.right, top + kH);
+            st.buttons.push_back({BTN_USER_PRESET_DEL_0 + i, x});
+        }
+        drawPillButton(dc, st, BTN_USER_PRESET_0 + i, r, L"", st.data.presetShown(i), hovered, 0xC070FF);
+        const std::wstring& name = st.data.presets[i].name;
+        m_brush->SetColor(rgba(0xE8F1FF, 1.0f));
+        dc->DrawText(name.c_str(), static_cast<UINT32>(name.size()), m_fontSmallCenter.Get(),
+                     D2D1::RectF(r.left + 5.0f, r.top, r.right - (hovered ? 22.0f : 5.0f), r.bottom), m_brush.Get());
+        if (hovered) {
+            const bool onX = st.mouseX >= r.right - 22.0f;
+            m_brush->SetColor(rgba(onX ? 0xFF5E7E : 0x8FA5C8, 1.0f));
+            dc->DrawText(L"✕", 1, m_fontSmallCenter.Get(), D2D1::RectF(r.right - 22.0f, r.top, r.right, r.bottom), m_brush.Get());
+        }
+    }
+    return y + (count / 3 + 1) * (kH + kGap);
+}
+
 void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                                    const PlayerTelemetry& tel) {
     float op = st.cfg.menuOpacity;
@@ -426,7 +484,8 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         pbtn(1, BTN_PRESET_ALL,     tr(st, "ui.all"),     false, 0x38D9A9);
         pbtn(2, BTN_PRESET_NONE,    tr(st, "ui.none"),     false, 0xFF6B6B);
         pbtn(3, BTN_HIDE_COLLECTED, tr(st, "ui.unseen"), st.cfg.hideCollected, 0xFFAA3B);
-        y += 32.0f;
+        y += 29.0f;
+        y = renderUserPresets(dc, st, x0, x1, y) + 3.0f;
     } else if (st.activeTab == MenuTab::Search) {
         // Search box
         D2D1_RECT_F sr = D2D1::RectF(x0, y, x1 - (st.searchW.empty() ? 0.0f : 28.0f), y + 30.0f);

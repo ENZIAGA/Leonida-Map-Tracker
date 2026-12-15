@@ -88,6 +88,14 @@ enum ButtonId : int {
     SET_TRACKER_CORNER = 56,
     SET_GAME_SYNC = 57,
     SET_MINIMAP_BLIPS = 58,
+
+    // Own filter presets (MapDataStore::kMaxPresets of each)
+    BTN_USER_PRESET_ADD = 70,
+    BTN_USER_PRESET_NAME = 71,
+    BTN_USER_PRESET_OK = 72,
+    BTN_USER_PRESET_CANCEL = 73,
+    BTN_USER_PRESET_0 = 80,
+    BTN_USER_PRESET_DEL_0 = 100,
 };
 
 struct ProjectedPin {
@@ -144,6 +152,18 @@ struct OverlayAppState {
     bool searchDirty = false;
     std::vector<MarkerRef> searchResults;
 
+    // Own filter presets: the name being typed, and the one whose deletion waits for a second click
+    bool presetNaming = false;
+    std::wstring presetName;
+    int presetDeleteArmed = -1;
+
+    bool typingText() const { return searchFocused || presetNaming; }
+    void leavePresetEditing() {
+        presetNaming = false;
+        presetName.clear();
+        presetDeleteArmed = -1;
+    }
+
     // Transient toast feedback
     std::wstring toastText;
     double toastTimer = 0.0;
@@ -172,6 +192,10 @@ struct OverlayAppState {
     // The categories shown, kept for the next session (filters.txt)
     void saveFilters() const {
         if (!data.filtersPath.empty()) data.saveFilters(data.filtersPath);
+    }
+
+    bool savePresets() const {
+        return data.presetsPath.empty() || data.savePresets(data.presetsPath);
     }
 
     std::filesystem::path langDir() const { return baseDir / "data" / "lang"; }

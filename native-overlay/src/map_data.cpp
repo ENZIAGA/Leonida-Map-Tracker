@@ -279,12 +279,61 @@ bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
     bool ok2 = mapgenie.loadFromJson(baseDir / "data" / "mapgenie.json", MapSource::MapGenie, progress);
     filtersPath = baseDir / "filters.txt";
     if (loadFilters(filtersPath)) vh::log("Filters restored from filters.txt");
+    presetsPath = baseDir / "presets.txt";
+    if (loadPresets(presetsPath)) vh::log("Filter presets: %zu read from presets.txt", presets.size());
     return ok1 || ok2;
 }
 
 namespace {
 const char* filterSourceName(MapSource src) {
     return src == MapSource::MapGenie ? "mapgenie" : "gamersky";
+}
+
+// "<source>\t<group>\t<category>", the name of a category in filters.txt and presets.txt
+std::string filterKey(const Dataset& ds, const Category& c) {
+    if (c.groupIndex < 0 || c.groupIndex >= static_cast<int>(ds.groups.size())) return {};
+    return std::string(filterSourceName(ds.source)) + '\t' + ds.groups[c.groupIndex].name + '\t' + c.name;
+}
+
+std::vector<bool> shownCategories(const Dataset& ds) {
+    std::vector<bool> shown;
+    shown.reserve(ds.categories.size());
+    for (const auto& c : ds.categories) shown.push_back(c.enabled);
+    return shown;
+}
+
+// Printable characters only, no spaces around, at most kMaxPresetName
+std::wstring cleanPresetName(const std::wstring& name) {
+    std::wstring out;
+    for (wchar_t c : name) if (c >= 32 && c != 127) out.push_back(c);
+    const size_t first = out.find_first_not_of(L' ');
+    if (first == std::wstring::npos) return {};
+    out = out.substr(first, MapDataStore::kMaxPresetName);
+    if (!out.empty() && IS_HIGH_SURROGATE(out.back())) out.pop_back();
+    out.erase(out.find_last_not_of(L' ') + 1);
+    return out;
+}
+
+bool sameName(const std::wstring& a, const std::wstring& b) {
+    return CompareStringOrdinal(a.c_str(), static_cast<int>(a.size()), b.c_str(), static_cast<int>(b.size()), TRUE) == CSTR_EQUAL;
+}
+
+// Written beside the file then swapped in, never left half written
+template <typename Write>
+bool writeTextFile(const std::filesystem::path& path, Write write) {
+    std::error_code ec;
+    std::filesystem::create_directories(path.parent_path(), ec);
+    std::filesystem::path tmp = path;
+    tmp += ".tmp";
+    {
+        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+        if (!f.is_open()) return false;
+        write(f);
+        f.flush();
+        if (!f.good()) return false;
+    }
+    std::filesystem::rename(tmp, path, ec);
+    return !ec;
 }
 }  // namespace
 
@@ -317,13 +366,7 @@ bool MapDataStore::loadFilters(const std::filesystem::path& path) {
 }
 
 bool MapDataStore::saveFilters(const std::filesystem::path& path) const {
-    std::error_code ec;
-    std::filesystem::create_directories(path.parent_path(), ec);
-    std::filesystem::path tmp = path;
-    tmp += ".tmp";
-    {
-        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
-        if (!f.is_open()) return false;
+    return writeTextFile(path, [this](std::ostream& f) {
         f << "# LeonidaMap filters: <source> TAB <1 shown, 0 hidden> TAB <group> TAB <category>\n";
         for (const Dataset* ds : {&gamersky, &mapgenie}) {
             for (const auto& c : ds->categories) {
@@ -332,10 +375,88 @@ bool MapDataStore::saveFilters(const std::filesystem::path& path) const {
                   << ds->groups[c.groupIndex].name << '\t' << c.name << '\n';
             }
         }
-        if (!f.good()) return false;
+    });
+}
+
+bool MapDataStore::loadPresets(const std::filesystem::path& path) {
+    presets.clear();
+    std::ifstream f(path, std::ios::binary);
+    if (!f.is_open()) return false;
+    std::map<std::string, std::pair<bool, size_t>> index;  // key -> (MapGenie, category index)
+    for (const Dataset* ds : {&gamersky, &mapgenie}) {
+        for (size_t i = 0; i < ds->categories.size(); ++i) {
+            index[filterKey(*ds, ds->categories[i])] = {ds == &mapgenie, i};
+        }
     }
-    std::filesystem::rename(tmp, path, ec);
-    return !ec;
+    bool reading = false;  // false after a preset line that is not usable: its categories are skipped
+    std::string line;
+    while (std::getline(f, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line[0] == '#') continue;
+        if (line.rfind("preset\t", 0) == 0) {
+            const std::wstring name = cleanPresetName(utf8ToWide(line.substr(7)));
+            reading = !name.empty() && presets.size() < kMaxPresets;
+            for (const auto& p : presets) reading = reading && !sameName(p.name, name);
+            if (reading) {
+                presets.push_back({name, std::vector<bool>(gamersky.categories.size()),
+                                   std::vector<bool>(mapgenie.categories.size()), {}});
+            }
+        } else if (reading && std::count(line.begin(), line.end(), '\t') == 2) {
+            const auto it = index.find(line);
+            if (it == index.end()) presets.back().unknown.push_back(line);
+            else (it->second.first ? presets.back().mapgenie : presets.back().gamersky)[it->second.second] = true;
+        }
+    }
+    return true;
+}
+
+bool MapDataStore::savePresets(const std::filesystem::path& path) const {
+    return writeTextFile(path, [this](std::ostream& f) {
+        f << "# LeonidaMap filter presets: preset TAB <name>, then <source> TAB <group> TAB <category> for each one shown\n";
+        for (const auto& p : presets) {
+            f << "preset\t" << wideToUtf8(p.name) << '\n';
+            for (const Dataset* ds : {&gamersky, &mapgenie}) {
+                const auto& shown = ds == &mapgenie ? p.mapgenie : p.gamersky;
+                for (size_t i = 0; i < ds->categories.size() && i < shown.size(); ++i) {
+                    if (shown[i]) f << filterKey(*ds, ds->categories[i]) << '\n';
+                }
+            }
+            for (const auto& key : p.unknown) f << key << '\n';
+        }
+    });
+}
+
+MapDataStore::PresetStored MapDataStore::storePreset(const std::wstring& rawName) {
+    const std::wstring name = cleanPresetName(rawName);
+    if (name.empty()) return PresetStored::Invalid;
+    FilterPreset preset{name, shownCategories(gamersky), shownCategories(mapgenie), {}};
+    for (auto& p : presets) {
+        if (!sameName(p.name, name)) continue;
+        p = std::move(preset);
+        return PresetStored::Replaced;
+    }
+    if (presets.size() >= kMaxPresets) return PresetStored::Full;
+    presets.push_back(std::move(preset));
+    return PresetStored::Added;
+}
+
+bool MapDataStore::applyPreset(int idx) {
+    if (idx < 0 || idx >= static_cast<int>(presets.size())) return false;
+    const auto& p = presets[idx];
+    for (size_t i = 0; i < gamersky.categories.size(); ++i) gamersky.categories[i].enabled = i < p.gamersky.size() && p.gamersky[i];
+    for (size_t i = 0; i < mapgenie.categories.size(); ++i) mapgenie.categories[i].enabled = i < p.mapgenie.size() && p.mapgenie[i];
+    return true;
+}
+
+bool MapDataStore::removePreset(int idx) {
+    if (idx < 0 || idx >= static_cast<int>(presets.size())) return false;
+    presets.erase(presets.begin() + idx);
+    return true;
+}
+
+bool MapDataStore::presetShown(int idx) const {
+    if (idx < 0 || idx >= static_cast<int>(presets.size())) return false;
+    return presets[idx].gamersky == shownCategories(gamersky) && presets[idx].mapgenie == shownCategories(mapgenie);
 }
 
 bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code) {

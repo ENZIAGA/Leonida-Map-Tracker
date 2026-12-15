@@ -19,6 +19,7 @@ private:
     void renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                              const PlayerTelemetry& tel);
     void renderNativeMapBanner(ID2D1DeviceContext* dc, OverlayAppState& st);
+    float renderUserPresets(ID2D1DeviceContext* dc, OverlayAppState& st, float x0, float x1, float y);
     void renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                            const PlayerTelemetry& tel);
     void renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,

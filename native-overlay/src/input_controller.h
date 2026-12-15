@@ -31,6 +31,7 @@ private:
                                    MarkerRef currentHover = {}) const;
     void executeButton(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int btnId, int dir = 1);
     void activateMenuRow(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int rowIdx, bool toggleGroupBox, int dir = 1);
+    void saveNamedPreset(OverlayAppState& st);
     void nudgeSyncDelay(OverlayAppState& st, int steps);
     void performQuickCollect(OverlayAppState& st);
     void performQuickTeleport(OverlayAppState& st, SharedBridge& bridge);

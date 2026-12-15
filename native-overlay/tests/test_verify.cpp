@@ -17,6 +17,7 @@
 #include "../src/json_mini.h"
 #include <sstream>
 #include "../src/app_state.h"
+#include "../src/input_controller.h"
 #include "../src/native_map_cam.h"
 #include "../src/overlay_style.h"
 #include "../src/tile_manager.h"
@@ -576,6 +577,71 @@ int main(int argc, char** argv) {
         std::printf("[PASS] Filters kept between sessions: saved, restored, defaults for new categories\n");
     }
     {
+        // The user's own filter presets (presets.txt): the shown categories under a name
+        using Store = lmap::MapDataStore;
+        auto& data = st.data;
+        auto& mg = data.mapgenie;
+        auto& gs = data.gamersky;
+        CHECK(data.presetsPath == assetsDir / "presets.txt");
+        data.presets.clear();  // the installed ones, only in memory
+        const auto tmpPresets = std::filesystem::temp_directory_path() / "leonidanativemap_presets_test.txt";
+        std::filesystem::remove(tmpPresets);
+        CHECK(!data.loadPresets(tmpPresets) && data.presets.empty());
+
+        mg.setAllCategories(false);
+        gs.setAllCategories(false);
+        mg.categories[0].enabled = true;
+        gs.categories[2].enabled = true;
+        CHECK(data.storePreset(L"  Chasse été  ") == Store::PresetStored::Added);
+        CHECK(data.presets.size() == 1 && data.presets[0].name == L"Chasse été");
+        CHECK(data.presetShown(0));
+        mg.categories[1].enabled = true;
+        CHECK(!data.presetShown(0));
+        CHECK(data.storePreset(L"Braquages") == Store::PresetStored::Added);
+        CHECK(data.presetShown(1) && !data.presetShown(0));
+
+        CHECK(data.applyPreset(0));
+        CHECK(mg.categories[0].enabled && !mg.categories[1].enabled && gs.categories[2].enabled && data.presetShown(0));
+        CHECK(!data.applyPreset(2) && !data.applyPreset(-1) && !data.presetShown(2));
+
+        // Same name whatever the case: replaced in place
+        mg.categories[3].enabled = true;
+        CHECK(data.storePreset(L"CHASSE ÉTÉ") == Store::PresetStored::Replaced);
+        CHECK(data.presets.size() == 2 && data.presets[0].name == L"CHASSE ÉTÉ" && data.presetShown(0));
+        CHECK(data.storePreset(L"   ") == Store::PresetStored::Invalid);
+
+        // Back from the file, names and choices; a category this version does not know is kept
+        CHECK(data.savePresets(tmpPresets));
+        { std::ofstream f(tmpPresets, std::ios::binary | std::ios::app); f << "mapgenie\tFuture group\tFuture category\nbroken\n"; }
+        data.presets.clear();
+        mg.setAllCategories(true);
+        CHECK(data.loadPresets(tmpPresets) && data.presets.size() == 2);
+        CHECK(data.presets[0].name == L"CHASSE ÉTÉ" && data.presets[1].name == L"Braquages");
+        CHECK(data.applyPreset(0) && mg.categories[0].enabled && mg.categories[3].enabled && !mg.categories[1].enabled);
+        CHECK(data.savePresets(tmpPresets));
+        {
+            std::ifstream f(tmpPresets, std::ios::binary);
+            std::stringstream all;
+            all << f.rdbuf();
+            CHECK(all.str().find("mapgenie\tFuture group\tFuture category\n") != std::string::npos);
+            CHECK(all.str().find("broken") == std::string::npos);
+        }
+
+        // A full list refuses a new name, still replaces an existing one
+        while (data.presets.size() < Store::kMaxPresets) {
+            CHECK(data.storePreset(L"P" + std::to_wstring(data.presets.size())) == Store::PresetStored::Added);
+        }
+        CHECK(data.storePreset(L"One more") == Store::PresetStored::Full && data.presets.size() == Store::kMaxPresets);
+        CHECK(data.storePreset(L"braquages") == Store::PresetStored::Replaced);
+        CHECK(data.removePreset(0) && data.presets[0].name == L"braquages" && !data.removePreset(99));
+
+        std::filesystem::remove(tmpPresets);
+        data.presets.clear();
+        mg.applyPresetCoreCollectibles();
+        gs.applyPresetCoreCollectibles();
+        std::printf("[PASS] Own filter presets: stored, applied, replaced, removed, back from the file\n");
+    }
+    {
         // Marker texts per language (data/markers.<code>.json), switched while running
         const auto dataDir = assetsDir / "data";
         {
@@ -1086,6 +1152,101 @@ int main(int argc, char** argv) {
         }
     }
     CHECK(foundSyncMinus && foundSyncPlus && foundLangBtn);
+
+    {
+        // Own presets in the menu, with real clicks and keys (files in the temporary folder)
+        const auto tmpDir = std::filesystem::temp_directory_path() / "leonidanativemap_menu_test";
+        std::filesystem::remove_all(tmpDir);
+        std::filesystem::create_directories(tmpDir);
+        const auto oldFilters = st.data.filtersPath, oldPresets = st.data.presetsPath, oldIni = st.iniPath;
+        st.data.filtersPath = tmpDir / "filters.txt";
+        st.data.presetsPath = tmpDir / "presets.txt";
+        st.iniPath = tmpDir / "test.ini";
+        auto& mg = st.data.mapgenie;
+        lmap::SharedBridge bridge;
+        lmap::InputController input;
+        bool menuClosed = false;
+        input.setCallbacks([&](bool open) { menuClosed = !open; });
+        auto draw = [&] { ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f); };
+        auto rectOf = [&](int id, D2D1_RECT_F& r) {
+            for (const auto& b : st.buttons) if (b.id == id) { r = b.rect; return true; }
+            return false;
+        };
+        auto shown = [&](int id) { D2D1_RECT_F r{}; draw(); return rectOf(id, r); };
+        auto hover = [&](int id) {
+            D2D1_RECT_F r{};
+            draw();
+            if (!rectOf(id, r)) return false;
+            input.onMouseMove(st, (r.left + r.right) * 0.5f, (r.top + r.bottom) * 0.5f);
+            draw();
+            return true;
+        };
+        auto click = [&](int id) {
+            D2D1_RECT_F r{};
+            if (!hover(id) || !rectOf(id, r)) return false;
+            input.onLButtonDown(st, bridge, tel, (r.left + r.right) * 0.5f, (r.top + r.bottom) * 0.5f);
+            draw();
+            return true;
+        };
+        // As Windows sends them: the key, then its character
+        auto type = [&](const wchar_t* text) {
+            for (const wchar_t* c = text; *c; ++c) { input.onKeyDown(st, bridge, tel, towupper(*c)); input.onChar(st, *c); }
+        };
+        const int P0 = lmap::BTN_USER_PRESET_0, D0 = lmap::BTN_USER_PRESET_DEL_0;
+
+        st.pinnedMarker = {};
+        st.activeTab = lmap::MenuTab::Filters;
+        mg.setAllCategories(false);
+        mg.categories[0].enabled = true;
+        CHECK(shown(lmap::BTN_USER_PRESET_ADD) && !shown(P0));
+        CHECK(click(lmap::BTN_USER_PRESET_ADD) && st.presetNaming && st.typingText());
+        type(L"Banana");  // N is the menu key: it must be typed, not close the menu
+        CHECK(!menuClosed && st.presetName == L"Banana");
+        input.onKeyDown(st, bridge, tel, VK_BACK);
+        CHECK(st.presetName == L"Banan");
+        input.onKeyDown(st, bridge, tel, VK_RETURN);
+        CHECK(!st.presetNaming && st.data.presets.size() == 1 && st.data.presets[0].name == L"Banan");
+        CHECK(std::filesystem::exists(st.data.presetsPath));
+
+        CHECK(click(lmap::BTN_PRESET_ALL) && mg.categories[1].enabled);
+        CHECK(click(P0) && mg.categories[0].enabled && !mg.categories[1].enabled && st.data.presetShown(0));
+        {
+            // The preset applied is also the selection found at the next start
+            mg.setAllCategories(true);
+            CHECK(st.data.loadFilters(st.data.filtersPath) && st.data.presetShown(0));
+        }
+
+        // Escape leaves the naming, not the menu; an empty name saves nothing
+        CHECK(click(lmap::BTN_USER_PRESET_ADD));
+        input.onKeyDown(st, bridge, tel, VK_RETURN);
+        CHECK(st.data.presets.size() == 1 && st.presetNaming);
+        input.onKeyDown(st, bridge, tel, VK_ESCAPE);
+        CHECK(!st.presetNaming && !menuClosed && st.data.presets.size() == 1);
+
+        // Deleting takes two clicks, and another click gives up
+        CHECK(hover(P0) && click(D0) && st.data.presets.size() == 1 && st.presetDeleteArmed == 0);
+        CHECK(click(lmap::BTN_PRESET_NONE) && st.presetDeleteArmed < 0 && st.data.presets.size() == 1);
+        CHECK(hover(P0) && click(D0) && click(D0) && st.data.presets.empty());
+
+        // A full list stays inside the menu, above a usable list of categories
+        for (size_t i = 0; i < lmap::MapDataStore::kMaxPresets; ++i) st.data.storePreset(std::to_wstring(i) + L" A rather long preset name");
+        CHECK(st.data.presets[0].name.size() <= lmap::MapDataStore::kMaxPresetName);
+        CHECK(shown(P0 + static_cast<int>(lmap::MapDataStore::kMaxPresets) - 1) && shown(lmap::BTN_USER_PRESET_ADD));
+        for (const auto& b : st.buttons) {
+            if (b.id < lmap::BTN_USER_PRESET_ADD) continue;
+            CHECK(b.rect.left >= st.menuRect.left && b.rect.right <= st.menuRect.right && b.rect.bottom <= st.menuRect.bottom);
+        }
+        CHECK(st.listRect.bottom - st.listRect.top > 300.0f);
+
+        st.data.presets.clear();
+        st.data.filtersPath = oldFilters;
+        st.data.presetsPath = oldPresets;
+        st.iniPath = oldIni;
+        mg.applyPresetCoreCollectibles();
+        st.data.gamersky.applyPresetCoreCollectibles();
+        std::filesystem::remove_all(tmpDir);
+        std::printf("[PASS] Own filter presets in the menu: name typed, applied, deleted in two clicks\n");
+    }
 
     // Test optional nearby gameplay HUD
     st.nativeMap.active = false;
