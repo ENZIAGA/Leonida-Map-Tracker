@@ -2,6 +2,12 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.9 — 15 décembre 2026
+
+- **Filtres gardés d'une partie à l'autre** : les catégories affichées sur la carte sont enregistrées dans `LeonidaMap\filters.txt` dès qu'on les change, et retrouvées au lancement suivant (avant, le préréglage Essentiels revenait à chaque fois). Les boutons Essentiels / Tous / Aucun restent là pour repartir d'une base.
+- README : l'introduction précise que le mod travaille sur la grande carte et sur la mini-carte, où ce sont les propres repères du jeu.
+- Vérifié en jeu : filtres retrouvés après un redémarrage ; un base jump coché tout seul à l'atterrissage, sur le bon marqueur.
+
 ## 1.8 — 14 décembre 2026
 
 - **Braquages cochés tout seuls** : supérettes, magasins d'alcool, fast-foods, bijouteries, prêteurs sur gage, banques et prêts sur salaire (168 lieux) sont lus dans les statistiques du jeu et cochés dès le chargement, y compris ceux braqués avant le mod. Un lieu est coché dès qu'il a été braqué une fois : le jeu n'indique pas au mod s'il a été entièrement vidé.

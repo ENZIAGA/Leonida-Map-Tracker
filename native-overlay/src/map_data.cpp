@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <map>
 #include <sstream>
 
 namespace lmap {
@@ -276,7 +277,65 @@ bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
     progress.load(progressPath);
     bool ok1 = gamersky.loadFromJson(baseDir / "data" / "gamersky.json", MapSource::Gamersky, progress);
     bool ok2 = mapgenie.loadFromJson(baseDir / "data" / "mapgenie.json", MapSource::MapGenie, progress);
+    filtersPath = baseDir / "filters.txt";
+    if (loadFilters(filtersPath)) vh::log("Filters restored from filters.txt");
     return ok1 || ok2;
+}
+
+namespace {
+const char* filterSourceName(MapSource src) {
+    return src == MapSource::MapGenie ? "mapgenie" : "gamersky";
+}
+}  // namespace
+
+bool MapDataStore::loadFilters(const std::filesystem::path& path) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f.is_open()) return false;
+    std::map<std::string, bool> states;  // "<source>\t<group>\t<category>" -> shown
+    std::string line;
+    while (std::getline(f, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line[0] == '#') continue;
+        std::vector<std::string> parts;
+        size_t start = 0;
+        for (size_t tab; (tab = line.find('\t', start)) != std::string::npos; start = tab + 1) {
+            parts.push_back(line.substr(start, tab - start));
+        }
+        parts.push_back(line.substr(start));
+        if (parts.size() != 4 || (parts[1] != "0" && parts[1] != "1")) continue;
+        states[parts[0] + '\t' + parts[2] + '\t' + parts[3]] = parts[1] == "1";
+    }
+    for (Dataset* ds : {&gamersky, &mapgenie}) {
+        const std::string prefix = std::string(filterSourceName(ds->source)) + '\t';
+        for (auto& c : ds->categories) {
+            if (c.groupIndex < 0 || c.groupIndex >= static_cast<int>(ds->groups.size())) continue;
+            auto it = states.find(prefix + ds->groups[c.groupIndex].name + '\t' + c.name);
+            if (it != states.end()) c.enabled = it->second;
+        }
+    }
+    return true;
+}
+
+bool MapDataStore::saveFilters(const std::filesystem::path& path) const {
+    std::error_code ec;
+    std::filesystem::create_directories(path.parent_path(), ec);
+    std::filesystem::path tmp = path;
+    tmp += ".tmp";
+    {
+        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+        if (!f.is_open()) return false;
+        f << "# LeonidaMap filters: <source> TAB <1 shown, 0 hidden> TAB <group> TAB <category>\n";
+        for (const Dataset* ds : {&gamersky, &mapgenie}) {
+            for (const auto& c : ds->categories) {
+                if (c.groupIndex < 0 || c.groupIndex >= static_cast<int>(ds->groups.size())) continue;
+                f << filterSourceName(ds->source) << '\t' << (c.enabled ? '1' : '0') << '\t'
+                  << ds->groups[c.groupIndex].name << '\t' << c.name << '\n';
+            }
+        }
+        if (!f.good()) return false;
+    }
+    std::filesystem::rename(tmp, path, ec);
+    return !ec;
 }
 
 bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code) {

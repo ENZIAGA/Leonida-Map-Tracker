@@ -103,8 +103,14 @@ public:
     Dataset mapgenie;
     ProgressStore progress;
     std::filesystem::path progressPath;
+    std::filesystem::path filtersPath;  // baseDir/filters.txt, the categories shown on the map
 
     bool loadAll(const std::filesystem::path& baseDir);
+    // Category filters of both sources, one line "<source>\t<0|1>\t<group>\t<category>" (UTF-8,
+    // English/original names). Loading applies only the categories found in the file: the others
+    // keep their current state (the default preset). false when the file is missing or unreadable.
+    bool loadFilters(const std::filesystem::path& path);
+    bool saveFilters(const std::filesystem::path& path) const;
     // Texts of MapGenie in another language, from dataDir/markers.<code>.json (Gamersky untouched).
     // Clears the previous language first; false when the file is missing or unreadable.
     bool applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code);

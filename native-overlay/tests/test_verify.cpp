@@ -8,6 +8,8 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
+#include <algorithm>
 #include "../src/game_sync.h"
 #include "../src/ui_strings.h"
 #include "../src/json_mini.h"
@@ -446,6 +448,84 @@ int main(int argc, char** argv) {
     CHECK(st.data.loadAll(assetsDir));
     CHECK(st.data.gamersky.markers.size() > 4000);
     CHECK(st.data.mapgenie.markers.size() > 4000);
+    {
+        // Filters kept between sessions (filters.txt next to progress.json), by group and category name
+        CHECK(st.data.filtersPath == assetsDir / "filters.txt");
+        auto& mg = st.data.mapgenie;
+        auto& gs = st.data.gamersky;
+        mg.applyPresetCoreCollectibles();
+        gs.applyPresetCoreCollectibles();
+        int onIdx = -1, offIdx = -1;
+        for (int i = 0; i < static_cast<int>(mg.categories.size()); ++i) {
+            if (mg.categories[i].enabled && onIdx < 0) onIdx = i;
+            if (!mg.categories[i].enabled && offIdx < 0) offIdx = i;
+        }
+        CHECK(onIdx >= 0 && offIdx >= 0 && !gs.categories.empty());
+        for (const auto* ds : {&mg, &gs}) {
+            // The file names a category by its group and its name: each pair must be unique
+            std::set<std::string> keys;
+            for (const auto& c : ds->categories) {
+                CHECK(c.groupIndex >= 0 && c.groupIndex < static_cast<int>(ds->groups.size()));
+                const std::string key = ds->groups[c.groupIndex].name + '\t' + c.name;
+                CHECK(key.find('\n') == std::string::npos && std::count(key.begin(), key.end(), '\t') == 1);
+                CHECK(keys.insert(key).second);
+            }
+        }
+        mg.categories[onIdx].enabled = false;
+        mg.categories[offIdx].enabled = true;
+        const bool gsFirst = !gs.categories[0].enabled;
+        gs.categories[0].enabled = gsFirst;
+        std::vector<bool> expectedMg, expectedGs;
+        for (const auto& c : mg.categories) expectedMg.push_back(c.enabled);
+        for (const auto& c : gs.categories) expectedGs.push_back(c.enabled);
+
+        const auto tmpFilters = std::filesystem::temp_directory_path() / "leonidanativemap_filters_test.txt";
+        std::filesystem::remove(tmpFilters);
+        CHECK(!st.data.loadFilters(tmpFilters));  // no file: nothing changes
+        CHECK(st.data.saveFilters(tmpFilters));
+        mg.applyPresetCoreCollectibles();
+        gs.applyPresetCoreCollectibles();
+        CHECK(mg.categories[onIdx].enabled && !mg.categories[offIdx].enabled);
+        CHECK(st.data.loadFilters(tmpFilters));
+        for (size_t i = 0; i < mg.categories.size(); ++i) CHECK(mg.categories[i].enabled == expectedMg[i]);
+        for (size_t i = 0; i < gs.categories.size(); ++i) CHECK(gs.categories[i].enabled == expectedGs[i]);
+        {
+            // Everything hidden is remembered too (not mistaken for "no filters saved")
+            mg.setAllCategories(false);
+            gs.setAllCategories(false);
+            CHECK(st.data.saveFilters(tmpFilters));
+            mg.applyPresetCoreCollectibles();
+            gs.applyPresetCoreCollectibles();
+            CHECK(st.data.loadFilters(tmpFilters));
+            for (const auto& c : mg.categories) CHECK(!c.enabled);
+            for (const auto& c : gs.categories) CHECK(!c.enabled);
+        }
+        {
+            // A category missing from the file (added by a data update) keeps the default;
+            // unknown names, other sources and broken lines are ignored
+            const auto& group = mg.groups[mg.categories[onIdx].groupIndex];
+            std::ofstream f(tmpFilters, std::ios::binary);
+            f << "# comment\n"
+              << "mapgenie\t0\t" << group.name << "\t" << mg.categories[onIdx].name << "\n"
+              << "mapgenie\t1\tNo such group\tNo such category\n"
+              << "elsewhere\t1\t" << group.name << "\t" << mg.categories[onIdx].name << "\n"
+              << "mapgenie\t1\n"
+              << "broken line\n";
+        }
+        mg.applyPresetCoreCollectibles();
+        gs.applyPresetCoreCollectibles();
+        std::vector<bool> preset;
+        for (const auto& c : mg.categories) preset.push_back(c.enabled);
+        CHECK(st.data.loadFilters(tmpFilters));
+        for (size_t i = 0; i < mg.categories.size(); ++i) {
+            CHECK(mg.categories[i].enabled == (static_cast<int>(i) == onIdx ? false : static_cast<bool>(preset[i])));
+        }
+        std::filesystem::remove(tmpFilters);
+        // The rest of the checks run on the default filters, whatever the installed filters.txt holds
+        mg.applyPresetCoreCollectibles();
+        gs.applyPresetCoreCollectibles();
+        std::printf("[PASS] Filters kept between sessions: saved, restored, defaults for new categories\n");
+    }
     {
         // Marker texts per language (data/markers.<code>.json), switched while running
         const auto dataDir = assetsDir / "data";

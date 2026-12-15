@@ -169,6 +169,11 @@ struct OverlayAppState {
         cfg.save(iniPath);
     }
 
+    // The categories shown, kept for the next session (filters.txt)
+    void saveFilters() const {
+        if (!data.filtersPath.empty()) data.saveFilters(data.filtersPath);
+    }
+
     std::filesystem::path langDir() const { return baseDir / "data" / "lang"; }
 
     // The language after the current one among the files of data/lang (sorted by code)

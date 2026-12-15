@@ -134,16 +134,19 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         case BTN_PRESET_CORE:
             st.data.gamersky.applyPresetCoreCollectibles();
             st.data.mapgenie.applyPresetCoreCollectibles();
+            st.saveFilters();
             st.showToast(tr(st, "input.preset_applied_core_collectibles"));
             break;
         case BTN_PRESET_ALL:
             st.data.gamersky.setAllCategories(true);
             st.data.mapgenie.setAllCategories(true);
+            st.saveFilters();
             st.showToast(tr(st, "input.all_marker_categories_enabled"));
             break;
         case BTN_PRESET_NONE:
             st.data.gamersky.setAllCategories(false);
             st.data.mapgenie.setAllCategories(false);
+            st.saveFilters();
             st.showToast(tr(st, "input.all_markers_hidden"));
             break;
         case BTN_HIDE_COLLECTED:
@@ -308,18 +311,25 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
 
     if (row.kind == MenuListRow::Kind::Group) {
         auto& ds = st.data.datasetFor(row.source);
-        if (toggleGroupBox) ds.toggleGroup(row.groupIdx);
+        if (toggleGroupBox) {
+            ds.toggleGroup(row.groupIdx);
+            st.saveFilters();
+        }
         else ds.groups[row.groupIdx].expanded = !ds.groups[row.groupIdx].expanded;
     } else if (row.kind == MenuListRow::Kind::Category) {
         auto& ds = st.data.datasetFor(row.source);
         if (row.catIdx >= 0 && row.catIdx < static_cast<int>(ds.categories.size())) {
             ds.categories[row.catIdx].enabled = !ds.categories[row.catIdx].enabled;
+            st.saveFilters();
         }
     } else if (row.kind == MenuListRow::Kind::SearchResult) {
         if (const Marker* m = st.data.getMarker(row.markerRef)) {
             auto& ds = st.data.datasetFor(row.source);
             if (m->catIndex >= 0 && m->catIndex < static_cast<int>(ds.categories.size())) {
-                ds.categories[m->catIndex].enabled = true;
+                if (!ds.categories[m->catIndex].enabled) {
+                    ds.categories[m->catIndex].enabled = true;
+                    st.saveFilters();
+                }
             }
             st.pinnedMarker = row.markerRef;
             st.detailScroll = 0.0f;
