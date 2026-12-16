@@ -5,6 +5,42 @@
 
 namespace lmap {
 
+// One press of a key, seen by looking at its state now and then.
+class KeyPress {
+public:
+    bool pressed(bool down) {
+        const bool fired = down && !m_down;
+        m_down = down;
+        return fired;
+    }
+    // Not looked at for a while: a key held since then is not a new press. The key that has just closed
+    // the menu is still down at the next look, and used to open it again.
+    void ignoreHeld() { m_down = true; }
+
+private:
+    bool m_down = false;
+};
+
+// The same press reaches the mod by two ways, ViceHook's handler and its own look at the keyboard, in
+// either order: the second one to bring it is ignored, or a menu just opened would close at once.
+class KeyWays {
+public:
+    enum Way { ViceHook = 0, Own = 1 };
+    bool take(Way way, double nowSec) {
+        if (nowSec - m_last[1 - way] < 0.25) return false;
+        m_last[way] = nowSec;
+        return true;
+    }
+
+private:
+    double m_last[2] = {-1.0, -1.0};
+};
+
+// Keys of the menu that go on while held; the others act once, or a held menu key closes what it opened
+inline bool repeatsWhileHeld(WPARAM vk) {
+    return vk == VK_BACK || vk == VK_UP || vk == VK_DOWN || vk == VK_OEM_4 || vk == VK_OEM_6;
+}
+
 class InputController {
 public:
     using ToggleMenuFn = std::function<void(bool open)>;
@@ -51,17 +87,17 @@ private:
     float m_dragOffsetX = 0.0f;
     float m_dragOffsetY = 0.0f;
 
-    bool m_prevMenuKey = false;
-    bool m_prevOverlayKey = false;
-    bool m_prevCollectKey = false;
-    bool m_prevTeleportKey = false;
-    bool m_prevSyncMinusKey = false;
-    bool m_prevSyncPlusKey = false;
-    double m_vhDebounceMenu = 0.0;
-    double m_vhDebounceOverlay = 0.0;
-    double m_vhDebounceCollect = 0.0;
-    double m_vhDebounceTeleport = 0.0;
-    double m_vhDebounceSync = 0.0;
+    KeyPress m_prevMenuKey;
+    KeyPress m_prevOverlayKey;
+    KeyPress m_prevCollectKey;
+    KeyPress m_prevTeleportKey;
+    KeyPress m_prevSyncMinusKey;
+    KeyPress m_prevSyncPlusKey;
+    KeyWays m_waysMenu;
+    KeyWays m_waysOverlay;
+    KeyWays m_waysCollect;
+    KeyWays m_waysTeleport;
+    KeyWays m_waysSync;
 };
 
 }  // namespace lmap

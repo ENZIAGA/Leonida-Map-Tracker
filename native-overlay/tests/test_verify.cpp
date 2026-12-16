@@ -2234,6 +2234,24 @@ int main(int argc, char** argv) {
     }
 
     {
+        // The key that closes the menu is still held at the next look: not a new press
+        lmap::KeyPress key;
+        CHECK(!key.pressed(false) && key.pressed(true) && !key.pressed(true));
+        key.ignoreHeld();  // the menu was open
+        CHECK(!key.pressed(true) && !key.pressed(true) && !key.pressed(false) && key.pressed(true));
+        key.ignoreHeld();
+        CHECK(!key.pressed(false) && key.pressed(true));  // released before the menu closed
+        CHECK(!lmap::repeatsWhileHeld('N') && !lmap::repeatsWhileHeld(VK_ESCAPE) && lmap::repeatsWhileHeld(VK_BACK));
+        // One press seen by both ways, in either order, counts once; the next press counts again
+        lmap::KeyWays ways;
+        using W = lmap::KeyWays;
+        CHECK(ways.take(W::Own, 1.00) && !ways.take(W::ViceHook, 1.04));
+        CHECK(ways.take(W::ViceHook, 2.00) && !ways.take(W::Own, 2.04));
+        CHECK(ways.take(W::ViceHook, 2.20) && ways.take(W::Own, 3.00));
+        std::printf("[PASS] Menu key: a held key is one press\n");
+    }
+
+    {
         // A still map is drawn once; whatever changes the picture has it drawn again at once
         const lmap::Config oldCfg = st.cfg;
         const auto oldMap = st.nativeMap;

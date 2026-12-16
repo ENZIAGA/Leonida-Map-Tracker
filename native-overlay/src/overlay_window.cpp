@@ -750,6 +750,8 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             break;
         case WM_KEYDOWN:
             if (m_state.menuOpen && m_bridge) {
+                const bool repeat = (lParam & (1 << 30)) != 0;
+                if (repeat && !repeatsWhileHeld(wParam)) return 0;
                 m_input.onKeyDown(m_state, *m_bridge, m_bridge->readTelemetry(), wParam);
                 return 0;
             }

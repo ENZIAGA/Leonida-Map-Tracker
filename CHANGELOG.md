@@ -2,6 +2,11 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.19.1 — 16 décembre 2026
+
+- **La touche `N` ferme bien le menu** : en appuyant un peu longtemps, le menu se refermait puis se rouvrait aussitôt. Un appui, bref ou long, compte maintenant une seule fois. La même protection vaut pour `O`, `C`, `G`, `[` et `]`.
+- Vérifié en jeu : `N` avec des appuis brefs et longs, sur la carte et hors de la carte, et `O`. Pas vérifié en jeu : `C`, `G`, `[` et `]`.
+
 ## 1.19 — 16 décembre 2026
 
 - **Onglet « 100 % »** dans le menu : le total donné par le jeu et ses 35 lignes, avec le nombre de marqueurs cochés sur la carte, en orange quand le jeu en compte plus. Un clic sur une ligne ne montre que ce qui reste à faire dans cette catégorie ; un second clic rend vos filtres, qui ne sont jamais écrasés. Liste des lignes reprise de [SumoNoir Achievements](https://github.com/Sumo1433/SumoNoir-Achievements) (MIT), merci !
