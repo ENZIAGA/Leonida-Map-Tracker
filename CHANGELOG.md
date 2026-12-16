@@ -7,7 +7,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 - **Guide de configuration** : à la première ouverture de la carte, quelques questions simples (langue, marqueurs, mini-carte, suivi des icônes, son, mises à jour), puis les touches à retenir. Vous pouvez y créer votre premier filtre : cochez les familles de marqueurs voulues, donnez-lui un nom, il est rangé avec vos préréglages. Il se rouvre depuis les réglages. Si vous avez déjà le mod, seule la question des mises à jour vous est posée, une fois.
 - **Nouvelles versions** : si vous l'acceptez, le mod vous prévient quand une version plus récente est sortie, avec un bouton vers la page de téléchargement. Il consulte sa page GitHub une fois par lancement, n'envoie rien sur vous et n'installe rien tout seul.
 - **Russe** : noms des familles et des catégories de marqueurs. Les titres et descriptions des marqueurs restent en anglais. Relecture par un russophone bienvenue.
-- Vérifié en jeu : la question des mises à jour, le guide ouvert depuis les réglages et un premier filtre créé. L'ouverture automatique sur une nouvelle installation n'a été testée que hors du jeu.
+- Vérifié en jeu : la question des mises à jour, le guide ouvert tout seul sur une nouvelle installation ou depuis les réglages, et un premier filtre créé.
 
 ## 1.16 — 16 décembre 2026
 
