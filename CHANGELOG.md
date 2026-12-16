@@ -2,6 +2,11 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.14 — 16 décembre 2026
+
+- **Grande carte plus fluide**, surtout en zoom avant : le mod ne parcourt plus que les marqueurs proches de la zone affichée, au lieu de tous à chaque image. Merci à [Mathieux83](https://github.com/Mathieux83) ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4)).
+- **Mini-carte, icônes plus parlantes** : cadenas pour les coffres-forts, personnage pour les contacts, emoji caca pour les labos Kitty Litter, avion pour les drones, base jumps et vols sur la tranche, emoji pistolet pour les stands de tir et Ammu-Nation, fête pour les boîtes de nuit.
+
 ## 1.13 — 15 décembre 2026
 
 - **Coffres-forts cochés tout seuls** : les 40, avec l'opération illégale dont ils font partie. Le jeu ne déclare un lieu « nettoyé » qu'une fois ses objets de valeur pris : un coffre vidé dans un lieu pas encore fini est donc coché à la fin du lieu. Ce qui a été fait avant le mod est coché au chargement.

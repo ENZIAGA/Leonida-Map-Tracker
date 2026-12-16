@@ -1002,6 +1002,35 @@ int main(int argc, char** argv) {
             const lmap::MinimapIconRule* watchRule = iconRules.match("Watch", "Style");
             CHECK(watchRule != nullptr && watchRule->sprite == "blip_emoji_sunglasses" &&
                   watchRule->styleHash == lmap::joaat("blip_style_pickup_object"));
+            // 1.14: icons of their own for places that shared their group's, or had none
+            {
+                const std::tuple<const char*, const char*, const char*> own[] = {
+                    {"Safe", "Robberies", "blip_lock"},
+                    {"Contact", "Robberies", "blip_npc"},
+                    {"Kitty Litter Lab", "Robberies", "blip_emoji_poop"},
+                    {"Top Fun Drones", "Racing", "blip_plane"},
+                    {"Base Jump", "Stunts", "blip_plane"},
+                    {"Knife Flight", "Stunts", "blip_plane"},
+                    {"Shooting Range", "Activities", "blip_emoji_gun"},
+                    {"Ammu-Nation", "Points of Interest", "blip_emoji_gun"},
+                    {"Club", "Points of Interest", "blip_emoji_party"},
+                    // their groups keep theirs
+                    {"ATM (Towable)", "Robberies", "blip_cash"},
+                    {"Stunt Jump", "Stunts", "blip_car"},
+                    {"Racing Challenge", "Racing", "blip_car"},
+                    {"Arcade Machine", "Activities", ""}};
+                for (const auto& [category, group, sprite] : own) {
+                    const lmap::MinimapIconRule* rule = iconRules.match(category, group);
+                    CHECK(rule != nullptr && rule->sprite == sprite);
+                }
+                // A name the game does not have gives an invisible blip: only those seen in game
+                const std::set<std::string> seen = {"", "blip_weapon_pistol", "blip_cash", "blip_car", "blip_boat", "blip_plane",
+                    "blip_lock", "blip_npc", "blip_emoji_skull", "blip_emoji_camera", "blip_emoji_money", "blip_emoji_fire",
+                    "blip_emoji_heart", "blip_emoji_star", "blip_emoji_eyes", "blip_emoji_diamond", "blip_emoji_gun",
+                    "blip_emoji_party", "blip_emoji_poop", "blip_emoji_sunglasses"};
+                for (const auto& rule : iconRules.rules()) CHECK(seen.count(rule.sprite) == 1);
+                std::printf("[PASS] Minimap icons: own icons of 1.14, only sprites seen in game\n");
+            }
             for (const auto& rule : iconRules.rules()) {
                 bool named = false;
                 for (const auto& c : st.data.mapgenie.categories) named = named || c.name == rule.name;

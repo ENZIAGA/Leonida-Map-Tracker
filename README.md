@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Version 1.13</b> ·
+  <b>Version 1.14</b> ·
   build du jeu <code>1794606036</code> ·
   VODKA + ViceHook 0.10.0 ·
   par <b>Dimouch-Mod</b><br>
@@ -55,11 +55,17 @@ Le mod demande au jeu lui-même ce que vous avez trouvé, sans autre plugin. Ce 
 | Famille | Icône |
 |---|---|
 | Variantes d'armes | pistolet |
-| Braquages et coffres | billets |
+| Braquages, distributeurs remorquables | billets |
+| Coffres-forts | cadenas |
+| Contacts | personnage |
+| Labos Kitty Litter | emoji caca |
 | Bijouteries | diamant |
 | Doublons d'or, trésors de Kenton | visage « argent » |
 | Épaves | bateau |
-| Véhicules, cascades, courses | voiture |
+| Véhicules, sauts acrobatiques, passages sous un pont, courses | voiture |
+| Drones, base jumps, vols sur la tranche | avion |
+| Stands de tir, Ammu-Nation | emoji pistolet |
+| Boîtes de nuit | fête |
 | Opérations illégales | tête de mort |
 | Cartes à collectionner | étoile |
 | Météorites | feu |
@@ -144,7 +150,7 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 ```
 
 - **Avec VISE** (un autre chargeur) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Signalé par un utilisateur, pas testé par l'auteur.
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.13`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.14`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer.
 - **Désinstaller** : supprimer `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
@@ -219,7 +225,7 @@ Interface in French, English or Chinese, and open to more: every language is a p
 - **On the pause map**: 4,000+ MapGenie markers (plus Gamersky's) at the right place, ultrawide included, no flicker while panning. A detailed card on hover (title, location, distance, collected or not), **with the mouse or the controller's map selector**. Menu (`N`) with filters (**kept from one session to the next**), **your own filter presets** (up to 8 named selections, one click to switch), search and settings; teleport (`G`) and manual marking (`C`).
 - **Collection tracker**: a panel showing what is left, group by group, with progress bars. Drag it with the mouse while the menu is open.
 - **Game sync**: the mod asks the game itself what you have found, with no other plugin. What the game reports as found is ticked; the mod never unticks anything.
-- **Minimap blips**: the game itself shows the **5, 10 or 20 nearest uncollected items** on its minimap (within 300 m), with **one icon per family** taken from the game's own icons (pistol for weapons, cash for robberies, diamond for jewelry stores, star for cards, fire for meteorites, camera for WAiNK spots, eyes for street art, heart for flamingos, sunglasses for the Style family (watches, clothes, magazine looks), skull for illegal operations, and more). On the pause map, the game's card shows the **weapon's name** for weapon variants and "Pick-up" for the rest. "Minimap blips" setting in the menu, **off by default**.
+- **Minimap blips**: the game itself shows the **5, 10 or 20 nearest uncollected items** on its minimap (within 300 m), with **one icon per family** taken from the game's own icons (pistol for weapons, cash for robberies, padlock for safes, plane for drones and base jumps, diamond for jewelry stores, star for cards, fire for meteorites, camera for WAiNK spots, eyes for street art, heart for flamingos, sunglasses for the Style family (watches, clothes, magazine looks), skull for illegal operations, and more). On the pause map, the game's card shows the **weapon's name** for weapon variants and "Pick-up" for the rest. "Minimap blips" setting in the menu, **off by default**.
 
 ### What gets ticked automatically
 
@@ -264,7 +270,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 6. **Start the game**, load a save and **open the map**. `N` opens the menu.
 
 - **With VISE** (another loader): copy the same items into the `plugins` folder instead of `mods`. Reported by a user, not tested by the author.
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.13`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.14`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present.
 - **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
