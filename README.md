@@ -47,6 +47,11 @@ Un plugin `.asi` qui intègre les objets à collectionner et les points d'intér
 - Le bouton **100 %** de l'onglet Filtres n'affiche que les catégories qui comptent, sans celles que le jeu dit finies.
 - Certaines lignes n'ont pas de marqueur sur la carte : argent, animaux, véhicules scannés, défis…
 
+<p align="center">
+  <img src="docs/images/onglet-100-fr.webp" alt="Le menu du mod : onglet 100 %, une ligne choisie, et le filtre 100 %" width="100%">
+  <br><sub>L'onglet 100 %, une ligne choisie (seuls ses points restants sont affichés) et le filtre 100 %. Menu du mod dessiné hors du jeu, avec les chiffres d'une vraie partie.</sub>
+</p>
+
 #### 📋 Suivi de collecte
 - Un panneau indique, groupe par groupe, combien il reste à trouver, avec une barre de progression.
 - Il se déplace à la souris quand le menu est ouvert, et se masque dans les réglages.
@@ -239,6 +244,11 @@ Interface in French, English, Russian or Chinese, and open to more: every langua
 - **Game sync**: the mod asks the game itself what you have found, with no other plugin. What the game reports as found is ticked, with a short sound while you play (can be switched off); the mod never unticks anything.
 - **Minimap blips**: the game itself shows the **5, 10 or 20 nearest uncollected items** on its minimap (within 300 m), with **one icon per family** taken from the game's own icons (pistol for weapons, cash for robberies, padlock for safes, plane for drones and base jumps, diamond for jewelry stores, star for cards, fire for meteorites, camera for WAiNK spots, eyes for street art, heart for flamingos, sunglasses for the Style family (watches, clothes, magazine looks), skull for illegal operations, and more). On the pause map, the game's card shows the **weapon's name** for weapon variants and "Pick-up" for the rest. "Minimap blips" setting in the menu, **off by default**.
 
+<p align="center">
+  <img src="docs/images/onglet-100-en.webp" alt="The mod's menu: 100% tab, a line chosen, and the 100% filter" width="100%">
+  <br><sub>The 100% tab, a line chosen (only what is left of it is shown) and the 100% filter. The mod's menu drawn outside the game, with the figures of a real save.</sub>
+</p>
+
 ### What gets ticked automatically
 
 | Family | Collected before the mod | Collected afterwards |
@@ -322,4 +332,4 @@ Visual Studio Build Tools 2022 (MSVC x64): run `build-fr\compile-local.cmd`, the
 - **Idea of syncing with the game's own collectible ids, and the list of still-unnamed collectible ids**: [LootGoblinTracker](https://github.com/Matotoru/LootGoblinTracker) by Matotoru. None of its code is included.
 - **Runtime**: [ViceHook](https://github.com/0x000NULL/vicehook), [VODKA](https://github.com/skuza-oss/vodka).
 
-All map data, icons and artwork belong to their respective owners (MapGenie, Gamersky, Rockstar Games). Screenshots are from the author's own game. This project contains no game files. It is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, MapGenie or Gamersky. Use at your own risk.
+All map data, icons and artwork belong to their respective owners (MapGenie, Gamersky, Rockstar Games). Screenshots are from the author's own game, except the 100% tab, drawn by the mod outside the game. This project contains no game files. It is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, MapGenie or Gamersky. Use at your own risk.
