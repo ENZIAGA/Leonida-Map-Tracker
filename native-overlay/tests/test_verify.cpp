@@ -10,6 +10,7 @@
 #include <map>
 #include <set>
 #include <tuple>
+#include <vector>
 #include <algorithm>
 #include <atomic>
 #include <thread>
@@ -22,7 +23,9 @@
 #include "../src/native_map_cam.h"
 #include "../src/overlay_style.h"
 #include "../src/tile_manager.h"
+#include "../src/teleport_plan.h"
 #include "../src/ui_renderer.h"
+#include "../src/vicehook_dyn.h"
 
 #define CHECK(expr) do { \
     if (!(expr)) { \
@@ -54,6 +57,8 @@ int main(int argc, char** argv) {
     CHECK(cfg.quickTeleportKey == 'G');
     CHECK(cfg.syncDelayMs == 40);
     cfg.syncDelayMs = 55;
+    CHECK(!cfg.autoSync);
+    cfg.autoSync = true;
     {
         CHECK(cfg.showTracker && cfg.trackerCorner == 1);
         lmap::Config tracker = cfg;
@@ -75,7 +80,7 @@ int main(int argc, char** argv) {
         saved.uiLanguage = std::string(lang) == "en" ? "zh" : "en";
         CHECK(saved.load(tmpIni));
         CHECK(saved.menuKey == 'N');
-        CHECK(saved.syncDelayMs == 55);
+        CHECK(saved.syncDelayMs == 55 && saved.autoSync);
         CHECK(saved.uiLanguage == lang);
     }
     {
@@ -340,6 +345,131 @@ int main(int argc, char** argv) {
     CHECK(std::fabs(nx - (1060.0f / 1920.0f)) < 1e-5f);
     CHECK(std::fabs(ny - (440.0f / 1080.0f)) < 1e-5f);
     std::printf("[PASS] Native grcViewport 4-matrix projection math verified (exact match)\n");
+
+    // The ground native gets 16-byte aligned buffers, whatever the caller's are: on others it faults in
+    // game and ViceHook stops calling it (players were put under the land, 1.15-test2)
+    {
+        static std::vector<uint64_t> cells;
+        static uint64_t ret[2];
+        const vh::Api saved = vh::api();
+        vh::api().nativeInit = [](uint64_t) { cells.clear(); };
+        vh::api().nativePush64 = [](uint64_t v) { cells.push_back(v); };
+        vh::api().nativeCall = []() -> uint64_t* {
+            ret[0] = 0;
+            if (cells.size() == 4 && cells[2] % 16 == 0 && cells[3] % 16 == 0) {
+                *reinterpret_cast<float*>(cells[2]) = 12.5f;
+                reinterpret_cast<float*>(cells[3])[2] = 1.0f;
+                ret[0] = 1;
+            }
+            return ret;
+        };
+        alignas(16) float room[12] = {};
+        for (int shift = 0; shift < 4; ++shift) {
+            float z = 0.0f;
+            auto* normal = reinterpret_cast<vh::Vector3*>(room + shift);
+            CHECK(vh::natives::getGroundZAndNormal(vh::Vector3{1.0f, 2.0f, 3.0f, 0.0f}, &z, normal) != FALSE);
+            CHECK(z == 12.5f && normal->z == 1.0f);
+        }
+        vh::api() = saved;
+        std::printf("[PASS] Ground native: aligned buffers for any caller\n");
+    }
+
+    // Teleport: when to look for the ground, when to give up
+    {
+        using W = lmap::TeleportWait;
+        using A = W::Action;
+        W w;
+        w.start(1000);
+        CHECK(w.tick(1016, false, true) == A::Wait);   // the flag may still be the old place's
+        CHECK(w.tick(1032, false, true) == A::Wait);
+        CHECK(w.tick(1048, false, true) == A::Wait);   // first tick that counts
+        CHECK(w.tick(1064, false, false) == A::Wait);  // unloaded again: the count starts over
+        CHECK(w.tick(1080, false, true) == A::Wait);
+        CHECK(w.tick(1096, false, true) == A::Probe);
+        CHECK(w.tick(3079, false, true) == A::Probe);
+        CHECK(w.tick(3080, false, true) == A::GiveUp);  // loaded for 2 s, still no ground
+        w.start(0);
+        CHECK(w.tick(7999, false, false) == A::Wait);
+        CHECK(w.tick(8000, false, false) == A::Probe);  // never loaded: one last look
+        CHECK(w.tick(8016, false, false) == A::GiveUp);
+        w.start(0);
+        CHECK(w.tick(10000, true, false) == A::Wait);   // longer while the map is open
+        CHECK(w.tick(10016, false, false) == A::Wait);  // closed: a full wait starts, no instant failure
+        CHECK(w.tick(18015, false, false) == A::Wait);
+        CHECK(w.tick(18016, false, false) == A::Probe);
+        w.start(0);
+        CHECK(w.tick(15000, true, false) == A::Probe);
+        CHECK(w.tick(15016, true, false) == A::GiveUp);
+
+        // Out at sea: water accepted alone after half a second of loaded collision, or at the last look
+        w.start(0);
+        for (uint64_t t = 16; t <= 64; t += 16) w.tick(t, false, true);
+        CHECK(!w.waterAlone(64) && !w.waterAlone(1547) && w.waterAlone(1548));
+        w.start(0);
+        CHECK(!w.waterAlone(7999));
+        w.tick(8000, false, false);
+        CHECK(w.waterAlone(8000));
+
+        auto z = [](bool ground, float groundZ, bool water, float waterZ, bool alone) {
+            float out = -999.0f;
+            return lmap::teleportArrivalZ({ground, groundZ, water, waterZ}, alone, out) ? out : -999.0f;
+        };
+        CHECK(std::fabs(z(true, 10.0f, false, 0.0f, false) - 11.2f) < 1e-4f);
+        CHECK(std::fabs(z(true, 10.0f, true, 0.2f, true) - 11.2f) < 1e-4f);     // ground above the water
+        CHECK(std::fabs(z(true, -60.0f, true, 0.2f, false) - 0.7f) < 1e-4f);    // sea floor: at the surface
+        CHECK(z(false, 0.0f, true, 0.2f, false) == -999.0f);                    // the ground may still come
+        CHECK(std::fabs(z(false, 0.0f, true, 0.2f, true) - 0.7f) < 1e-4f);      // open sea, no ground at all
+        CHECK(z(true, -60.0f, false, 0.0f, true) == -999.0f && z(false, 0.0f, false, 0.0f, true) == -999.0f);
+        CHECK(lmap::teleportSankUnderGround({true, 8.0f, false, 0.0f}, 0.8f));
+        CHECK(!lmap::teleportSankUnderGround({true, 0.2f, false, 0.0f}, 0.8f));   // standing on it
+        CHECK(!lmap::teleportSankUnderGround({true, -40.0f, false, 0.0f}, 0.8f));  // sea floor
+        CHECK(!lmap::teleportSankUnderGround({false, 0.0f, false, 0.0f}, 0.8f));
+        std::printf("[PASS] Teleport: ground wait, map closed on the way, last look, water surface\n");
+    }
+
+    // Automatic sync delay
+    {
+        using D = lmap::AutoSyncDelay;
+        CHECK(D::target(1.0 / 60.0, false) == 13 && D::target(1.0 / 60.0, true) == 25);
+        CHECK(D::target(0.025, true) == 40);
+        CHECK(D::target(0.0, false) == 0 && D::target(1.0, true) == 117);
+        D d;
+        CHECK(!d.update(1.0, 0.025, 5, false) && d.valueMs() == 40);  // too few frames seen
+        CHECK(d.update(1.1, 0.025, 12, false) && d.valueMs() == 23);
+        // Seen in game: the measure swings between 14 and 17 ms, the delay must stay put
+        double now = 2.0;
+        int seen = 13;
+        D swing;
+        CHECK(swing.update(now, 0.0155, 12, true));
+        const int steady = swing.valueMs();
+        for (int i = 0; i < 1200; ++i, now += 0.016) CHECK(!swing.update(now, (i / 35) % 2 ? 0.014 : 0.017, ++seen, true));
+        CHECK(swing.valueMs() == steady);
+        // A lasting change is followed
+        for (int i = 0; i < 400; ++i, now += 0.033) d.update(now, 0.040, ++seen, false);
+        CHECK(std::abs(d.valueMs() - 40) <= 4);
+        const int kept = d.valueMs();
+        CHECK(!d.update(now + 9.0, 0.020, 0, false) && d.valueMs() == kept);  // map reopened: last value kept
+
+        // Frames counted while the map moves, started over when it closes
+        lmap::CameraSyncBuffer buf;
+        lmap::NativeMapSnapshot s = snap;
+        for (int i = 0; i < 20; ++i) {
+            s.fullComposite.c[3][0] += 1.0f;
+            buf.push(1.0 + i * 0.030, s);
+        }
+        CHECK(buf.frameSamples() == 19 && std::fabs(buf.estGameFrameSec() - 0.030) < 0.001);
+        buf.clear();
+        CHECK(buf.frameSamples() == 0);
+
+        // The player's own setting is kept, and a manual step starts from the delay in use
+        lmap::OverlayAppState ast;
+        ast.cfg.syncDelayMs = 55;
+        ast.autoSyncDelayMs = 23;
+        CHECK(ast.syncDelayMs() == 55);
+        ast.cfg.autoSync = true;
+        CHECK(ast.syncDelayMs() == 23 && ast.cfg.syncDelayMs == 55);
+        std::printf("[PASS] Automatic sync delay: formula, steadiness, own setting kept\n");
+    }
 
     // Inverse projection + visible world rect (pins culling): round-trip and
     // containment — every world point projecting into the margin-expanded
@@ -1438,7 +1568,7 @@ int main(int argc, char** argv) {
     st.menuOpen = true;
     st.pinnedMarker = {lmap::MapSource::Gamersky, 0};
     bool foundSyncMinus = false, foundSyncPlus = false, foundLangBtn = false;
-    for (const char* lang : {"zh", "en", "fr", "es"}) {  // es: no file, English shown
+    for (const char* lang : {"zh", "en", "fr", "ru", "es"}) {  // es: no file, English shown
         st.cfg.uiLanguage = lang;
         st.texts.load(assetsDir / "data" / "lang", lang);
         for (int t = 0; t < 3; ++t) {

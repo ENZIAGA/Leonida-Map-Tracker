@@ -160,7 +160,15 @@ inline void freezeEntityPosition(Entity e, BOOL toggle) { invoke<void>(ID_FREEZE
 inline void requestCollisionAtCoord(Vector3 pos) { invoke<void>(ID_REQUEST_COLLISION_AT_COORD, pos); }
 inline BOOL hasCollisionLoadedAroundEntity(Entity e) { return invoke<BOOL>(ID_HAS_COLLISION_LOADED_AROUND_ENT, e); }
 inline BOOL getGroundZAndNormal(Vector3 pos, float* outZ, Vector3* outNormal) {
-    return invoke<BOOL>(ID_GET_GROUND_Z_AND_NORMAL, pos, reinterpret_cast<uint64_t>(outZ), reinterpret_cast<uint64_t>(outNormal));
+    // The game writes the normal with an aligned 16-byte store: on an unaligned address the native
+    // faults, and ViceHook stops calling it after three faults.
+    alignas(16) float z[4] = {};
+    alignas(16) Vector3 normal{};
+    const BOOL found = invoke<BOOL>(ID_GET_GROUND_Z_AND_NORMAL, pos, reinterpret_cast<uint64_t>(z),
+                                    reinterpret_cast<uint64_t>(&normal));
+    if (outZ) *outZ = z[0];
+    if (outNormal) *outNormal = normal;
+    return found;
 }
 inline BOOL isWaypointActive() { return invoke<BOOL>(ID_IS_WAYPOINT_ACTIVE); }
 inline Vector3 getWaypointCoords() { return invoke<Vector3>(ID_GET_WAYPOINT_COORDS); }

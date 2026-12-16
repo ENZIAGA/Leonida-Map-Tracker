@@ -338,7 +338,7 @@ void UiRenderer::renderNativeMapBanner(ID2D1DeviceContext* dc, OverlayAppState& 
     std::swprintf(buf, 256, tr(st, "ui.leonida_overlay_ls_ls_zu_d"),
                   srcLbl, visibility, st.visiblePins.size(), coll, total,
                   MapDataStore::utf8ToWide(st.cfg.menuKeyName).c_str(),
-                  MapDataStore::utf8ToWide(st.cfg.overlayToggleKeyName).c_str(), st.cfg.syncDelayMs);
+                  MapDataStore::utf8ToWide(st.cfg.overlayToggleKeyName).c_str(), st.syncDelayMs());
 
     float w = std::min(st.viewW - 60.0f, 820.0f);
     float x = (st.viewW - w) * 0.5f;
@@ -695,11 +695,14 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_SHOW_NEARBY_HUD:
                     name = tr(st, "ui.nearby_collectibles_hud");
                     on = st.cfg.showNearbyHud; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
+                case SET_AUTO_SYNC:
+                    name = tr(st, "ui.auto_sync_delay");
+                    on = st.cfg.autoSync; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
                 case SET_SYNC_DELAY_PLUS:
                     name = tr(st, "ui.motion_sync_delay");
-                    on = (st.cfg.syncDelayMs != 0);
+                    on = (st.syncDelayMs() != 0);
                     minusBtnId = SET_SYNC_DELAY_MINUS; plusBtnId = SET_SYNC_DELAY_PLUS;
-                    std::swprintf(vbuf, 64, L"%dms", st.cfg.syncDelayMs); val = vbuf; break;
+                    std::swprintf(vbuf, 64, L"%dms", st.syncDelayMs()); val = vbuf; break;
                 case SET_ICON_SCALE:
                     name = tr(st, "ui.marker_icon_scale"); on = true;
                     std::swprintf(vbuf, 64, L"%.2fx", st.cfg.iconScale); val = vbuf; break;

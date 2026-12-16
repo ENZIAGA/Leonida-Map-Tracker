@@ -29,6 +29,7 @@ struct TeleportRequest {
     std::string label;
     // Texts of the player's language (UTF-8), chosen by the overlay thread for the script thread
     std::string notReadyText;
+    std::string failedText;  // no ground found, the player is back where they were
     std::string doneFormat;  // "%s (%.0f, %.0f, Z=%.1f)" conversions, as the English one
 };
 
@@ -132,13 +133,15 @@ struct SharedBridge {
     }
 
     void requestTeleport(double wx, double wy, const std::string& label,
-                         const std::string& notReadyText, const std::string& doneFormat) {
+                         const std::string& notReadyText, const std::string& failedText,
+                         const std::string& doneFormat) {
         std::lock_guard<std::mutex> lk(tpMtx);
         tpReq.pending = true;
         tpReq.wx = wx;
         tpReq.wy = wy;
         tpReq.label = label;
         tpReq.notReadyText = notReadyText;
+        tpReq.failedText = failedText;
         tpReq.doneFormat = doneFormat;
     }
 

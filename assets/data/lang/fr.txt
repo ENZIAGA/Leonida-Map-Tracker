@@ -43,12 +43,14 @@ search.tag.zh.3 = Planques
 search.tag.zh.4 = Véhicules
 sync.toast = Synchronisé avec le jeu : +%d collecté(s)
 teleport.done = Téléportation vers %s (%.0f, %.0f, Z=%.1f)
+teleport.failed = Aucun sol trouvé à cet endroit : te revoilà au point de départ
 teleport.not_ready = LeonidaNativeMap : personnage indisponible pour la téléportation
 tracker.corner.0 = Haut g.
 tracker.corner.1 = Haut dr.
 tracker.corner.2 = Bas g.
 tracker.corner.3 = Bas dr.
 ui.all = Tous
+ui.auto_sync_delay = Délai de synchro automatique
 ui.calibrate_align_this_pin_to_player = ⊕ Aligner ce point sur le joueur
 ui.click_map_to_return_tab_source = Tab Source · / Chercher · [/] Sync. · N/Échap Fermer
 ui.collected = Collecté ✓

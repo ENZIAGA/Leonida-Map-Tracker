@@ -2,6 +2,16 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.15 — 16 décembre 2026
+
+D'après trois ajouts de [Logard0](https://github.com/Logard0) dans [Leonida-Map-Tracker-3D](https://github.com/Logard0/Leonida-Map-Tracker-3D) (MIT), repris et modifiés. Merci !
+
+- **Téléportation plus sûre** : le mod attend que le sol de la destination soit chargé. S'il n'en trouve pas, il vous ramène à votre point de départ. En mer, vous arrivez à la surface, plus au fond.
+- **Délai de synchronisation automatique** (réglage, désactivé par défaut) : calculé d'après la fluidité du jeu, pour que les icônes suivent mieux la carte quand elle bouge. C'est une estimation : le mod voit que la génération d'images est chargée, pas si elle est activée. Votre réglage manuel est conservé ; `[` ou `]` reprend la main.
+- **Interface en russe.** Relecture par un russophone bienvenue.
+- La fonction du jeu qui donne la hauteur du sol reçoit toujours une mémoire alignée : sans cela, elle peut planter, et ViceHook la coupe pour la session.
+- Vérifié en jeu : arrivées au sol en 0,1 s environ, en mer en 1,6 s ; icônes mieux calées avec le délai automatique.
+
 ## 1.14 — 16 décembre 2026
 
 - **Grande carte plus fluide**, surtout en zoom avant : le mod ne parcourt plus que les marqueurs proches de la zone affichée, au lieu de tous à chaque image. Merci à [Mathieux83](https://github.com/Mathieux83) ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4)).

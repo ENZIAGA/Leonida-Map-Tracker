@@ -293,6 +293,7 @@ void CameraSyncBuffer::push(double timeSec, const NativeMapSnapshot& snap) {
         }
     } else if (gap >= 0.004 && gap <= 0.065) {
         m_estGameFrameSec = m_estGameFrameSec * 0.8 + gap * 0.2;
+        ++m_frameSamples;
     }
 
     m_samples.push_back({timeSec, snap});
@@ -434,6 +435,34 @@ bool NativeMapCamReader::poll(NativeMapSnapshot& out) {
 bool NativeMapCamReader::readObjects(void* camOut, void* mgrOut, size_t bytes) const {
     if (!ptrOk(m_lastCam) || !ptrOk(m_lastMgr)) return false;
     return copyBlockSeh(m_lastCam, camOut, bytes) && copyBlockSeh(m_lastMgr, mgrOut, bytes);
+}
+
+int AutoSyncDelay::target(double frameSec, bool frameGen) {
+    const double frameMs = std::clamp(frameSec * 1000.0, 5.0, 66.7);
+    return std::clamp(static_cast<int>(std::lround(frameMs * (frameGen ? 1.85 : 1.15) - 6.0)), 0, 150);
+}
+
+bool AutoSyncDelay::update(double nowSec, double frameSec, int frameSamples, bool frameGen) {
+    if (frameSamples < 12) return false;
+    if (!m_measured) m_avgFrameSec = frameSec;
+    else if (frameSamples != m_lastSamples) m_avgFrameSec += (frameSec - m_avgFrameSec) * 0.04;
+    m_lastSamples = frameSamples;
+    if (m_measured && nowSec - m_lastSec < 1.0) return false;
+    const int wanted = target(m_avgFrameSec, frameGen);
+    if (m_measured && std::abs(wanted - m_valueMs) < 4) return false;
+    const bool changed = wanted != m_valueMs || !m_measured;
+    m_valueMs = wanted;
+    m_lastSec = nowSec;
+    m_measured = true;
+    return changed;
+}
+
+bool frameGenLoaded() {
+    for (const wchar_t* name : {L"sl.dlss_g.dll", L"nvngx_dlssg.dll", L"libxess_fg.dll",
+                                L"amd_fidelityfx_framegeneration_dx12.dll"}) {
+        if (GetModuleHandleW(name) != nullptr) return true;
+    }
+    return false;
 }
 
 bool NativeMapCamReader::pollSynced(double nowSec, int syncDelayMs, NativeMapSnapshot& out) {

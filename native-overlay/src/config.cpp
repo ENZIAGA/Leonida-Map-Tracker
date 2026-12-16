@@ -69,6 +69,7 @@ std::string Config::normalizeLanguage(const std::string& value) {
     std::transform(l.begin(), l.end(), l.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     if (l == "en" || l == "english") return "en";
     if (l == "fr" || l == "french") return "fr";
+    if (l == "ru" || l == "russian") return "ru";
     if (l == "zh" || l == "cn" || l == "chinese") return "zh";
     return v;
 }
@@ -149,6 +150,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
             menuOpacity = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.4f, 1.0f);
         } else if (k == "sync_delay_ms") {
             syncDelayMs = std::clamp(std::atoi(v.c_str()), -50, 150);
+        } else if (k == "auto_sync") {
+            autoSync = parseBool(v, false);
         } else if (k == "offset_wx") {
             offsetWx = std::clamp(std::atof(v.c_str()), -500.0, 500.0);
         } else if (k == "offset_wy") {
@@ -212,7 +215,8 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "icon_scale=" << iconScale << "\n";
     f << "overlay_opacity=" << overlayOpacity << "\n";
     f << "menu_opacity=" << menuOpacity << "\n";
-    f << "sync_delay_ms=" << syncDelayMs << "\n\n";
+    f << "sync_delay_ms=" << syncDelayMs << "\n";
+    f << "auto_sync=" << (autoSync ? 1 : 0) << "\n\n";
 
     f << "[calibration]\n";
     char buf[256];

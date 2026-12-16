@@ -163,6 +163,27 @@ private:
     float m_projectionW = 0.0f, m_projectionH = 0.0f;
 };
 
+// Sync delay worked out from the game's frame time, instead of the fixed setting.
+// Formula by Logard0 (Leonida-Map-Tracker-3D, MIT): an estimate, not a measure of the screen delay.
+class AutoSyncDelay {
+public:
+    static int target(double frameSec, bool frameGen);
+    // True when the delay changed. It only moves for a real, lasting difference, at most once a
+    // second: a delay following every frame would make the icons shake.
+    bool update(double nowSec, double frameSec, int frameSamples, bool frameGen);
+    int valueMs() const { return m_valueMs; }
+
+private:
+    int m_valueMs = 40;  // the usual setting, until enough frames were seen
+    double m_lastSec = 0.0;
+    double m_avgFrameSec = 0.0;  // over the last few dozen game frames
+    int m_lastSamples = 0;
+    bool m_measured = false;
+};
+
+// A frame generation library is loaded in the game (it may still be switched off in its settings)
+bool frameGenLoaded();
+
 // Timestamped keyframe ring buffer that aligns overlay matrix presentation with the game's D3D12/DXGI render latency
 class CameraSyncBuffer {
 public:
@@ -170,6 +191,7 @@ public:
         m_samples.clear();
         m_lastSeenSameSec = 0.0;
         m_estGameFrameSec = 0.020;
+        m_frameSamples = 0;
     }
 
     void push(double timeSec, const NativeMapSnapshot& snap);
@@ -179,6 +201,9 @@ public:
     bool holdLast(double nowSec, int delayMs, NativeMapSnapshot& out) const;
 
     size_t size() const { return m_samples.size(); }
+    // Game frame time while the map moves, and how many frames it rests on since the map was opened
+    double estGameFrameSec() const { return m_estGameFrameSec; }
+    int frameSamples() const { return m_frameSamples; }
 
 private:
     struct Entry {
@@ -189,6 +214,7 @@ private:
     std::deque<Entry> m_samples;
     double m_lastSeenSameSec = 0.0;
     double m_estGameFrameSec = 0.020;
+    int m_frameSamples = 0;
 };
 
 class NativeMapCamReader {
@@ -198,6 +224,9 @@ public:
 
     // Poll with tear-free read + latency-compensated interpolation
     bool pollSynced(double nowSec, int syncDelayMs, NativeMapSnapshot& out);
+
+    double gameFrameSec() const { return m_syncBuf.estGameFrameSec(); }
+    int gameFrameSamples() const { return m_syncBuf.frameSamples(); }
 
     // Research: copies the first `bytes` bytes of the map camera and map manager objects seen by the
     // last poll (read-only, fault-safe). False when the map is not open.

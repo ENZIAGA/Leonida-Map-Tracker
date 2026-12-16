@@ -88,6 +88,7 @@ enum ButtonId : int {
     SET_TRACKER_CORNER = 56,
     SET_GAME_SYNC = 57,
     SET_MINIMAP_BLIPS = 58,
+    SET_AUTO_SYNC = 59,
 
     // Own filter presets (MapDataStore::kMaxPresets of each)
     BTN_USER_PRESET_ADD = 70,
@@ -114,6 +115,9 @@ struct OverlayAppState {
 
     // Live native world map camera snapshot (updated at display refresh rate)
     NativeMapSnapshot nativeMap;
+    int autoSyncDelayMs = 40;  // measured delay, never written over the player's own setting
+
+    int syncDelayMs() const { return cfg.autoSync ? autoSyncDelayMs : cfg.syncDelayMs; }
 
     // Viewport geometry (DIPs)
     float viewW = 1920.0f;
@@ -275,6 +279,7 @@ struct OverlayAppState {
                 SET_GAME_SYNC,
                 SET_MINIMAP_BLIPS,
                 SET_SHOW_NEARBY_HUD,
+                SET_AUTO_SYNC,
                 SET_SYNC_DELAY_PLUS,
                 SET_ICON_SCALE,
                 SET_OVERLAY_OPACITY,

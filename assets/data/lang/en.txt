@@ -43,12 +43,14 @@ search.tag.zh.3 = 藏身处
 search.tag.zh.4 = 出众载具
 sync.toast = Synced with the game: +%d collected
 teleport.done = Teleported to %s (%.0f, %.0f, Z=%.1f)
+teleport.failed = No ground found there: you are back where you were
 teleport.not_ready = LeonidaNativeMap: Cannot teleport (player ped not ready)
 tracker.corner.0 = Top left
 tracker.corner.1 = Top right
 tracker.corner.2 = Bot. left
 tracker.corner.3 = Bot. right
 ui.all = All
+ui.auto_sync_delay = Automatic Sync Delay
 ui.calibrate_align_this_pin_to_player = ⊕ Calibrate: Align this pin to player position
 ui.click_map_to_return_tab_source = Click map to return · Tab Source · / Search · [/] Sync · N/Esc Close
 ui.collected = Collected ✓

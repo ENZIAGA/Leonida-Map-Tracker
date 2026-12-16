@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Version 1.14</b> ·
+  <b>Version 1.15</b> ·
   build du jeu <code>1794606036</code> ·
   VODKA + ViceHook 0.10.0 ·
   par <b>Dimouch-Mod</b><br>
@@ -34,10 +34,10 @@ Un plugin `.asi` qui intègre les objets à collectionner et les points d'intér
 - **Plus de 4 000 marqueurs MapGenie** (et ceux de Gamersky) posés au bon endroit sur la carte du jeu, y compris sur écran ultralarge, sans clignotement pendant les déplacements.
 - **Fiche détaillée** au survol d'une icône : titre, emplacement expliqué en français (3 155 descriptions traduites), distance, et si l'objet est déjà collecté.
 - **À la souris comme à la manette** : la fiche s'ouvre aussi quand le sélecteur de la manette passe sur une icône.
-- **Menu** (touche `N`) : filtres par catégorie, recherche, réglages, langue (français, anglais, chinois). Vos filtres sont **gardés d'une partie à l'autre**.
+- **Menu** (touche `N`) : filtres par catégorie, recherche, réglages, langue (français, anglais, russe, chinois). Vos filtres sont **gardés d'une partie à l'autre**.
 - **Vos préréglages de filtres** : enregistrez jusqu'à 8 sélections sous un nom (« Cartes », « Braquages »…) avec `+` dans l'onglet Filtres, et passez de l'une à l'autre d'un clic.
 - **Traductions ouvertes** : chaque langue est un simple fichier texte. Vous pouvez ajouter la vôtre, avec l'aide d'une IA, et la proposer : voir [TRADUIRE.md](TRADUIRE.md).
-- **Téléportation** vers un point (touche `G`) et **marquage manuel** (touche `C`).
+- **Téléportation** vers un point (touche `G`), au sol ou à la surface de l'eau, avec retour au départ si aucun sol n'est trouvé, et **marquage manuel** (touche `C`).
 
 #### 📋 Suivi de collecte
 - Un panneau indique, groupe par groupe, combien il reste à trouver, avec une barre de progression.
@@ -150,7 +150,7 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 ```
 
 - **Avec VISE** (un autre chargeur) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Signalé par un utilisateur, pas testé par l'auteur.
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.14`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.15`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer.
 - **Désinstaller** : supprimer `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
@@ -218,7 +218,7 @@ A `.asi` plugin that puts collectibles and points of interest **into the game's 
 - **On the pause map**, the mod's icons follow the game's map as you pan, with the mouse or the controller.
 - **On the minimap**, they are **the game's own blips**, with its own icons: the mod asks the game to place them on the nearest items you still have to find, and the game draws them like its own (turn it on in the menu).
 
-Interface in French, English or Chinese, and open to more: every language is a plain text file you can translate with an AI and propose (see [TRADUIRE.md](TRADUIRE.md#translating-leonida-map-tracker)).
+Interface in French, English, Russian or Chinese, and open to more: every language is a plain text file you can translate with an AI and propose (see [TRADUIRE.md](TRADUIRE.md#translating-leonida-map-tracker)).
 
 ### Features
 
@@ -270,14 +270,14 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 6. **Start the game**, load a save and **open the map**. `N` opens the menu.
 
 - **With VISE** (another loader): copy the same items into the `plugins` folder instead of `mods`. Reported by a user, not tested by the author.
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.14`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.15`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present.
 - **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
 
 ### Keys
 
-`N` menu · `O` show or hide the mod's icons · `C` mark the hovered point as collected · `G` teleport to it · `Tab` switch source · `[` / `]` map sync delay (±5 ms).
+`N` menu · `O` show or hide the mod's icons · `C` mark the hovered point as collected · `G` teleport to it · `Tab` switch source · `[` / `]` map sync delay (±5 ms). If the icons lag behind or run ahead while the map moves, try **Automatic Sync Delay** in the settings.
 
 ### Known issues
 
@@ -297,6 +297,7 @@ Visual Studio Build Tools 2022 (MSVC x64): run `build-fr\compile-local.cmd`, the
 ## Contributors
 
 - [Mathieux83](https://github.com/Mathieux83) (Star_Lore): faster pause map rendering ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4)) and the VISE install instructions ([issue 2](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/2)).
+- [Logard0](https://github.com/Logard0): safer teleport, automatic sync delay and Russian interface, adapted from [Leonida-Map-Tracker-3D](https://github.com/Logard0/Leonida-Map-Tracker-3D).
 
 ## Licences and credits
 

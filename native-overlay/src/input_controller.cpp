@@ -48,7 +48,9 @@ MarkerRef InputController::pickProjectedPinNear(const OverlayAppState& st, float
 
 void InputController::nudgeSyncDelay(OverlayAppState& st, int steps) {
     if (steps == 0) return;
-    st.cfg.syncDelayMs = std::clamp(st.cfg.syncDelayMs + steps * 5, -50, 150);
+    // From the delay in use: a manual step takes over from the automatic one without a jump
+    st.cfg.syncDelayMs = std::clamp(st.syncDelayMs() + steps * 5, -50, 150);
+    st.cfg.autoSync = false;
     st.saveConfig();
     wchar_t buf[160];
     std::swprintf(buf, 160, tr(st, "input.motion_sync_delay_d_ms_pins"),
@@ -77,6 +79,7 @@ void InputController::performQuickTeleport(OverlayAppState& st, SharedBridge& br
         const auto& title = m->displayTitle();
         bridge.requestTeleport(wx, wy, MapDataStore::wideToUtf8(title),
                                MapDataStore::wideToUtf8(tr(st, "teleport.not_ready")),
+                               MapDataStore::wideToUtf8(tr(st, "teleport.failed")),
                                MapDataStore::wideToUtf8(tr(st, "teleport.done")));
         st.showToast(std::wstring(tr(st, "input.teleporting_to")) + title, 2.5);
         if (st.menuOpen && m_onToggleMenu) m_onToggleMenu(false);
@@ -309,6 +312,10 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         case SET_SYNC_DELAY_PLUS:
             nudgeSyncDelay(st, dir >= 0 ? 1 : -1);
             break;
+        case SET_AUTO_SYNC:
+            st.cfg.autoSync = !st.cfg.autoSync;
+            st.saveConfig();
+            break;
         case SET_ICON_SCALE: {
             const float vals[] = {0.75f, 1.0f, 1.25f, 1.5f};
             int cur = 1;
@@ -346,6 +353,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         case SET_OFFSET_RESET:
             st.cfg.offsetWx = 0.0;
             st.cfg.offsetWy = 0.0;
+            st.cfg.autoSync = false;
             st.cfg.syncDelayMs = 40;
             st.saveConfig();
             st.showToast(tr(st, "input.reset_world_offset_0_0_sync"));

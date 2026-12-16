@@ -396,6 +396,10 @@ void OverlayWindow::threadMain() {
     MapProjectionExtent projectionExtent;
     float loggedProjectionW = 0.0f, loggedProjectionH = 0.0f;
     MSG msg{};
+    AutoSyncDelay autoSync;
+    bool frameGen = false;
+    double frameGenCheckSec = 0.0;
+
     while (m_running.load() && (!m_bridge || !m_bridge->shutdownRequested.load())) {
         // Wait for previous flip scanout BEFORE sampling camera so our matrix timestamp has minimal jitter
         if (m_visible && m_frameLatencyWaitable && !m_latencyTokenConsumed) {
@@ -421,7 +425,18 @@ void OverlayWindow::threadMain() {
         lastTime = now;
 
         // Read the live native world map camera with tear-free check + latency compensation
-        m_mapCam.pollSynced(nowSec, m_state.cfg.syncDelayMs, m_state.nativeMap);
+        if (m_state.cfg.autoSync) {
+            if (nowSec >= frameGenCheckSec) {
+                frameGen = frameGenLoaded();
+                frameGenCheckSec = nowSec + 2.0;
+            }
+            if (autoSync.update(nowSec, m_mapCam.gameFrameSec(), m_mapCam.gameFrameSamples(), frameGen)) {
+                m_state.autoSyncDelayMs = autoSync.valueMs();
+                vh::log("Auto sync delay: %d ms (game frame %.1f ms, frame generation library %s)",
+                        autoSync.valueMs(), m_mapCam.gameFrameSec() * 1000.0, frameGen ? "loaded" : "not loaded");
+            }
+        }
+        m_mapCam.pollSynced(nowSec, m_state.syncDelayMs(), m_state.nativeMap);
         if (m_bridge) {
             m_bridge->nativeMapOpen.store(m_state.nativeMap.active, std::memory_order_relaxed);
         }
