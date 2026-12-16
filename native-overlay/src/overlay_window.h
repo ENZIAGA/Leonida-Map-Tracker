@@ -11,6 +11,7 @@
 #include "app_state.h"
 #include "input_controller.h"
 #include "native_map_cam.h"
+#include "redraw_gate.h"
 #include "shared_state.h"
 #include "tile_manager.h"
 #include "ui_renderer.h"
@@ -72,6 +73,7 @@ private:
     IconAtlasManager m_icons;
     UiRenderer m_ui;
     InputController m_input;
+    RedrawGate m_redraw;
 
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_cleanupDone{true};

@@ -2,6 +2,11 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.18 — 16 décembre 2026
+
+- **Moins de travail pour le processeur quand la carte ne bouge pas** : le mod ne redessine plus ses icônes que si quelque chose change. Avant, il refaisait la même image à chaque rafraîchissement de l'écran, soit jusqu'à deux tiers d'un cœur avec 900 icônes affichées (mesuré sur une machine). Idée de [Mathieux83](https://github.com/Mathieux83) ([signalement 3](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/3)).
+- Vérifié en jeu : sur deux ouvertures de la carte, la moitié des images évitées, sans affichage figé. Pas de gain de FPS attendu sur un PC puissant.
+
 ## 1.17 — 16 décembre 2026
 
 - **Guide de configuration** : à la première ouverture de la carte, quelques questions simples (langue, marqueurs, mini-carte, suivi des icônes, son, mises à jour), puis les touches à retenir. Vous pouvez y créer votre premier filtre : cochez les familles de marqueurs voulues, donnez-lui un nom, il est rangé avec vos préréglages. Il se rouvre depuis les réglages. Si vous avez déjà le mod, seule la question des mises à jour vous est posée, une fois.

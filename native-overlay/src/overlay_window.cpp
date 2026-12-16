@@ -187,6 +187,7 @@ bool OverlayWindow::initGraphics(int width, int height) {
 }
 
 bool OverlayWindow::resizeSwapChain(int width, int height) {
+    m_redraw.reset();
     if (!m_swapChain || !m_d2dCtx) return false;
     m_width = std::max(64, width);
     m_height = std::max(64, height);
@@ -401,6 +402,10 @@ void OverlayWindow::threadMain() {
     MapProjectionExtent projectionExtent;
     float loggedProjectionW = 0.0f, loggedProjectionH = 0.0f;
     MSG msg{};
+    // Between two looks at a still map. A plain Sleep can last 16 ms: the first frame of a move would be late
+    HANDLE shortWait = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    long drawn = 0, leftAsIs = 0;
+    int drawLogs = 0;
     UpdateCheck updates;
     bool updatesAsked = false, updateTold = false;
     double mapOpenSec = 0.0;  // how long the map has been open
@@ -638,7 +643,20 @@ void OverlayWindow::threadMain() {
             m_input.updateFrame(m_state, *m_bridge, tel, m_gameHwnd, m_dpi, dt);
         }
 
-        if (m_visible && m_d2dCtx && m_swapChain) {
+        if (!m_visible) m_redraw.reset();
+        if (!m_state.nativeMap.active && drawn + leftAsIs > 0) {
+            if (drawLogs++ < 5) vh::log("Map overlay: %ld frames drawn, %ld left as they were (nothing moved)", drawn, leftAsIs);
+            drawn = leftAsIs = 0;
+        }
+        const bool ready = m_visible && m_d2dCtx && m_swapChain;
+        if (ready && !m_redraw.needed(nowSec, m_state, tel, m_width, m_height)) {
+            ++leftAsIs;
+            LARGE_INTEGER due{};
+            due.QuadPart = -40000;  // 4 ms
+            if (shortWait && SetWaitableTimer(shortWait, &due, 0, nullptr, nullptr, FALSE)) WaitForSingleObject(shortWait, 20);
+            else Sleep(4);
+        } else if (ready) {
+            if (m_state.nativeMap.active) ++drawn;
             float viewW = static_cast<float>(m_width) * (96.0f / m_dpi);
             float viewH = static_cast<float>(m_height) * (96.0f / m_dpi);
             m_ui.render(m_d2dCtx.Get(), m_state, m_icons, tel, viewW, viewH);
@@ -653,6 +671,7 @@ void OverlayWindow::threadMain() {
         }
     }
 
+    if (shortWait) CloseHandle(shortWait);
     PlaySoundW(nullptr, nullptr, 0);
     if (m_state.menuOpen) setMenuMode(false);
     releaseGraphics();

@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <functional>
 #include <set>
 #include <tuple>
 #include <vector>
@@ -24,6 +25,7 @@
 #include "../src/native_map_cam.h"
 #include "../src/collect_notice.h"
 #include "../src/overlay_style.h"
+#include "../src/redraw_gate.h"
 #include "../src/tile_manager.h"
 #include "../src/setup_guide.h"
 #include "../src/teleport_plan.h"
@@ -1965,6 +1967,73 @@ int main(int argc, char** argv) {
         st.data.gamersky.applyPresetCoreCollectibles();
         std::filesystem::remove_all(tmpDir);
         std::printf("[PASS] Setup guide: every page answered, closed, reopened, drawn in four languages\n");
+    }
+
+    {
+        // A still map is drawn once; whatever changes the picture has it drawn again at once
+        const lmap::Config oldCfg = st.cfg;
+        const auto oldMap = st.nativeMap;
+        const auto oldTel = tel;
+        st.menuOpen = false;
+        st.pinnedMarker = {};
+        st.hoveredMarker = {};
+        st.toastTimer = 0.0;
+        st.detailScroll = 0.0f;
+        st.nativeMap.active = true;
+        lmap::RedrawGate gate;
+        double now = 100.0;
+        auto ask = [&] { now += 0.001; return gate.needed(now, st, tel, 1920, 1080); };
+        CHECK(ask() && !ask() && !ask());
+        auto& cat = st.data.mapgenie.categories[0];
+        const std::pair<const char*, std::function<void()>> changes[] = {
+            {"camera", [&] { st.nativeMap.fullComposite.c[3][0] += 0.01f; }},
+            {"hover", [&] { st.hoveredMarker = {lmap::MapSource::MapGenie, 3}; }},
+            {"hover off", [&] { st.hoveredMarker = {}; }},
+            {"card scrolled", [&] { st.detailScroll = 44.0f; }},
+            {"marker ticked", [&] { ++cat.collectedCount; }},
+            {"marker unticked", [&] { --cat.collectedCount; }},
+            {"markers hidden", [&] { st.cfg.overlayEnabled = !st.cfg.overlayEnabled; }},
+            {"source", [&] { st.cfg.source = lmap::MapSource::Both; }},
+            {"collected hidden", [&] { st.cfg.hideCollected = !st.cfg.hideCollected; }},
+            {"sync delay", [&] { st.cfg.autoSync = false; st.cfg.syncDelayMs += 5; }},
+            {"language", [&] { st.cfg.uiLanguage = "xx"; }},
+            {"icon size", [&] { st.cfg.iconScale = 1.5f; }},
+            {"player", [&] { tel.wx += 1.0; }},
+            {"fade", [&] { tel.screenFadedOut = !tel.screenFadedOut; }},
+        };
+        for (const auto& [what, change] : changes) {
+            change();
+            const bool first = ask(), second = ask();
+            if (!first || second) std::fprintf(stderr, "redraw: %s\n", what);
+            CHECK(first && !second);
+        }
+        now += lmap::RedrawGate::kRefreshSec;  // the safety net
+        CHECK(ask() && !ask());
+        CHECK(gate.needed(now, st, tel, 1280, 720));
+        ask();
+        gate.reset();
+        CHECK(ask() && !ask());
+
+        // Animated or interactive: every time, then once more when it is over
+        st.toastTimer = 1.0;
+        CHECK(ask() && ask());
+        st.toastTimer = 0.0;
+        CHECK(ask() && !ask());
+        st.pinnedMarker = {lmap::MapSource::MapGenie, 5};
+        CHECK(ask() && ask());
+        st.pinnedMarker = {};
+        CHECK(ask() && !ask());
+        st.menuOpen = true;
+        CHECK(ask() && ask());
+        st.menuOpen = false;
+        CHECK(ask() && !ask());
+        st.nativeMap.active = false;  // the list of what is near, while playing
+        CHECK(ask() && ask());
+
+        st.cfg = oldCfg;
+        st.nativeMap = oldMap;
+        tel = oldTel;
+        std::printf("[PASS] Still map: drawn once, and again at any change\n");
     }
 
     // Test optional nearby gameplay HUD
