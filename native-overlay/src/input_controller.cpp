@@ -1,5 +1,8 @@
 #include "input_controller.h"
 #include "collect_notice.h"
+#include "setup_guide.h"
+#include "update_check.h"
+#include <shellapi.h>
 #include "vicehook_dyn.h"
 #include <algorithm>
 #include <cmath>
@@ -123,6 +126,11 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.saveFilters();
             st.showToast(tr(st, "input.preset_applied") + st.data.presets[idx].name);
         }
+        return;
+    }
+    if (st.setupOpen) st.setupNaming = btnId == BTN_SETUP_NAME;
+    if (btnId >= BTN_SETUP_CHOICE_0 && btnId <= BTN_SETUP_CHOICE_LAST) {
+        applySetupChoice(st, btnId - BTN_SETUP_CHOICE_0);
         return;
     }
     switch (btnId) {
@@ -283,6 +291,30 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             bridge.gameSyncEnabled.store(st.cfg.gameSync, std::memory_order_relaxed);
             st.saveConfig();
             break;
+        case SET_UPDATE_CHECK:
+            st.cfg.updateCheck = st.cfg.updateCheck == 1 ? 0 : 1;
+            st.saveConfig();
+            break;
+        case SET_SETUP_GUIDE:
+            startSetup(st, false);
+            break;
+        case BTN_SETUP_NEXT: {
+            const bool whole = !st.setupUpdatesOnly;
+            if (!nextSetupStep(st) && whole && m_onToggleMenu) m_onToggleMenu(false);
+            break;
+        }
+        case BTN_SETUP_NAME:
+            break;
+        case BTN_SETUP_BACK:
+            previousSetupStep(st);
+            break;
+        case BTN_SETUP_CLOSE:
+            finishSetup(st);
+            if (m_onToggleMenu) m_onToggleMenu(false);
+            break;
+        case BTN_OPEN_RELEASE_PAGE:  // the player's browser, on the mod's own page
+            ShellExecuteW(nullptr, L"open", kReleasePage, nullptr, nullptr, SW_SHOWNORMAL);
+            break;
         case SET_COLLECT_SOUND:
             st.cfg.collectSound = !st.cfg.collectSound;
             if (st.cfg.collectSound) playCollectChime();  // heard when switched on
@@ -419,6 +451,7 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
     // 1. Handle keyboard requests queued from ViceHook keyboard handler
     if (bridge.toggleMenuRequested.exchange(false)) {
         m_vhDebounceMenu = 0.15;
+        if (st.menuOpen) finishSetup(st);
         if (m_onToggleMenu) m_onToggleMenu(!st.menuOpen);
     }
     if (bridge.toggleOverlayRequested.exchange(false)) {
@@ -554,6 +587,9 @@ void InputController::onLButtonDown(OverlayAppState& st, SharedBridge& bridge, c
         }
     }
 
+    if (st.setupOpen) st.setupNaming = false;
+    if (st.setupOpen) return;  // a click beside the guide does not lose it
+
     st.presetDeleteArmed = -1;
 
     if (st.trackerRect.right > st.trackerRect.left && ptInRect(st.trackerRect, x, y) &&
@@ -618,6 +654,23 @@ void InputController::onMouseWheel(OverlayAppState& st, float x, float y, int de
 }
 
 void InputController::onKeyDown(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, WPARAM vk) {
+    if (st.setupOpen && st.setupNaming) {  // every key belongs to the name
+        if (vk == VK_ESCAPE || vk == VK_RETURN) st.setupNaming = false;
+        else if (vk == VK_BACK && !st.setupFilterName.empty()) {
+            const bool pair = IS_LOW_SURROGATE(st.setupFilterName.back());
+            st.setupFilterName.pop_back();
+            if (pair && !st.setupFilterName.empty()) st.setupFilterName.pop_back();
+        }
+        return;
+    }
+    if (st.setupOpen) {
+        if (vk == VK_ESCAPE || (st.cfg.menuKey != 0 && vk == st.cfg.menuKey)) executeButton(st, bridge, tel, BTN_SETUP_CLOSE);
+        else if (vk == VK_RETURN || vk == VK_RIGHT) executeButton(st, bridge, tel, BTN_SETUP_NEXT);
+        else if (vk == VK_LEFT || vk == VK_BACK) executeButton(st, bridge, tel, BTN_SETUP_BACK);
+        else if (vk == VK_DOWN) moveSetupChoice(st, 1);
+        else if (vk == VK_UP) moveSetupChoice(st, -1);
+        return;
+    }
     if (st.presetNaming) {  // every key belongs to the name, the menu key included
         if (vk == VK_ESCAPE) st.leavePresetEditing();
         else if (vk == VK_RETURN) saveNamedPreset(st);
@@ -694,6 +747,10 @@ void InputController::onKeyDown(OverlayAppState& st, SharedBridge& bridge, const
 
 void InputController::onChar(OverlayAppState& st, wchar_t ch) {
     if (ch < 32 || ch == 127) return;
+    if (st.setupOpen) {
+        if (st.setupNaming && st.setupFilterName.size() < MapDataStore::kMaxPresetName) st.setupFilterName.push_back(ch);
+        return;
+    }
     if (st.presetNaming) {
         if (st.presetName.size() < MapDataStore::kMaxPresetName) st.presetName.push_back(ch);
         return;

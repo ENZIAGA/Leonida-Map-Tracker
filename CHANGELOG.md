@@ -2,6 +2,13 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.17 — 16 décembre 2026
+
+- **Guide de configuration** : à la première ouverture de la carte, quelques questions simples (langue, marqueurs, mini-carte, suivi des icônes, son, mises à jour), puis les touches à retenir. Vous pouvez y créer votre premier filtre : cochez les familles de marqueurs voulues, donnez-lui un nom, il est rangé avec vos préréglages. Il se rouvre depuis les réglages. Si vous avez déjà le mod, seule la question des mises à jour vous est posée, une fois.
+- **Nouvelles versions** : si vous l'acceptez, le mod vous prévient quand une version plus récente est sortie, avec un bouton vers la page de téléchargement. Il consulte sa page GitHub une fois par lancement, n'envoie rien sur vous et n'installe rien tout seul.
+- **Russe** : noms des familles et des catégories de marqueurs. Les titres et descriptions des marqueurs restent en anglais. Relecture par un russophone bienvenue.
+- Vérifié en jeu : la question des mises à jour, le guide ouvert depuis les réglages et un premier filtre créé. L'ouverture automatique sur une nouvelle installation n'a été testée que hors du jeu.
+
 ## 1.16 — 16 décembre 2026
 
 - **Un son à la place du message « synchronisé avec le jeu » pendant que vous jouez** : ce message affichait la fenêtre du mod par-dessus le jeu, ce qui faisait chuter la fluidité pendant 4 secondes (signalé par [Mathieux83](https://github.com/Mathieux83)). Le nombre de points cochés s'affiche maintenant à l'ouverture de la carte. Le son se coupe dans les réglages.

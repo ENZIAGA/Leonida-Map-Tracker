@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Version 1.16</b> ·
+  <b>Version 1.17</b> ·
   build du jeu <code>1794606036</code> ·
   VODKA + ViceHook 0.10.0 ·
   par <b>Dimouch-Mod</b><br>
@@ -34,6 +34,7 @@ Un plugin `.asi` qui intègre les objets à collectionner et les points d'intér
 - **Plus de 4 000 marqueurs MapGenie** (et ceux de Gamersky) posés au bon endroit sur la carte du jeu, y compris sur écran ultralarge, sans clignotement pendant les déplacements.
 - **Fiche détaillée** au survol d'une icône : titre, emplacement expliqué en français (3 155 descriptions traduites), distance, et si l'objet est déjà collecté.
 - **À la souris comme à la manette** : la fiche s'ouvre aussi quand le sélecteur de la manette passe sur une icône.
+- **Guide de configuration** à la première ouverture de la carte : langue, marqueurs, premier filtre, mini-carte, son… Il se rouvre depuis les réglages.
 - **Menu** (touche `N`) : filtres par catégorie, recherche, réglages, langue (français, anglais, russe, chinois). Vos filtres sont **gardés d'une partie à l'autre**.
 - **Vos préréglages de filtres** : enregistrez jusqu'à 8 sélections sous un nom (« Cartes », « Braquages »…) avec `+` dans l'onglet Filtres, et passez de l'une à l'autre d'un clic.
 - **Traductions ouvertes** : chaque langue est un simple fichier texte. Vous pouvez ajouter la vôtre, avec l'aide d'une IA, et la proposer : voir [TRADUIRE.md](TRADUIRE.md).
@@ -150,7 +151,7 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 ```
 
 - **Avec VISE** (un autre chargeur) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Signalé par un utilisateur, pas testé par l'auteur.
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.16`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.17`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer.
 - **Désinstaller** : supprimer `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
@@ -176,6 +177,7 @@ Tout se règle dans le menu (`N`, onglet Réglages). Les réglages sont enregist
 | Suivi de collecte sur la carte | `show_tracker` | `1` / `0` |
 | Synchronisation avec le jeu | `game_sync` | `1` (par défaut) / `0` |
 | Son quand un point est collecté | `collect_sound` | `1` (par défaut) / `0` |
+| Prévenir des nouvelles versions | `update_check` | `1` / `0` (par défaut : non, tant que vous n'avez pas accepté) |
 | Repères sur la mini-carte | `minimap_blips` | `0` (par défaut), `5`, `10`, `20` |
 | *(fichier seulement)* rayon des repères | `minimap_blip_range` | en mètres, `300` par défaut |
 
@@ -200,7 +202,7 @@ Sur un autre build, l'affichage sur la carte, la synchronisation et les repères
 
 ### Vie privée et sécurité
 
-- Le mod n'envoie rien sur Internet et n'ouvre aucun port réseau.
+- **Internet** : seulement si vous acceptez d'être prévenu des nouvelles versions (question posée par le guide, réglage `update_check`). Le mod consulte alors sa page GitHub une fois par lancement ; il n'envoie rien sur vous ni sur votre partie, mais GitHub voit votre adresse IP, comme tout site. Il ne télécharge et n'installe rien. Sinon, il ne se connecte à rien. Il n'ouvre aucun port réseau.
 - Il lit la mémoire du jeu sans la modifier, pose et retire ses propres repères de carte, et pose au jeu des questions en lecture seule pour savoir ce qui est trouvé.
 - Il n'écrit que dans son dossier `LeonidaMap` (réglages, progression, journaux).
 
@@ -223,6 +225,7 @@ Interface in French, English, Russian or Chinese, and open to more: every langua
 
 ### Features
 
+- **Setup guide** the first time you open the map: language, markers, your first filter, minimap, sound… It can be opened again from the settings.
 - **On the pause map**: 4,000+ MapGenie markers (plus Gamersky's) at the right place, ultrawide included, no flicker while panning. A detailed card on hover (title, location, distance, collected or not), **with the mouse or the controller's map selector**. Menu (`N`) with filters (**kept from one session to the next**), **your own filter presets** (up to 8 named selections, one click to switch), search and settings; teleport (`G`) and manual marking (`C`).
 - **Collection tracker**: a panel showing what is left, group by group, with progress bars. Drag it with the mouse while the menu is open.
 - **Game sync**: the mod asks the game itself what you have found, with no other plugin. What the game reports as found is ticked, with a short sound while you play (can be switched off); the mod never unticks anything.
@@ -271,7 +274,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 6. **Start the game**, load a save and **open the map**. `N` opens the menu.
 
 - **With VISE** (another loader): copy the same items into the `plugins` folder instead of `mods`. Reported by a user, not tested by the author.
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.16`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.17`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present.
 - **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
@@ -287,7 +290,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 
 ### Privacy and safety
 
-The mod sends nothing over the Internet. It reads the game's memory without changing it, adds and removes its own map blips, and asks the game read-only questions to know what is found. It opens no network port and only writes inside its own `LeonidaMap` folder.
+**Internet**: only if you agree to be told about new versions (asked by the setup guide, `update_check` setting). The mod then visits its GitHub page once per launch; it sends nothing about you or your game, though GitHub sees your IP address, as any site does. It downloads and installs nothing. Otherwise it connects to nothing. It reads the game's memory without changing it, adds and removes its own map blips, and asks the game read-only questions to know what is found. It opens no network port and only writes inside its own `LeonidaMap` folder.
 
 ### Building
 

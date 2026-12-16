@@ -1,5 +1,7 @@
 #include "overlay_window.h"
 #include "collect_notice.h"
+#include "setup_guide.h"
+#include "update_check.h"
 #include "overlay_style.h"
 #include "vicehook_dyn.h"
 #include <windowsx.h>
@@ -240,6 +242,8 @@ void OverlayWindow::setMenuMode(bool open) {
     m_state.menuOpen = open;
     m_state.searchFocused = false;
     m_state.leavePresetEditing();
+    // An installation from before the guide: asked once about updates, when the player opens the menu
+    if (open && !m_state.setupOpen && m_state.cfg.setupDone && m_state.cfg.updateCheck < 0) startSetup(m_state, true);
     if (m_bridge) {
         m_bridge->menuOpen.store(open, std::memory_order_release);
     }
@@ -397,6 +401,10 @@ void OverlayWindow::threadMain() {
     MapProjectionExtent projectionExtent;
     float loggedProjectionW = 0.0f, loggedProjectionH = 0.0f;
     MSG msg{};
+    UpdateCheck updates;
+    bool updatesAsked = false, updateTold = false;
+    double mapOpenSec = 0.0;  // how long the map has been open
+    bool setupOffered = false;
     CollectNotice collectNotice;
     const auto overlayOpen = [this] {  // the window is over the game anyway
         return m_state.nativeMap.active || m_state.menuOpen || m_state.cfg.showNearbyHud;
@@ -517,6 +525,27 @@ void OverlayWindow::threadMain() {
             wchar_t toast[128];
             std::swprintf(toast, 128, m_state.texts.text("sync.toast"), count);
             m_state.showToast(toast, 4.0);
+        }
+        if (m_state.cfg.updateCheck == 1 && !updatesAsked) {
+            updatesAsked = true;
+            updates.start();
+        }
+        if (updatesAsked && m_state.newerVersion.empty()) {
+            const std::string newer = updates.takeNewer();
+            m_state.newerVersion.assign(newer.begin(), newer.end());
+            if (!newer.empty()) vh::log("Update check: version %s is out (this is %s)", newer.c_str(), kVersion);
+        }
+        mapOpenSec = m_state.nativeMap.active ? mapOpenSec + dt : 0.0;
+        if (!m_state.newerVersion.empty() && !updateTold && mapOpenSec > 0.5 && m_state.toastTimer <= 0.0) {
+            updateTold = true;
+            m_state.showToast(m_state.texts.text("update.available") + m_state.newerVersion +
+                              L"  ·  [" + MapDataStore::utf8ToWide(m_state.cfg.menuKeyName) + L"]", 5.0);
+        }
+        // New installation: the guide comes by itself with the first map
+        if (!m_state.cfg.setupDone && !setupOffered && mapOpenSec > 0.8 && m_visible && !m_state.menuOpen) {
+            setupOffered = true;
+            startSetup(m_state, false);
+            setMenuMode(true);
         }
         // A message still up when the map closes would keep the window over the game
         if (wasOverlayOpen && !overlayOpen()) m_state.toastTimer = 0.0;

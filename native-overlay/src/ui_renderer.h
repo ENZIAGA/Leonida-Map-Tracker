@@ -22,6 +22,7 @@ private:
     float renderUserPresets(ID2D1DeviceContext* dc, OverlayAppState& st, float x0, float x1, float y);
     void renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                            const PlayerTelemetry& tel);
+    void renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st);
     void renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                           const PlayerTelemetry& tel);
     void renderNearbyHud(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
@@ -46,6 +47,10 @@ private:
     Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontSmall;
     Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontSmallCenter;
     Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontDesc;
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontSetupTitle;
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontSetupText;
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontSetupChoice;
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> m_fontSetupButton;
 
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> m_brush;
 

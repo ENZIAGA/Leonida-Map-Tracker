@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <d3d11.h>
 #include <d2d1_1.h>
+#include <wincodec.h>
 #include <wrl/client.h>
 #include <cmath>
 #include <cstdio>
@@ -24,7 +25,9 @@
 #include "../src/collect_notice.h"
 #include "../src/overlay_style.h"
 #include "../src/tile_manager.h"
+#include "../src/setup_guide.h"
 #include "../src/teleport_plan.h"
+#include "../src/update_check.h"
 #include "../src/ui_renderer.h"
 #include "../src/vicehook_dyn.h"
 
@@ -34,6 +37,35 @@
         return 1; \
     } \
 } while (0)
+
+// With LEONIDA_SHOTS=<folder>, what was drawn is saved there as PNG, to be looked at.
+static void saveShot(ID2D1DeviceContext* dc, ID2D1Bitmap1* from, const std::string& name) {
+    const char* dir = std::getenv("LEONIDA_SHOTS");
+    if (!dir) return;
+    const D2D1_SIZE_U size = from->GetPixelSize();
+    Microsoft::WRL::ComPtr<ID2D1Bitmap1> copy;
+    const auto props = D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_CPU_READ | D2D1_BITMAP_OPTIONS_CANNOT_DRAW, from->GetPixelFormat());
+    D2D1_MAPPED_RECT map{};
+    if (FAILED(dc->CreateBitmap(size, nullptr, 0, props, &copy)) || FAILED(copy->CopyFromBitmap(nullptr, from, nullptr)) ||
+        FAILED(copy->Map(D2D1_MAP_OPTIONS_READ, &map))) return;
+    Microsoft::WRL::ComPtr<IWICImagingFactory> wic;
+    Microsoft::WRL::ComPtr<IWICStream> stream;
+    Microsoft::WRL::ComPtr<IWICBitmapEncoder> encoder;
+    Microsoft::WRL::ComPtr<IWICBitmapFrameEncode> frame;
+    WICPixelFormatGUID format = GUID_WICPixelFormat32bppBGRA;
+    const auto path = std::filesystem::u8path(dir) / (name + ".png");
+    if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic))) &&
+        SUCCEEDED(wic->CreateStream(&stream)) && SUCCEEDED(stream->InitializeFromFilename(path.c_str(), GENERIC_WRITE)) &&
+        SUCCEEDED(wic->CreateEncoder(GUID_ContainerFormatPng, nullptr, &encoder)) &&
+        SUCCEEDED(encoder->Initialize(stream.Get(), WICBitmapEncoderNoCache)) &&
+        SUCCEEDED(encoder->CreateNewFrame(&frame, nullptr)) && SUCCEEDED(frame->Initialize(nullptr)) &&
+        SUCCEEDED(frame->SetSize(size.width, size.height)) && SUCCEEDED(frame->SetPixelFormat(&format)) &&
+        SUCCEEDED(frame->WritePixels(size.height, map.pitch, map.pitch * size.height, map.bits))) {
+        frame->Commit();
+        encoder->Commit();
+    }
+    copy->Unmap();
+}
 
 int main(int argc, char** argv) {
     SetConsoleOutputCP(CP_UTF8);
@@ -451,6 +483,39 @@ int main(int argc, char** argv) {
         }
         CHECK(peak > 3000 && peak < 16000);  // heard, but never loud
         std::printf("[PASS] Collected: sound while playing, message on the map\n");
+    }
+
+    // New versions: numbers compared as numbers, nothing but digits and dots kept from the address
+    {
+        using lmap::isNewerVersion;
+        CHECK(isNewerVersion("1.17", "1.16") && isNewerVersion("v1.100", "1.99") && isNewerVersion("2.0", "1.17"));
+        CHECK(isNewerVersion("1.16.1", "1.16") && !isNewerVersion("1.16.0", "1.16"));
+        CHECK(!isNewerVersion("1.16", "1.16") && !isNewerVersion("1.9", "1.16") && !isNewerVersion("1.17", "1.17-test1"));
+        CHECK(!isNewerVersion("", "1.16") && !isNewerVersion("latest", "1.16") && !isNewerVersion("1.17", ""));
+        const std::string base = "https://github.com/dimouch-design/Leonida-Map-Tracker/releases/";
+        CHECK(lmap::versionFromReleaseUrl(base + "tag/v1.16") == "1.16");
+        CHECK(lmap::versionFromReleaseUrl(base + "tag/v1.16%n<b>") == "1.16");
+        CHECK(lmap::versionFromReleaseUrl(base + "tag/nightly").empty() && lmap::versionFromReleaseUrl(base).empty());
+        CHECK(!lmap::versionNumbers(lmap::kVersion).empty());
+        std::printf("[PASS] New versions: compared as numbers, address cleaned\n");
+    }
+
+    // A new .ini opens the guide, one from before the guide does not; the answers are kept
+    {
+        const auto ini = std::filesystem::temp_directory_path() / "leonidanativemap_setup.ini";
+        std::filesystem::remove(ini);
+        lmap::Config fresh, again, before;
+        CHECK(!fresh.load(ini) && !fresh.setupDone && fresh.updateCheck == -1);
+        CHECK(again.load(ini) && !again.setupDone && again.updateCheck == -1);  // left before the end: offered again
+        again.setupDone = true;
+        again.updateCheck = 1;
+        again.save(ini);
+        lmap::Config kept;
+        CHECK(kept.load(ini) && kept.setupDone && kept.updateCheck == 1);
+        { std::ofstream old(ini, std::ios::trunc); old << "[overlay]\nui_language=fr\n"; }
+        CHECK(before.load(ini) && before.setupDone && before.updateCheck == -1);
+        std::filesystem::remove(ini);
+        std::printf("[PASS] Setup guide: new installation told from an older one\n");
     }
 
     // Automatic sync delay
@@ -913,6 +978,10 @@ int main(int argc, char** argv) {
         CHECK(otis->displayTitle() == L"Otis Adams – Bleu sarcelle");
         CHECK(!st.data.applyMarkerLanguage(dataDir, "es"));
         CHECK(otis->displayTitle() == L"Otis Adams - Teal");
+        // Russian: every group named, the titles and descriptions stay English
+        CHECK(st.data.applyMarkerLanguage(dataDir, "ru"));
+        CHECK(otis->displayTitle() == L"Otis Adams - Teal");
+        for (const auto& g : st.data.mapgenie.groups) CHECK(!g.wnameLocal.empty());
         // Every id of every markers.<code>.json exists in mapgenie.json
         {
             std::unordered_set<std::string> ids;
@@ -1703,6 +1772,199 @@ int main(int argc, char** argv) {
         st.data.gamersky.applyPresetCoreCollectibles();
         std::filesystem::remove_all(tmpDir);
         std::printf("[PASS] Own filter presets in the menu: name typed, applied, deleted in two clicks\n");
+    }
+
+    {
+        // The setup guide, with real clicks and keys (files in the temporary folder)
+        auto& mg = st.data.mapgenie;
+        const auto tmpDir = std::filesystem::temp_directory_path() / "leonidanativemap_guide_test";
+        std::filesystem::remove_all(tmpDir);
+        std::filesystem::create_directories(tmpDir);
+        const auto oldFilters = st.data.filtersPath, oldIni = st.iniPath;
+        const lmap::Config oldCfg = st.cfg;
+        const auto oldBase = st.baseDir;
+        st.baseDir = assetsDir;
+        st.data.filtersPath = tmpDir / "filters.txt";
+        st.iniPath = tmpDir / "test.ini";
+        lmap::SharedBridge bridge;
+        lmap::InputController input;
+        int closed = 0;
+        input.setCallbacks([&](bool open) { if (!open) ++closed; });
+        auto draw = [&] { ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f); };
+        auto click = [&](int id) {
+            draw();
+            for (const auto& b : st.buttons) {
+                if (b.id != id) continue;
+                input.onLButtonDown(st, bridge, tel, (b.rect.left + b.rect.right) * 0.5f, (b.rect.top + b.rect.bottom) * 0.5f);
+                draw();
+                return true;
+            }
+            return false;
+        };
+        const int C0 = lmap::BTN_SETUP_CHOICE_0;
+        auto page = [&] { return static_cast<lmap::SetupStep>(st.setupStep); };
+        using Step = lmap::SetupStep;
+
+        st.menuOpen = true;
+        st.pinnedMarker = {};
+        st.cfg.collectSound = false;  // no chime during the tests
+        st.cfg.setupDone = false;
+        st.cfg.updateCheck = -1;
+        st.cfg.minimapBlips = 0;
+        st.cfg.autoSync = false;
+        lmap::startSetup(st, false);
+        CHECK(st.setupLanguages.size() >= 4 && !click(lmap::BTN_SETUP_BACK) && !click(lmap::BTN_TAB_FILTERS));
+        for (size_t i = 0; i < st.setupLanguages.size(); ++i) {
+            if (st.setupLanguages[i].first == "fr") CHECK(click(C0 + static_cast<int>(i)));
+        }
+        CHECK(st.cfg.uiLanguage == "fr" && st.texts.code() == "fr");
+        input.onLButtonDown(st, bridge, tel, 5.0f, 5.0f);  // a click beside it does not close it
+        CHECK(closed == 0 && st.setupOpen);
+
+        CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Markers);
+        CHECK(lmap::setupChoices(st).size() == 3);  // nothing to keep on a new installation
+        CHECK(lmap::setupPageCount(st) == 7 && lmap::setupPageIndex(st) == 1);
+        CHECK(click(C0 + 1) && st.data.mapgenie.categories.front().enabled && std::filesystem::exists(st.data.filtersPath));
+        bool every = true;
+        for (const auto& c : st.data.mapgenie.categories) every = every && c.enabled;
+        CHECK(every && click(C0));
+        every = true;
+        for (const auto& c : st.data.mapgenie.categories) every = every && c.enabled;
+        CHECK(!every);
+
+        input.onKeyDown(st, bridge, tel, VK_RETURN);
+        CHECK(page() == Step::Minimap && lmap::setupPageIndex(st) == 2);  // no Filter page unless wanted
+        input.onKeyDown(st, bridge, tel, VK_LEFT);
+        CHECK(page() == Step::Markers);
+        {
+            // The first filter: nothing shown at first, families ticked, a name, kept as a preset
+            const auto oldPresets = st.data.presetsPath;
+            const auto hadPresets = st.data.presets;
+            st.data.presets.clear();
+            st.data.presetsPath = tmpDir / "presets.txt";
+            CHECK(click(C0 + lmap::kMarkersCreate) && lmap::setupPageCount(st) == 8);
+            CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Filter);
+            CHECK(lmap::setupChoices(st).size() == st.data.mapgenie.groups.size() && !lmap::anyFamilyShown(st));
+            CHECK(st.setupFilterName == L"Mon filtre");
+            CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Filter && st.data.presets.empty());  // nothing ticked
+            CHECK(click(C0 + 1) && click(C0 + 3) && click(C0 + 3) && click(C0 + 5));
+            const auto& groups = st.data.mapgenie.groups;
+            for (size_t g = 0; g < groups.size(); ++g) {
+                for (int ci : groups[g].categoryIndices) CHECK(st.data.mapgenie.categories[ci].enabled == (g == 1 || g == 5));
+            }
+            CHECK(click(lmap::BTN_SETUP_NAME) && st.typingText());
+            for (int i = 0; i < 30; ++i) input.onKeyDown(st, bridge, tel, VK_BACK);
+            for (const wchar_t* c = L"Banane N"; *c; ++c) { input.onKeyDown(st, bridge, tel, towupper(*c)); input.onChar(st, *c); }
+            CHECK(st.setupFilterName == L"Banane N" && st.setupOpen);  // N typed, the guide not closed
+            input.onKeyDown(st, bridge, tel, VK_RETURN);
+            CHECK(!st.setupNaming && page() == Step::Filter);
+            input.onKeyDown(st, bridge, tel, VK_RETURN);
+            CHECK(page() == Step::Minimap && st.data.presets.size() == 1 && st.data.presets[0].name == L"Banane N");
+            CHECK(st.data.presetShown(0) && std::filesystem::exists(st.data.presetsPath));
+            input.onKeyDown(st, bridge, tel, VK_LEFT);
+            CHECK(page() == Step::Filter);  // back on it, then forward: replaced, not doubled
+            input.onKeyDown(st, bridge, tel, VK_RIGHT);
+            CHECK(st.data.presets.size() == 1);
+
+            // The name offered does not take the one of an existing filter
+            st.data.presets[0].name = L"Mon filtre";
+            CHECK(lmap::freeFilterName(st) == L"Mon filtre 2");
+
+            // Left without ticking anything: the filters of before come back
+            mg.applyPresetCoreCollectibles();
+            const auto before = lmap::shownInAll(st);
+            const lmap::Config saved = st.cfg;
+            lmap::startSetup(st, false);
+            st.setupStep = static_cast<int>(Step::Markers);
+            CHECK(click(C0 + lmap::kMarkersCreate) && !lmap::anyFamilyShown(st));
+            lmap::finishSetup(st);
+            CHECK(lmap::shownInAll(st) == before);
+            st.cfg = saved;
+
+            st.data.presets = hadPresets;
+            st.data.presetsPath = oldPresets;
+            st.cfg.setupDone = false;
+            lmap::startSetup(st, false);
+            st.setupStep = static_cast<int>(Step::Minimap);
+        }
+        input.onKeyDown(st, bridge, tel, VK_DOWN);
+        CHECK(st.cfg.minimapBlips == 5);
+        input.onKeyDown(st, bridge, tel, VK_UP);
+        input.onKeyDown(st, bridge, tel, VK_UP);
+        CHECK(st.cfg.minimapBlips == 0 && click(C0 + 2) && st.cfg.minimapBlips == 10);
+        CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Sync && click(C0) && st.cfg.autoSync);
+        CHECK(click(lmap::BTN_SETUP_BACK) && page() == Step::Minimap && st.cfg.minimapBlips == 10);
+        CHECK(click(lmap::BTN_SETUP_NEXT) && click(lmap::BTN_SETUP_NEXT) && page() == Step::Sound);
+        CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Updates);
+        for (const auto& c : lmap::setupChoices(st)) CHECK(!c.active);  // the player answers, nothing ticked for them
+        CHECK(click(C0) && st.cfg.updateCheck == 1);
+        CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Keys && st.setupOpen && !st.cfg.setupDone);
+        CHECK(click(lmap::BTN_SETUP_NEXT) && !st.setupOpen && st.cfg.setupDone && closed == 1);
+        {
+            lmap::Config kept;
+            CHECK(kept.load(st.iniPath) && kept.setupDone && kept.updateCheck == 1 && kept.minimapBlips == 10 && kept.autoSync);
+        }
+
+        // Closed half-way without an answer: no update check, and not asked again
+        st.cfg.setupDone = false;
+        st.cfg.updateCheck = -1;
+        lmap::startSetup(st, false);
+        input.onKeyDown(st, bridge, tel, VK_ESCAPE);
+        CHECK(!st.setupOpen && st.cfg.setupDone && st.cfg.updateCheck == 0 && closed == 2);
+
+        // An older installation: the one question, then the menu itself; the filters are not touched
+        st.cfg.updateCheck = -1;
+        lmap::startSetup(st, true);
+        CHECK(page() == Step::Updates && !click(lmap::BTN_SETUP_BACK) && click(C0 + 1));
+        CHECK(click(lmap::BTN_SETUP_NEXT) && !st.setupOpen && st.cfg.updateCheck == 0 && closed == 2);
+        CHECK(click(lmap::BTN_TAB_FILTERS));
+        lmap::startSetup(st, false);
+        st.setupStep = static_cast<int>(Step::Markers);
+        CHECK(lmap::setupChoices(st).size() == 4 && lmap::setupChoices(st)[3].active);
+
+        // Every page in every language: inside its card, on small and large views
+        st.newerVersion = L"1.18";
+        st.setupMarkers = lmap::kMarkersCreate;
+        st.setupFilterName = L"Mon filtre";
+        st.toastTimer = 0.0;
+        for (const char* lang : {"en", "fr", "ru", "zh"}) {
+            st.setLanguage(lang);
+            for (int i = 0; i < static_cast<int>(Step::Count); ++i) {
+                st.setupStep = i;
+                for (const float viewH : {720.0f, 1080.0f}) {
+                    st.cfg.source = viewH < 800.0f ? lmap::MapSource::Both : lmap::MapSource::MapGenie;  // both: most families
+                    ui.render(d2dCtx.Get(), st, icons, tel, viewH * 16.0f / 9.0f, viewH);
+                    size_t choices = 0;
+                    for (const auto& b : st.buttons) {
+                        CHECK(b.rect.left >= st.menuRect.left && b.rect.right <= st.menuRect.right &&
+                              b.rect.top >= st.menuRect.top && b.rect.bottom <= st.menuRect.bottom);
+                        if (b.id >= C0 && b.id <= lmap::BTN_SETUP_CHOICE_LAST) ++choices;
+                    }
+                    CHECK(choices == lmap::setupChoices(st).size());
+                }
+                saveShot(d2dCtx.Get(), rt.Get(), std::string("guide-") + lang + "-" + std::to_string(i + 1));
+            }
+        }
+        st.setupOpen = false;
+        st.setLanguage("fr");
+        st.activeTab = lmap::MenuTab::Settings;
+        draw();
+        bool updateButton = false;
+        for (const auto& b : st.buttons) updateButton = updateButton || b.id == lmap::BTN_OPEN_RELEASE_PAGE;
+        CHECK(updateButton);
+        saveShot(d2dCtx.Get(), rt.Get(), "menu-fr-mise-a-jour");
+        st.newerVersion.clear();
+        draw();
+        for (const auto& b : st.buttons) CHECK(b.id != lmap::BTN_OPEN_RELEASE_PAGE);
+
+        st.cfg = oldCfg;
+        st.baseDir = oldBase;
+        st.data.filtersPath = oldFilters;
+        st.iniPath = oldIni;
+        st.data.mapgenie.applyPresetCoreCollectibles();
+        st.data.gamersky.applyPresetCoreCollectibles();
+        std::filesystem::remove_all(tmpDir);
+        std::printf("[PASS] Setup guide: every page answered, closed, reopened, drawn in four languages\n");
     }
 
     // Test optional nearby gameplay HUD

@@ -90,6 +90,8 @@ enum ButtonId : int {
     SET_MINIMAP_BLIPS = 58,
     SET_AUTO_SYNC = 59,
     SET_COLLECT_SOUND = 60,
+    SET_UPDATE_CHECK = 61,
+    SET_SETUP_GUIDE = 62,
 
     // Own filter presets (MapDataStore::kMaxPresets of each)
     BTN_USER_PRESET_ADD = 70,
@@ -98,6 +100,16 @@ enum ButtonId : int {
     BTN_USER_PRESET_CANCEL = 73,
     BTN_USER_PRESET_0 = 80,
     BTN_USER_PRESET_DEL_0 = 100,
+
+    // Setup guide (setup_guide.h)
+    BTN_SETUP_NEXT = 120,
+    BTN_SETUP_BACK = 121,
+    BTN_SETUP_CLOSE = 122,
+    BTN_SETUP_NAME = 123,
+    BTN_SETUP_CHOICE_0 = 130,
+    BTN_SETUP_CHOICE_LAST = 159,
+
+    BTN_OPEN_RELEASE_PAGE = 160,
 };
 
 struct ProjectedPin {
@@ -136,6 +148,19 @@ struct OverlayAppState {
     bool menuOpen = false;
     MenuTab activeTab = MenuTab::Filters;
 
+    // Setup guide, shown instead of the menu (setup_guide.h)
+    bool setupOpen = false;
+    bool setupUpdatesOnly = false;
+    bool setupKeepFilters = false;
+    int setupStep = 0;
+    int setupMarkers = 0;                  // SetupMarkers
+    std::vector<bool> setupFiltersBefore;  // categories shown when the guide opened, both sources
+    std::wstring setupFilterName;          // first preset made in the guide
+    bool setupNaming = false;              // its name has the keyboard
+    std::vector<std::pair<std::string, std::wstring>> setupLanguages;  // code, name
+
+    std::wstring newerVersion;  // "1.17", empty when this one is the latest or nobody asked
+
     // Live cursor position in overlay DIPs (tracked even when click-through!)
     float mouseX = 0.0f;
     float mouseY = 0.0f;
@@ -162,7 +187,7 @@ struct OverlayAppState {
     std::wstring presetName;
     int presetDeleteArmed = -1;
 
-    bool typingText() const { return searchFocused || presetNaming; }
+    bool typingText() const { return searchFocused || presetNaming || setupNaming; }
     void leavePresetEditing() {
         presetNaming = false;
         presetName.clear();
@@ -288,6 +313,8 @@ struct OverlayAppState {
                 SET_OFFSET_X_PLUS,
                 SET_OFFSET_Y_PLUS,
                 SET_OFFSET_RESET,
+                SET_UPDATE_CHECK,
+                SET_SETUP_GUIDE,
             };
             for (int id : ids) {
                 MenuListRow r;

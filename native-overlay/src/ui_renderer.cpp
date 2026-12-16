@@ -1,4 +1,5 @@
 #include "ui_renderer.h"
+#include "setup_guide.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -72,6 +73,10 @@ bool UiRenderer::init(ID2D1Factory1* d2dFactory, ID2D1DeviceContext* dc) {
     mkFont(11.0f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSmall);
     mkFont(11.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSmallCenter);
     mkFont(12.5f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, true, m_fontDesc);
+    mkFont(22.0f, DWRITE_FONT_WEIGHT_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSetupTitle);
+    mkFont(14.5f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, true, m_fontSetupText);
+    mkFont(14.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSetupChoice);
+    mkFont(14.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontSetupButton);
 
     dc->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 1), &m_brush);
     return (m_brush != nullptr);
@@ -84,6 +89,10 @@ void UiRenderer::shutdown() {
     m_fontBodyCenter.Reset();
     m_fontSmall.Reset();
     m_fontSmallCenter.Reset();
+    m_fontSetupTitle.Reset();
+    m_fontSetupText.Reset();
+    m_fontSetupChoice.Reset();
+    m_fontSetupButton.Reset();
     m_fontDesc.Reset();
     m_dwrite.Reset();
     m_d2dFactory.Reset();
@@ -131,13 +140,15 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
         }
 
         // 2. Floating Walkthrough Detail Card (shown when hovering a pin on native map OR pinning from menu)
-        if ((st.nativeMap.active && st.cfg.overlayEnabled && st.activeDetailMarker().valid()) ||
-            (st.menuOpen && st.activeDetailMarker().valid())) {
+        if (!(st.menuOpen && st.setupOpen) && st.activeDetailMarker().valid() &&
+            ((st.nativeMap.active && st.cfg.overlayEnabled) || st.menuOpen)) {
             renderDetailCard(dc, st, icons, tel);
         }
 
         // 3. Compact Left-Side Control Menu (leaving the game's live native map visible beside it!)
-        if (st.menuOpen) {
+        if (st.menuOpen && st.setupOpen) {
+            renderSetup(dc, st);
+        } else if (st.menuOpen) {
             renderControlMenu(dc, st, icons, tel);
         }
 
@@ -431,6 +442,120 @@ float UiRenderer::renderUserPresets(ID2D1DeviceContext* dc, OverlayAppState& st,
     return y + (count / 3 + 1) * (kH + kGap);
 }
 
+// The setup guide: a card in the middle, one question per page.
+void UiRenderer::renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st) {
+    const auto choices = setupChoices(st);
+    const auto step = static_cast<SetupStep>(st.setupStep);
+    const bool keys = step == SetupStep::Keys;
+    const bool filter = step == SetupStep::Filter;  // many families, several ticked, and a name
+    const int columns = choices.size() > 18 ? 3 : choices.size() > 4 ? 2 : 1;
+    const int rows = keys ? 4 : static_cast<int>((choices.size() + columns - 1) / columns);
+    constexpr float kW = 620.0f, kPad = 34.0f, kTop = 112.0f, kFoot = 92.0f;
+    const float kRow = filter ? 34.0f : 42.0f, kGap = filter ? 6.0f : 9.0f;
+    const float kTextH = filter ? 100.0f : 96.0f;
+    const float h = std::min(st.viewH - 40.0f, kTop + kTextH + std::max(4, rows) * (kRow + kGap) + kFoot);
+    const float left = (st.viewW - kW) * 0.5f, top = (st.viewH - h) * 0.5f;
+    st.menuRect = D2D1::RectF(left, top, left + kW, top + h);
+    st.listRect = D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
+
+    const auto text = [&](const std::wstring& s, IDWriteTextFormat* font, const D2D1_RECT_F& r, uint32_t rgb, float a = 1.0f) {
+        m_brush->SetColor(rgba(rgb, a));
+        dc->DrawText(s.c_str(), static_cast<UINT32>(s.size()), font, r, m_brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    };
+
+    m_brush->SetColor(rgba(0x04060C, 0.55f));  // the map steps back
+    dc->FillRectangle(D2D1::RectF(0.0f, 0.0f, st.viewW, st.viewH), m_brush.Get());
+    const D2D1_ROUNDED_RECT card = D2D1::RoundedRect(st.menuRect, 16.0f, 16.0f);
+    m_brush->SetColor(rgba(0x0B101C, 0.98f));
+    dc->FillRoundedRectangle(card, m_brush.Get());
+    m_brush->SetColor(rgba(0x38E8FF, 0.78f));
+    dc->DrawRoundedRectangle(card, m_brush.Get(), 1.5f);
+
+    const float x0 = left + kPad, x1 = left + kW - kPad;
+    if (!st.setupUpdatesOnly) {
+        const int count = setupPageCount(st), shown = setupPageIndex(st);
+        const float segment = (x1 - x0 - 44.0f - 6.0f * (count - 1)) / count;
+        for (int i = 0; i < count; ++i) {
+            const float sx = x0 + i * (segment + 6.0f);
+            m_brush->SetColor(i <= shown ? rgba(0x38E8FF, 0.95f) : rgba(0x2B3850, 1.0f));
+            dc->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(sx, top + 34.0f, sx + segment, top + 39.0f), 2.5f, 2.5f), m_brush.Get());
+        }
+    }
+    const D2D1_RECT_F closeR = D2D1::RectF(x1 - 28.0f, top + 22.0f, x1, top + 50.0f);
+    drawPillButton(dc, st, BTN_SETUP_CLOSE, closeR, L"✕", false, ptIn(closeR, st.mouseX, st.mouseY), 0xFF5E7E);
+
+    const SetupPage page = setupPage(step);
+    text(tr(st, page.title), m_fontSetupTitle.Get(), D2D1::RectF(x0, top + 64.0f, x1, top + 100.0f), 0xFFFFFF);
+    float y = top + kTop;
+    text(tr(st, page.text), m_fontSetupText.Get(), D2D1::RectF(x0, y, x1, y + kTextH), 0xB9C8E0);
+    if (filter) {
+        text(tr(st, "setup.filter.label"), m_fontSetupChoice.Get(), D2D1::RectF(x0, y + 50.0f, x0 + 130.0f, y + 84.0f), 0xE8F2FF);
+        const D2D1_RECT_F field = D2D1::RectF(x0 + 138.0f, y + 50.0f, x1, y + 84.0f);
+        st.buttons.push_back({BTN_SETUP_NAME, field});
+        m_brush->SetColor(rgba(0x161E2F, 1.0f));
+        dc->FillRoundedRectangle(D2D1::RoundedRect(field, 6.0f, 6.0f), m_brush.Get());
+        m_brush->SetColor(rgba(st.setupNaming || ptIn(field, st.mouseX, st.mouseY) ? 0x38E8FF : 0x4A5F86, 1.0f));
+        dc->DrawRoundedRectangle(D2D1::RoundedRect(field, 6.0f, 6.0f), m_brush.Get(), st.setupNaming ? 1.8f : 1.2f);
+        text(st.setupFilterName + (st.setupNaming ? L"|" : L""), m_fontSetupChoice.Get(),
+             D2D1::RectF(field.left + 12.0f, field.top, field.right - 10.0f, field.bottom), 0xFFFFFF);
+    }
+    y += kTextH;
+
+    if (keys) {
+        const std::pair<std::string, const char*> lines[] = {
+            {st.cfg.menuKeyName, "setup.keys.menu"}, {st.cfg.quickCollectKeyName, "setup.keys.collect"},
+            {st.cfg.quickTeleportKeyName, "setup.keys.teleport"}, {st.cfg.overlayToggleKeyName, "setup.keys.overlay"}};
+        for (const auto& [key, what] : lines) {
+            const D2D1_RECT_F k = D2D1::RectF(x0, y + 3.0f, x0 + 62.0f, y + kRow - 3.0f);
+            m_brush->SetColor(rgba(0x1B2336, 1.0f));
+            dc->FillRoundedRectangle(D2D1::RoundedRect(k, 7.0f, 7.0f), m_brush.Get());
+            m_brush->SetColor(rgba(0x4A5F86, 1.0f));
+            dc->DrawRoundedRectangle(D2D1::RoundedRect(k, 7.0f, 7.0f), m_brush.Get(), 1.2f);
+            text(MapDataStore::utf8ToWide(key), m_fontSetupButton.Get(), k, 0x38E8FF);
+            text(tr(st, what), m_fontSetupText.Get(), D2D1::RectF(x0 + 78.0f, y + 10.0f, x1, y + kRow), 0xE8F2FF);
+            y += kRow + kGap;
+        }
+    }
+    const float columnW = (x1 - x0 - (columns - 1) * kGap) / columns;
+    for (size_t i = 0; i < choices.size() && i <= BTN_SETUP_CHOICE_LAST - BTN_SETUP_CHOICE_0; ++i) {
+        const float cx = x0 + (i % columns) * (columnW + kGap);
+        const float cy = y + (i / columns) * (kRow + kGap);
+        const D2D1_RECT_F r = D2D1::RectF(cx, cy, cx + columnW, cy + kRow);
+        if (r.bottom > st.menuRect.bottom - kFoot + kGap) break;
+        drawPillButton(dc, st, BTN_SETUP_CHOICE_0 + static_cast<int>(i), r, L"", choices[i].active,
+                       ptIn(r, st.mouseX, st.mouseY), 0x38E8FF);
+        m_brush->SetColor(choices[i].active ? rgba(0x38E8FF, 1.0f) : rgba(0x5A6C8C, 1.0f));
+        const D2D1_POINT_2F at = D2D1::Point2F(cx + (filter ? 18.0f : 23.0f), cy + kRow * 0.5f);
+        if (filter) {  // a box: several can be ticked
+            const D2D1_ROUNDED_RECT box = D2D1::RoundedRect(D2D1::RectF(at.x - 7.5f, at.y - 7.5f, at.x + 7.5f, at.y + 7.5f), 3.0f, 3.0f);
+            dc->DrawRoundedRectangle(box, m_brush.Get(), 1.6f);
+            if (choices[i].active) {
+                dc->FillRoundedRectangle(box, m_brush.Get());
+                m_brush->SetColor(rgba(0x0B101C, 1.0f));
+                dc->DrawLine(D2D1::Point2F(at.x - 4.0f, at.y), D2D1::Point2F(at.x - 1.0f, at.y + 3.2f), m_brush.Get(), 2.2f);
+                dc->DrawLine(D2D1::Point2F(at.x - 1.0f, at.y + 3.2f), D2D1::Point2F(at.x + 4.4f, at.y - 3.6f), m_brush.Get(), 2.2f);
+            }
+        } else {
+            dc->DrawEllipse(D2D1::Ellipse(at, 8.0f, 8.0f), m_brush.Get(), 1.8f);
+            if (choices[i].active) dc->FillEllipse(D2D1::Ellipse(at, 4.2f, 4.2f), m_brush.Get());
+        }
+        text(choices[i].label, (filter ? m_fontBody : m_fontSetupChoice).Get(),
+             D2D1::RectF(cx + (filter ? 34.0f : 44.0f), cy, r.right - (filter ? 6.0f : 12.0f), r.bottom),
+             choices[i].active ? 0xFFFFFF : 0xC8D6EA);
+    }
+
+    const float by = st.menuRect.bottom - 64.0f;
+    const auto button = [&](int id, const D2D1_RECT_F& r, const std::wstring& label, bool main) {
+        drawPillButton(dc, st, id, r, L"", main, ptIn(r, st.mouseX, st.mouseY), 0xFF4DA6);
+        text(label, m_fontSetupButton.Get(), r, 0xFFFFFF);
+    };
+    if (!st.setupUpdatesOnly && st.setupStep > 0) {
+        button(BTN_SETUP_BACK, D2D1::RectF(x0, by, x0 + 140.0f, by + 38.0f), tr(st, "setup.back"), false);
+    }
+    button(BTN_SETUP_NEXT, D2D1::RectF(x1 - 180.0f, by, x1, by + 38.0f),
+           tr(st, st.setupUpdatesOnly ? "setup.ok" : setupAtEnd(st) ? "setup.start" : "setup.next"), true);
+}
+
 void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                                    const PlayerTelemetry& tel) {
     float op = st.cfg.menuOpacity;
@@ -448,6 +573,15 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
     float x0 = st.menuRect.left + 12.0f;
     float x1 = st.menuRect.right - 12.0f;
     float y = st.menuRect.top + 12.0f;
+
+    if (!st.newerVersion.empty()) {  // above the panel, until the player has it
+        const D2D1_RECT_F up = D2D1::RectF(st.menuRect.left, 18.0f, st.menuRect.right, 46.0f);
+        m_brush->SetColor(rgba(0x0B101C, 0.97f));  // the pill alone lets the pins through
+        dc->FillRoundedRectangle(D2D1::RoundedRect(up, 6.0f, 6.0f), m_brush.Get());
+        drawPillButton(dc, st, BTN_OPEN_RELEASE_PAGE, up,
+                       tr(st, "update.available") + st.newerVersion + L"  ·  " + tr(st, "update.open"),
+                       true, ptIn(up, st.mouseX, st.mouseY), 0x38D9A9);
+    }
 
     // Header: Title, language selector and close button
     std::wstring titleStr = tr(st, "ui.leonida_overlay");
@@ -677,6 +811,12 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_GAME_SYNC:
                     name = tr(st, "ui.sync_collected_items_from_game");
                     on = st.cfg.gameSync; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
+                case SET_UPDATE_CHECK:
+                    name = tr(st, "ui.update_check");
+                    on = st.cfg.updateCheck == 1; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
+                case SET_SETUP_GUIDE:
+                    name = tr(st, "ui.setup_guide");
+                    on = false; val = tr(st, "ui.open"); break;
                 case SET_COLLECT_SOUND:
                     name = tr(st, "ui.collect_sound");
                     on = st.cfg.collectSound; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
