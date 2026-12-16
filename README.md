@@ -288,6 +288,10 @@ Visual Studio Build Tools 2022 (MSVC x64): run `build-fr\compile-local.cmd`, the
 
 ---
 
+## Contributors
+
+- [Mathieux83](https://github.com/Mathieux83) (Star_Lore): faster pause map rendering ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4)) and the VISE install instructions ([issue 2](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/2)).
+
 ## Licences and credits
 
 - **Code**: MIT, see [LICENSE](LICENSE). Original project © LeonidaInteractiveMap Contributors; Leonida-Map-Tracker changes © Dimouch-Mod.
