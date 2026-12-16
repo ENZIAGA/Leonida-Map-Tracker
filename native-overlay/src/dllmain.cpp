@@ -1,5 +1,6 @@
 #include <windows.h>
 #include <algorithm>
+#include <bit>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -359,6 +360,13 @@ void scriptMain() {
         vh::log("Game sync: scanning %zu stunts, meditation spots, robbery locations and activities through the game's stats",
                 statItems.size());
     }
+    // The 100% checklist, all its lines every five seconds: shown in the menu, nothing is ticked from it
+    const bool progressOk = g_bridge.gameVersion == kSyncBuild && vh::nativeAvailable(ID_STAT_ID_GET_FLOAT);
+    if (!progressOk) vh::log("100%% checklist: not available with this version of the game");
+    size_t progressCursor = 0;
+    uint64_t progressResumeTick = 0;
+    lmap::GameProgress progressRead;
+    float progressLogged = -1.0f;
     size_t statCursor = 0;
     bool statBaselineDone = false;
     uint64_t statResumeTick = 0;
@@ -748,6 +756,32 @@ void scriptMain() {
                 }
                 vh::log("Game probe: done, %zu of %zu names answered non-zero (probe_results.txt)",
                         found, probeNames.size());
+            }
+        }
+
+        // 4d. The 100% checklist
+        if (progressOk && pedValidTicks > 120 && ticks >= progressResumeTick) {
+            const auto& lines = lmap::progressLines();
+            for (int n = 0; n < 6 && progressCursor <= lines.size(); ++n, ++progressCursor) {
+                const bool whole = progressCursor == lines.size();
+                alignas(16) uint64_t statId[4];
+                alignas(16) uint64_t value[2] = {0, 0};
+                lmap::makeStatId(lmap::kStatTotalProgress, whole ? 0u : lines[progressCursor].qualifier, joaat("story000"), statId);
+                const bool answered = vh::invoke<int>(ID_STAT_ID_GET_FLOAT, reinterpret_cast<uint64_t>(statId),
+                                                      reinterpret_cast<uint64_t>(value)) != 0;
+                const float share = lmap::checkedShare(answered, std::bit_cast<float>(static_cast<uint32_t>(value[0] & 0xFFFFFFFFull)));
+                (whole ? progressRead.total : progressRead.share[progressCursor]) = share;
+            }
+            if (progressCursor > lines.size()) {
+                progressCursor = 0;
+                progressResumeTick = ticks + 300;
+                g_bridge.setGameProgress(progressRead);
+                if (progressRead.total != progressLogged) {
+                    progressLogged = progressRead.total;
+                    size_t known = 0;
+                    for (float s : progressRead.share) known += s >= 0.0f ? 1 : 0;
+                    vh::log("100%% checklist: %.2f%% done, %zu of %zu lines answered", progressRead.total, known, lines.size());
+                }
             }
         }
 

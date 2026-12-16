@@ -211,6 +211,7 @@ private:
         NativeMapSnapshot snap;
     };
     static constexpr size_t kMaxSamples = 96;
+    static constexpr double kRestSec = 0.15;  // still for longer: the map was at rest, not on a long frame
     std::deque<Entry> m_samples;
     double m_lastSeenSameSec = 0.0;
     double m_estGameFrameSec = 0.020;

@@ -154,7 +154,18 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.setLanguage(st.nextLanguage());  // saves the setting
             st.showToast(tr(st, "language.toast"));
             break;
+        case BTN_TAB_PROGRESS:
+            st.activeTab = MenuTab::Progress;
+            st.leavePresetEditing();
+            st.searchFocused = false;
+            st.listScroll = 0.0f;
+            st.listCursor = 0;
+            break;
         case BTN_TAB_FILTERS:
+            if (st.progressFocus >= 0) {  // this tab shows and changes the player's own filters
+                st.endProgressFocus();
+                st.showToast(tr(st, "input.progress_filters_back"));
+            }
             st.activeTab = MenuTab::Filters;
             st.searchFocused = false;
             st.listScroll = 0.0f;
@@ -174,6 +185,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.listCursor = 0;
             break;
         case BTN_SRC_GAMERSKY:
+            st.endProgressFocus();
             st.cfg.source = MapSource::Gamersky;
             st.searchDirty = true;
             st.listScroll = 0.0f;
@@ -181,6 +193,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.showToast(tr(st, "input.data_source_gamersky_zh"));
             break;
         case BTN_SRC_MAPGENIE:
+            st.endProgressFocus();
             st.cfg.source = MapSource::MapGenie;
             st.searchDirty = true;
             st.listScroll = 0.0f;
@@ -188,6 +201,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.showToast(tr(st, "input.data_source_mapgenie_en"));
             break;
         case BTN_SRC_BOTH:
+            st.endProgressFocus();
             st.cfg.source = MapSource::Both;
             st.searchDirty = true;
             st.listScroll = 0.0f;
@@ -199,6 +213,15 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.data.mapgenie.applyPresetCoreCollectibles();
             st.saveFilters();
             st.showToast(tr(st, "input.preset_applied_core_collectibles"));
+            break;
+        case BTN_PRESET_PROGRESS:
+            if (st.cfg.source == MapSource::Gamersky) {  // its categories are MapGenie's
+                st.showToast(tr(st, "input.progress_needs_mapgenie"), 3.5);
+                break;
+            }
+            st.applyProgressFilter();
+            st.saveFilters();
+            st.showToast(tr(st, "input.preset_applied_progress"), 3.0);
             break;
         case BTN_PRESET_ALL:
             st.data.gamersky.setAllCategories(true);
@@ -423,7 +446,8 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
         if (const Marker* m = st.data.getMarker(row.markerRef)) {
             auto& ds = st.data.datasetFor(row.source);
             if (m->catIndex >= 0 && m->catIndex < static_cast<int>(ds.categories.size())) {
-                if (!ds.categories[m->catIndex].enabled) {
+                if (!ds.categories[m->catIndex].enabled || st.progressFocus >= 0) {
+                    st.endProgressFocus();
                     ds.categories[m->catIndex].enabled = true;
                     st.saveFilters();
                 }
@@ -432,6 +456,19 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
             st.detailScroll = 0.0f;
             st.showToast(tr(st, "input.pinned") + m->displayTitle() +
                          tr(st, "input.view_details_on_right_or_press"), 2.5);
+        }
+    } else if (row.kind == MenuListRow::Kind::ProgressItem) {
+        if (st.progressFocus == row.progressIdx) {
+            st.endProgressFocus();
+            st.showToast(tr(st, "input.progress_filters_back"));
+        } else if (st.startProgressFocus(row.progressIdx)) {
+            const auto& line = progressLines()[row.progressIdx];
+            const auto n = st.progressMarkers(line);
+            wchar_t buf[200];
+            std::swprintf(buf, 200, tr(st, "input.progress_left_d"), n.total - n.collected);
+            st.showToast(std::wstring(tr(st, line.textKey)) + buf, 4.0);
+        } else {
+            st.showToast(tr(st, "input.progress_no_marker"), 3.0);
         }
     } else if (row.kind == MenuListRow::Kind::SettingItem) {
         executeButton(st, bridge, tel, row.settingId, dir);

@@ -289,7 +289,10 @@ void CameraSyncBuffer::push(double timeSec, const NativeMapSnapshot& snap) {
         // of motion into 4 ms once the delayed sample crosses it: the pins hold
         // still for the sync delay, then jump. Anchor one estimated game frame
         // back instead, like a steady-state interval.
-        double anchorT = timeSec - std::clamp(m_estGameFrameSec, 0.010, 0.035);
+        // Not after one long game frame in the middle of a pan: the map itself jumps then, and the
+        // pins would leave well before it (97 px apart instead of 36 in a simulation at 27 fps).
+        const double anchorT = gap < kRestSec ? std::max(last.timeSec, m_lastSeenSameSec)
+                                              : timeSec - std::clamp(m_estGameFrameSec, 0.010, 0.035);
         if (anchorT > last.timeSec + 1e-4 && anchorT < timeSec - 1e-4) {
             m_samples.push_back({anchorT, last.snap});
         }

@@ -716,6 +716,15 @@ int main(int argc, char** argv) {
         // anchor@3.119 and s4@3.140: 1300 + 100 * 0.619 ~= 1361.9.
         CHECK(buf.sample(3.172, 40, out));
         CHECK(std::fabs(out.camCenterX - 1361.9f) < 1.0f);
+
+        // One long game frame (110 ms) in the middle of a pan: the pins hold, then follow the map
+        buf.push(3.162, makePanSnap(1500.0f, 500.0f));
+        buf.push(3.268, makePanSnap(1500.0f, 500.0f));
+        buf.push(3.272, makePanSnap(2000.0f, 500.0f));
+        CHECK(buf.sample(3.300, 40, out));  // targetT=3.260: the map has not jumped yet
+        CHECK(std::fabs(out.camCenterX - 1500.0f) < 1.0f);
+        CHECK(buf.sample(3.312, 40, out));
+        CHECK(std::fabs(out.camCenterX - 2000.0f) < 1.0f);
     }
     std::printf("[PASS] CameraSyncBuffer latency compensation, dedup, resting anchor & stop-decay verified\n");
 
@@ -2060,6 +2069,149 @@ int main(int argc, char** argv) {
             }
         }
         st.setupOpen = false;
+
+        // The 100% tab: the figures of a real game, a line clicked, the player's filters back untouched
+        {
+            const auto& lines = lmap::progressLines();
+            int weights = 0;
+            for (const auto& l : lines) {
+                weights += l.weight;
+                for (int cid : l.categories) CHECK(st.data.mapgenie.catIdToIndex.count(cid) == 1);
+            }
+            CHECK(weights == 100);
+            const float real[] = {52.47f, 72.27f, 38.461540f, 9.090909f, 0.0f, 5.882353f, 14.0f, 63.66f, 22.16f, 1.44f, 0.0f, 55.145f,
+                                  100.0f, 0.0f, 11.0f, 24.242424f, 73.333336f, 13.333333f, 18.0f, 0.0f, 11.428571f, 3.3333333f, 10.0f, 0.0f,
+                                  50.0f, 0.0f, 0.0f, 2.2222223f, 2.3809524f, 2.6666667f, 20.0f, 0.0f, 92.5f, 92.0f, 30.0f};
+            static_assert(std::size(real) == lmap::kProgressLines);
+            double sum = 0.0;
+            for (size_t i = 0; i < lines.size(); ++i) {
+                st.gameProgress.share[i] = real[i];
+                sum += lines[i].weight * real[i] / 100.0;
+            }
+            CHECK(std::fabs(sum - 40.717) < 0.002);  // the total the game gave with these lines
+            auto line = [&](const char* key) {
+                for (int i = 0; i < static_cast<int>(lines.size()); ++i) if (std::string(lines[i].textKey) == key) return i;
+                return -1;
+            };
+            CHECK(lmap::progressCount(lines[line("progress.tasks")], 72.27f) == 73);
+            CHECK(lmap::progressCount(lines[line("progress.underwater")], 24.242424f) == 8);
+            CHECK(lmap::progressCount(lines[line("progress.drugs")], 63.66f) == 63660);
+            CHECK(lmap::progressCount(lines[0], -1.0f) == -1);
+            CHECK(lmap::checkedShare(true, std::nanf("")) < 0.0f && lmap::checkedShare(false, 5.0f) < 0.0f &&
+                  lmap::checkedShare(true, 1e9f) < 0.0f && lmap::checkedShare(true, 100.2f) == 100.0f);
+            CHECK(lmap::groupShare(lmap::GameProgress{}, 1) < 0.0f);
+            CHECK(std::fabs(lmap::groupShare(st.gameProgress, 2) - 71.5f) < 0.01f);
+            CHECK(lmap::groupedNumber(250000, true) == L"250,000" && lmap::groupedNumber(999, true) == L"999" &&
+                  lmap::groupedNumber(1000, false) == L"1\x202F" L"000");
+
+            st.cfg.source = lmap::MapSource::MapGenie;
+            st.data.mapgenie.applyPresetCoreCollectibles();
+            const auto mine = lmap::shownInAll(st);
+            st.saveFilters();
+            auto fileText = [&] {
+                std::ifstream in(st.data.filtersPath, std::ios::binary);
+                return std::string(std::istreambuf_iterator<char>(in), {});
+            };
+            const std::string written = fileText();
+            CHECK(!written.empty() && click(lmap::BTN_TAB_PROGRESS) && st.activeTab == lmap::MenuTab::Progress);
+            draw();
+            CHECK(st.menuRows.size() == lines.size() + lmap::kProgressGroups);
+            auto clickLine = [&](const char* key) {
+                for (size_t i = 0; i < st.menuRows.size(); ++i) {
+                    if (st.menuRows[i].kind != lmap::MenuListRow::Kind::ProgressItem || st.menuRows[i].progressIdx != line(key)) continue;
+                    st.listScroll = std::clamp(static_cast<float>(i) * 31.0f - 60.0f, 0.0f, st.listMaxScroll);
+                    draw();
+                    const float y = st.listRect.top + static_cast<float>(i) * 31.0f - st.listScroll + 12.0f;
+                    input.onLButtonDown(st, bridge, tel, st.listRect.left + 60.0f, y);
+                    input.onLButtonUp(st);
+                    draw();
+                    return true;
+                }
+                return false;
+            };
+            auto shownOnly = [&](const char* key) {
+                for (const auto& c : st.data.gamersky.categories) if (c.enabled) return false;
+                const auto& ids = lines[line(key)].categories;
+                for (const auto& c : st.data.mapgenie.categories) {
+                    if (c.enabled != (std::find(ids.begin(), ids.end(), c.id) != ids.end())) return false;
+                }
+                return true;
+            };
+            const bool hide = st.cfg.hideCollected;
+            st.cfg.hideCollected = false;
+            CHECK(clickLine("progress.flamingos"));
+            CHECK(st.progressFocus == line("progress.flamingos") && shownOnly("progress.flamingos") && st.hidingCollected());
+            st.saveFilters();
+            CHECK(fileText() == written);  // the player's filters stay as they were on the disk
+            CHECK(clickLine("progress.stunts"));
+            CHECK(shownOnly("progress.stunts"));
+            CHECK(clickLine("progress.animals"));  // nothing on the map: the line before stays
+            CHECK(shownOnly("progress.stunts"));
+            CHECK(clickLine("progress.stunts"));
+            CHECK(st.progressFocus < 0 && lmap::shownInAll(st) == mine && !st.hidingCollected());
+            CHECK(clickLine("progress.hoops"));
+            CHECK(click(lmap::BTN_TAB_FILTERS) && st.progressFocus < 0 && lmap::shownInAll(st) == mine);
+            CHECK(click(lmap::BTN_TAB_PROGRESS));
+            CHECK(clickLine("progress.hoops"));
+            lmap::startSetup(st, false);
+            CHECK(st.progressFocus < 0 && lmap::shownInAll(st) == mine);
+            lmap::finishSetup(st);
+            st.cfg.source = lmap::MapSource::Gamersky;
+            CHECK(!st.startProgressFocus(line("progress.hoops")) && lmap::shownInAll(st) == mine);
+            st.cfg.source = lmap::MapSource::MapGenie;
+            st.cfg.hideCollected = hide;
+
+            st.activeTab = lmap::MenuTab::Progress;
+            for (const char* lang : {"en", "fr", "ru"}) {
+                st.setLanguage(lang);
+                st.toastTimer = 0.0;
+                st.gameProgress.total = -1.0f;
+                st.listScroll = 0.0f;
+                draw();
+                st.gameProgress.total = 40.717f;
+                draw();
+                saveShot(d2dCtx.Get(), rt.Get(), std::string("onglet-") + lang + "-1");
+                st.listScroll = 1e6f;
+                draw();
+                saveShot(d2dCtx.Get(), rt.Get(), std::string("onglet-") + lang + "-2");
+            }
+            st.setLanguage("fr");
+
+            // The 100% filter: the categories of the unfinished lines, saved as any other filter
+            {
+                auto cat = [&](int cid) -> const lmap::Category& {
+                    return st.data.mapgenie.categories[st.data.mapgenie.catIdToIndex.at(cid)];
+                };
+                CHECK(click(lmap::BTN_TAB_FILTERS) && !st.progressFilterShown());
+                CHECK(click(lmap::BTN_PRESET_PROGRESS) && st.progressFilterShown());
+                CHECK(cat(29182).enabled && cat(29019).enabled && cat(29167).enabled);
+                CHECK(!cat(29149).enabled);                       // Kenton: 5 of 5 in this game
+                CHECK(!cat(29036).enabled && !cat(29021).enabled);  // bus stops, ATMs: not in the checklist
+                CHECK(fileText() != written);
+                for (const char* lang : {"en", "ru", "fr"}) {
+                    st.setLanguage(lang);
+                    st.toastTimer = 0.0;
+                    draw();
+                    saveShot(d2dCtx.Get(), rt.Get(), std::string("filtre-100-") + lang);
+                }
+                const auto kept = st.gameProgress;
+                st.gameProgress = {};  // nothing known yet: every line of the checklist
+                CHECK(click(lmap::BTN_PRESET_PROGRESS) && cat(29149).enabled);
+                st.gameProgress = kept;
+                const auto shown = lmap::shownInAll(st);
+                st.cfg.source = lmap::MapSource::Gamersky;
+                CHECK(click(lmap::BTN_PRESET_PROGRESS) && lmap::shownInAll(st) == shown && !st.progressFilterShown());
+                st.cfg.source = lmap::MapSource::MapGenie;
+                CHECK(click(lmap::BTN_TAB_PROGRESS));
+            }
+            CHECK(clickLine("progress.flamingos"));
+            saveShot(d2dCtx.Get(), rt.Get(), "onglet-fr-choisi");
+            CHECK(clickLine("progress.flamingos"));
+            st.toastTimer = 0.0;
+            st.gameProgress = {};
+            std::printf("[PASS] 100%% tab: figures, one line shown alone, the player's filters back untouched\n");
+        }
+
         st.setLanguage("fr");
         st.activeTab = lmap::MenuTab::Settings;
         draw();
@@ -2122,8 +2274,10 @@ int main(int argc, char** argv) {
             if (!first || second) std::fprintf(stderr, "redraw: %s\n", what);
             CHECK(first && !second);
         }
-        now += 10.0;  // still the same picture: no periodic redraw
+        now += 0.9 * lmap::RedrawGate::kSafetySec;  // still the same picture: nothing drawn
         CHECK(!ask() && !ask());
+        now += 0.2 * lmap::RedrawGate::kSafetySec;  // the safety net
+        CHECK(ask() && !ask());
         CHECK(gate.needed(now, st, tel, 1280, 720));
         ask();
         gate.reset();

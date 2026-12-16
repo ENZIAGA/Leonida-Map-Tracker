@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include "config.h"
+#include "game_progress.h"
 #include "map_data.h"
 #include "native_map_cam.h"
 #include "shared_state.h"
@@ -19,15 +20,17 @@ enum class MenuTab : int {
     Filters  = 0,  // 分类筛选
     Search   = 1,  // 搜索点位
     Settings = 2,  // 显示与校准
+    Progress = 3,  // the game's 100% checklist
 };
 
 struct MenuListRow {
-    enum class Kind { Group, Category, SearchResult, SettingItem };
+    enum class Kind { Group, Category, SearchResult, SettingItem, ProgressGroup, ProgressItem };
     Kind kind = Kind::Group;
     MapSource source = MapSource::Gamersky;
     int groupIdx = -1;
     int catIdx = -1;
     int settingId = 0;
+    int progressIdx = -1;  // group or line of the 100% checklist
     MarkerRef markerRef{};
 };
 
@@ -43,6 +46,7 @@ enum ButtonId : int {
     BTN_TAB_SEARCH = 3,
     BTN_TAB_SETTINGS = 4,
     BTN_LANG_TOGGLE = 5,
+    BTN_TAB_PROGRESS = 6,
 
     // Source & filter presets
     BTN_SRC_GAMERSKY = 10,
@@ -52,6 +56,7 @@ enum ButtonId : int {
     BTN_PRESET_ALL = 14,
     BTN_PRESET_NONE = 15,
     BTN_HIDE_COLLECTED = 16,
+    BTN_PRESET_PROGRESS = 17,
 
     // Search
     BTN_SEARCH_BOX = 20,
@@ -194,6 +199,12 @@ struct OverlayAppState {
         presetDeleteArmed = -1;
     }
 
+    // The game's 100% checklist. A click on a line shows only its uncollected markers until the next
+    // click on it; the player's filters wait meanwhile and are never written over.
+    GameProgress gameProgress;
+    int progressFocus = -1;
+    std::vector<bool> progressFiltersBefore;  // both sources, by category
+
     // Transient toast feedback
     std::wstring toastText;
     double toastTimer = 0.0;
@@ -221,7 +232,83 @@ struct OverlayAppState {
 
     // The categories shown, kept for the next session (filters.txt)
     void saveFilters() const {
+        if (progressFocus >= 0) return;  // what is shown now is not the player's choice
         if (!data.filtersPath.empty()) data.saveFilters(data.filtersPath);
+    }
+
+    bool hidingCollected() const { return cfg.hideCollected || progressFocus >= 0; }
+
+    struct ProgressMarkers { int total = 0; int collected = 0; };
+    ProgressMarkers progressMarkers(const ProgressLine& line) const {
+        ProgressMarkers n;
+        for (int id : line.categories) {
+            const auto it = data.mapgenie.catIdToIndex.find(id);
+            if (it == data.mapgenie.catIdToIndex.end()) continue;
+            n.total += data.mapgenie.categories[it->second].totalCount;
+            n.collected += data.mapgenie.categories[it->second].collectedCount;
+        }
+        return n;
+    }
+
+    // Categories of the lines of the 100% checklist, without the lines the game says are finished
+    std::vector<bool> progressFilter() const {
+        std::vector<bool> shown(data.mapgenie.categories.size(), false);
+        const auto& lines = progressLines();
+        for (size_t i = 0; i < lines.size(); ++i) {
+            if (gameProgress.share[i] >= 99.999f) continue;
+            for (int id : lines[i].categories) {
+                const auto it = data.mapgenie.catIdToIndex.find(id);
+                if (it != data.mapgenie.catIdToIndex.end()) shown[it->second] = true;
+            }
+        }
+        return shown;
+    }
+
+    void applyProgressFilter() {
+        const auto shown = progressFilter();
+        data.gamersky.setAllCategories(false);
+        for (size_t i = 0; i < shown.size(); ++i) data.mapgenie.categories[i].enabled = shown[i];
+    }
+
+    bool progressFilterShown() const {
+        if (cfg.source == MapSource::Gamersky) return false;
+        for (const auto& c : data.gamersky.categories) if (c.enabled) return false;
+        const auto shown = progressFilter();
+        for (size_t i = 0; i < shown.size(); ++i) if (data.mapgenie.categories[i].enabled != shown[i]) return false;
+        return !shown.empty();
+    }
+
+    void endProgressFocus() {
+        if (progressFocus < 0) return;
+        progressFocus = -1;
+        size_t i = 0;
+        for (Dataset* ds : {&data.gamersky, &data.mapgenie}) {
+            for (auto& c : ds->categories) {
+                if (i < progressFiltersBefore.size()) c.enabled = progressFiltersBefore[i];
+                ++i;
+            }
+        }
+        progressFiltersBefore.clear();
+    }
+
+    // False when the line has no marker on the map as it is set.
+    bool startProgressFocus(int lineIdx) {
+        const auto& lines = progressLines();
+        if (lineIdx < 0 || lineIdx >= static_cast<int>(lines.size()) || cfg.source == MapSource::Gamersky) return false;
+        if (progressMarkers(lines[lineIdx]).total == 0) return false;
+        endProgressFocus();
+        for (Dataset* ds : {&data.gamersky, &data.mapgenie}) {
+            for (auto& c : ds->categories) {
+                progressFiltersBefore.push_back(c.enabled);
+                c.enabled = false;
+            }
+        }
+        for (int id : lines[lineIdx].categories) {
+            const auto it = data.mapgenie.catIdToIndex.find(id);
+            if (it != data.mapgenie.catIdToIndex.end()) data.mapgenie.categories[it->second].enabled = true;
+        }
+        progressFocus = lineIdx;
+        return true;
     }
 
     bool savePresets() const {
@@ -291,6 +378,21 @@ struct OverlayAppState {
                 sr.source = ref.source;
                 sr.markerRef = ref;
                 menuRows.push_back(sr);
+            }
+        } else if (activeTab == MenuTab::Progress) {
+            const auto& lines = progressLines();
+            for (int g = 0; g < kProgressGroups; ++g) {
+                MenuListRow head;
+                head.kind = MenuListRow::Kind::ProgressGroup;
+                head.progressIdx = g;
+                menuRows.push_back(head);
+                for (int i = 0; i < static_cast<int>(lines.size()); ++i) {
+                    if (lines[i].group != g) continue;
+                    MenuListRow r;
+                    r.kind = MenuListRow::Kind::ProgressItem;
+                    r.progressIdx = i;
+                    menuRows.push_back(r);
+                }
             }
         } else {
             // Settings rows

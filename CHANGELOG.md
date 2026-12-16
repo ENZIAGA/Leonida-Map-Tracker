@@ -2,6 +2,15 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.19 — 16 décembre 2026
+
+- **Onglet « 100 % »** dans le menu : le total donné par le jeu et ses 35 lignes, avec le nombre de marqueurs cochés sur la carte, en orange quand le jeu en compte plus. Un clic sur une ligne ne montre que ce qui reste à faire dans cette catégorie ; un second clic rend vos filtres, qui ne sont jamais écrasés. Liste des lignes reprise de [SumoNoir Achievements](https://github.com/Sumo1433/SumoNoir-Achievements) (MIT), merci !
+- **Filtre « 100 % »** dans l'onglet Filtres : seulement les catégories qui comptent pour les 100 %, sans celles que le jeu dit finies.
+- **Icônes dessinées plus vite** : chacune est préparée une fois, puis recopiée. Au moins 6 fois moins de temps de dessin quand la carte bouge (mesuré sur deux PC). Par [Mathieux83](https://github.com/Mathieux83) ([pull request 6](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/6)).
+- **Départ de la carte plus doux** : les icônes ne sautent plus quand la carte repart après un arrêt, et la carte immobile n'est redessinée que toutes les cinq secondes au lieu de deux fois par seconde. Analyse et correctif de Mathieux83 ([signalement 5](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/5)), ajustés pour que les icônes restent avec la carte pendant les à-coups du jeu.
+- Le jeu donne un nombre par ligne, pas lesquels : l'onglet montre qu'il manque des marqueurs, pas où. Certaines lignes n'ont pas de marqueur sur la carte (argent, animaux, véhicules scannés, défis…).
+- Vérifié en jeu : les 35 lignes lues, un clic sur une ligne et retour aux filtres, le filtre « 100 % », et l'affichage des icônes. Le départ plus doux a été mesuré en simulation.
+
 ## 1.18 — 16 décembre 2026
 
 - **Moins de travail pour le processeur quand la carte ne bouge pas** : le mod ne redessine plus ses icônes que si quelque chose change. Avant, il refaisait la même image à chaque rafraîchissement de l'écran, soit jusqu'à deux tiers d'un cœur avec 900 icônes affichées (mesuré sur une machine). Idée de [Mathieux83](https://github.com/Mathieux83) ([signalement 3](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/3)).

@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.18`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.19`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -61,6 +61,13 @@ Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing Le
 - Une ligne par catégorie, en UTF-8 : `<source>\t<1 affichée, 0 masquée>\t<groupe>\t<catégorie>`, avec les noms d'origine des données (anglais pour MapGenie, chinois pour Gamersky), qui ne dépendent pas de la langue de l'interface. Un test vérifie que chaque couple groupe + catégorie est unique.
 - Une catégorie absente du fichier (ajoutée par une mise à jour des données) garde le préréglage Essentiels ; les lignes inconnues ou abîmées sont ignorées. Sans fichier, rien ne change par rapport aux versions précédentes.
 - Écriture dans `filters.txt.tmp` puis remplacement, pour ne pas laisser de fichier à moitié écrit. Ni `progress.json` ni le `.ini` ne sont touchés.
+
+### Progression vers les 100 % (depuis la 1.19)
+
+- Le mod lit la statistique `totalprogressmade` (`0xD3526971`, propriétaire `story000`, nombre décimal) avec `STAT_ID_GET_FLOAT` : sans qualificatif, le total ; avec celui d'une ligne, la part faite en pour cent. Les 35 lignes, objectifs, poids et codes sont dans `game_progress.h`, d'après [SumoNoir Achievements](https://github.com/Sumo1433/SumoNoir-Achievements) (MIT).
+- Lecture toutes les cinq secondes environ pendant la partie (les scripts du jeu s'arrêtent quand sa carte est ouverte). Vérifié en jeu : 35 réponses sur 35, et la somme des lignes pondérées redonne le total. Pas vérifié : si chaque ligne change dès l'action faite ou seulement à la sauvegarde.
+- Rien n'est coché à partir de ces chiffres : le jeu donne un nombre par ligne, pas lesquels. Le nombre de marqueurs cochés n'est affiché que pour les lignes où un marqueur vaut une unité du jeu.
+- Un clic sur une ligne met de côté les filtres du joueur, en mémoire seulement : `filters.txt` n'est pas touché, et ils reviennent au second clic, en ouvrant l'onglet Filtres ou au prochain lancement.
 
 ### Repères sur la mini-carte (depuis la 1.1)
 
@@ -236,7 +243,7 @@ Désactivés par défaut, à activer dans `LeonidaNativeMap.ini` le temps d'une 
 
 ## Contributeurs
 
-- [Mathieux83](https://github.com/Mathieux83) (Star_Lore) : affichage plus rapide de la grande carte ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4)) et installation avec VISE ([signalement 2](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/2)).
+- [Mathieux83](https://github.com/Mathieux83) (Star_Lore) : affichage plus rapide de la grande carte ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4), [pull request 6](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/6)), départ de la carte plus doux ([signalement 5](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/5)) et installation avec VISE ([signalement 2](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/2)).
 
 ## Non versionné
 

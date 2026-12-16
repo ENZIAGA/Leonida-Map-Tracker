@@ -5,6 +5,7 @@
 #include <mutex>
 #include <string>
 #include <vector>
+#include "game_progress.h"
 #include "game_sync.h"
 
 namespace lmap {
@@ -120,6 +121,20 @@ struct SharedBridge {
         std::lock_guard<std::mutex> lk(foundMtx);
         out.insert(out.end(), foundHashes.begin(), foundHashes.end());
         foundHashes.clear();
+    }
+
+    // The game's 100% checklist, read by the script thread for the menu
+    std::mutex progressMtx;
+    GameProgress gameProgress;
+
+    void setGameProgress(const GameProgress& p) {
+        std::lock_guard<std::mutex> lk(progressMtx);
+        gameProgress = p;
+    }
+
+    GameProgress readGameProgress() {
+        std::lock_guard<std::mutex> lk(progressMtx);
+        return gameProgress;
     }
 
     void updateTelemetry(const PlayerTelemetry& t) {

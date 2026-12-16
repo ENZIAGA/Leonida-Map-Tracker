@@ -464,6 +464,7 @@ void OverlayWindow::threadMain() {
         // position when they were already found at load: only their learnt marker, or a whole pool
         // the game reports complete, can be ticked then.
         if (m_bridge) {
+            if (m_state.menuOpen) m_state.gameProgress = m_bridge->readGameProgress();
             foundHashes.clear();
             m_bridge->takeFound(foundHashes);
             foundAt.clear();

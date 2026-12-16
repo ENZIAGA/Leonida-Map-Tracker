@@ -9,6 +9,25 @@ namespace lmap {
 namespace {
 constexpr float kRowH = 31.0f;
 
+bool decimalComma(const OverlayAppState& st) {
+    const std::wstring code = st.texts.locale().substr(0, 2);
+    return !code.empty() && code != L"en" && code != L"zh";
+}
+
+// "40,7 %" or "40.7%"; "?" when unknown. Never rounded up to 100 before it is.
+std::wstring percentText(const OverlayAppState& st, float share, int decimals) {
+    if (share < 0.0f) return L"?";
+    const double scale = decimals > 0 ? 10.0 : 1.0;
+    double v = std::round(share * scale) / scale;
+    if (v >= 100.0 && share < 99.999f) v = std::floor(share * scale) / scale;
+    wchar_t buf[32];
+    std::swprintf(buf, 32, L"%.*f", decimals, v);
+    std::wstring s = buf;
+    if (!decimalComma(st)) return s + L"%";
+    for (wchar_t& c : s) if (c == L'.') c = L',';
+    return s + L"\x00A0%";
+}
+
 bool ptIn(const D2D1_RECT_F& r, float x, float y) {
     return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 }
@@ -237,7 +256,7 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
             const auto& m = ds.markers[i];
             if (m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) continue;
             bool coll = m.collectedCached;
-            if (st.cfg.hideCollected && coll) continue;
+            if (st.hidingCollected() && coll) continue;
 
             double wx = 0, wy = 0;
             st.markerWorldPos(m, wx, wy);
@@ -595,15 +614,16 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                  D2D1::RectF(x0, y, x1, y + 18.0f), m_brush.Get());
     y += 24.0f;
 
-    // 3 Menu Tabs: Filters | Search | Settings
-    float tabW = (x1 - x0 - 10.0f) / 3.0f;
+    // Menu tabs: Filters | Search | 100% | Settings
+    float tabW = (x1 - x0 - 15.0f) / 4.0f;
     auto tabBtn = [&](int idx, int id, const std::wstring& lbl, MenuTab tab) {
         D2D1_RECT_F r = D2D1::RectF(x0 + idx * (tabW + 5.0f), y, x0 + idx * (tabW + 5.0f) + tabW, y + 28.0f);
         drawPillButton(dc, st, id, r, lbl, st.activeTab == tab, ptIn(r, st.mouseX, st.mouseY), 0xFF4DA6);
     };
     tabBtn(0, BTN_TAB_FILTERS,  tr(st, "ui.filters"), MenuTab::Filters);
     tabBtn(1, BTN_TAB_SEARCH,   tr(st, "ui.search"), MenuTab::Search);
-    tabBtn(2, BTN_TAB_SETTINGS, tr(st, "ui.settings"), MenuTab::Settings);
+    tabBtn(2, BTN_TAB_PROGRESS, tr(st, "ui.progress"), MenuTab::Progress);
+    tabBtn(3, BTN_TAB_SETTINGS, tr(st, "ui.settings"), MenuTab::Settings);
     y += 36.0f;
 
     // Tab-specific top controls
@@ -620,15 +640,16 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         y += 32.0f;
 
         // Preset buttons row
-        float pw = (x1 - x0 - 12.0f) / 4.0f;
+        float pw = (x1 - x0 - 16.0f) / 5.0f;
         auto pbtn = [&](int idx, int id, const std::wstring& lbl, bool act, uint32_t acc) {
             D2D1_RECT_F r = D2D1::RectF(x0 + idx * (pw + 4.0f), y, x0 + idx * (pw + 4.0f) + pw, y + 25.0f);
             drawPillButton(dc, st, id, r, lbl, act, ptIn(r, st.mouseX, st.mouseY), acc);
         };
         pbtn(0, BTN_PRESET_CORE,    tr(st, "ui.core"), false, 0xFF4DA6);
-        pbtn(1, BTN_PRESET_ALL,     tr(st, "ui.all"),     false, 0x38D9A9);
-        pbtn(2, BTN_PRESET_NONE,    tr(st, "ui.none"),     false, 0xFF6B6B);
-        pbtn(3, BTN_HIDE_COLLECTED, tr(st, "ui.unseen"), st.cfg.hideCollected, 0xFFAA3B);
+        pbtn(1, BTN_PRESET_PROGRESS, tr(st, "ui.progress"), st.progressFilterShown(), 0x38D9A9);
+        pbtn(2, BTN_PRESET_ALL,     tr(st, "ui.all"),     false, 0x38D9A9);
+        pbtn(3, BTN_PRESET_NONE,    tr(st, "ui.none"),     false, 0xFF6B6B);
+        pbtn(4, BTN_HIDE_COLLECTED, tr(st, "ui.unseen"), st.cfg.hideCollected, 0xFFAA3B);
         y += 29.0f;
         y = renderUserPresets(dc, st, x0, x1, y) + 3.0f;
     } else if (st.activeTab == MenuTab::Search) {
@@ -663,6 +684,32 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                            ptIn(r, st.mouseX, st.mouseY), 0x38E8FF);
         }
         y += 30.0f;
+    } else if (st.activeTab == MenuTab::Progress) {
+        // The game's own figure, then how to read the lines
+        const float total = st.gameProgress.total;
+        const std::wstring big = percentText(st, total, 1);
+        m_brush->SetColor(rgba(0x38D9A9, 1.0f));
+        dc->DrawText(big.c_str(), static_cast<UINT32>(big.size()), m_fontTitle.Get(),
+                     D2D1::RectF(x0, y, x0 + 78.0f, y + 24.0f), m_brush.Get());
+        const std::wstring about = tr(st, st.gameProgress.known() ? "progress.from_game" : "progress.unknown");
+        m_brush->SetColor(rgba(0xC8D6EA, 0.95f));
+        dc->DrawText(about.c_str(), static_cast<UINT32>(about.size()), m_fontSmall.Get(),
+                     D2D1::RectF(x0 + 80.0f, y, x1, y + 24.0f), m_brush.Get());
+        y += 27.0f;
+        const D2D1_RECT_F bar = D2D1::RectF(x0, y, x1, y + 6.0f);
+        m_brush->SetColor(rgba(0x1B2336, 1.0f));
+        dc->FillRoundedRectangle(D2D1::RoundedRect(bar, 3.0f, 3.0f), m_brush.Get());
+        if (total > 0.0f) {
+            m_brush->SetColor(rgba(0x38D9A9, 1.0f));
+            dc->FillRoundedRectangle(D2D1::RoundedRect(
+                D2D1::RectF(x0, y, x0 + std::max(6.0f, (x1 - x0) * total / 100.0f), y + 6.0f), 3.0f, 3.0f), m_brush.Get());
+        }
+        y += 11.0f;
+        const std::wstring legend = tr(st, st.progressFocus >= 0 ? "progress.legend_focus" : "progress.legend");
+        m_brush->SetColor(st.progressFocus >= 0 ? rgba(0xFFAA3B, 1.0f) : rgba(0x9BB0CE, 0.95f));
+        dc->DrawText(legend.c_str(), static_cast<UINT32>(legend.size()), m_fontSmall.Get(),
+                     D2D1::RectF(x0, y, x1, y + 18.0f), m_brush.Get());
+        y += 23.0f;
     }
 
     // Bottom footer hints inside menu panel
@@ -695,7 +742,8 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         if (hovered) {
             m_brush->SetColor(rgba(0x1C2840, 0.94f));
             dc->FillRoundedRectangle(D2D1::RoundedRect(rr, 5.0f, 5.0f), m_brush.Get());
-        } else if (row.kind == MenuListRow::Kind::Group || row.kind == MenuListRow::Kind::SettingItem) {
+        } else if (row.kind == MenuListRow::Kind::Group || row.kind == MenuListRow::Kind::SettingItem ||
+                   row.kind == MenuListRow::Kind::ProgressGroup) {
             m_brush->SetColor(rgba(0x131B2C, 0.85f));
             dc->FillRoundedRectangle(D2D1::RoundedRect(rr, 5.0f, 5.0f), m_brush.Get());
         }
@@ -769,6 +817,64 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                     dc->DrawText(dstr.c_str(), static_cast<UINT32>(dstr.size()), m_fontSmallCenter.Get(),
                                  D2D1::RectF(rr.right - 58.0f, rr.top, rr.right - 4.0f, rr.bottom), m_brush.Get());
                 }
+            }
+        } else if (row.kind == MenuListRow::Kind::ProgressGroup) {
+            const char* keys[] = {"progress.group.0", "progress.group.1", "progress.group.2"};
+            const uint32_t colors[] = {0xFF4DA6, 0x38E8FF, 0xFFAA3B};
+            m_brush->SetColor(rgba(colors[row.progressIdx], 0.95f));
+            dc->FillRectangle(D2D1::RectF(rr.left + 3.0f, rr.top + 5.0f, rr.left + 6.0f, rr.bottom - 5.0f), m_brush.Get());
+            const std::wstring name = tr(st, keys[row.progressIdx]);
+            m_brush->SetColor(rgba(0xEDF5FF, 1.0f));
+            dc->DrawText(name.c_str(), static_cast<UINT32>(name.size()), m_fontBody.Get(),
+                         D2D1::RectF(rr.left + 12.0f, rr.top, rr.right - 68.0f, rr.bottom), m_brush.Get());
+            const std::wstring share = percentText(st, groupShare(st.gameProgress, row.progressIdx), 0);
+            m_brush->SetColor(rgba(0xC8D6EA, 1.0f));
+            dc->DrawText(share.c_str(), static_cast<UINT32>(share.size()), m_fontSmallCenter.Get(),
+                         D2D1::RectF(rr.right - 62.0f, rr.top, rr.right - 4.0f, rr.bottom), m_brush.Get());
+        } else if (row.kind == MenuListRow::Kind::ProgressItem) {
+            const auto& line = progressLines()[row.progressIdx];
+            const float share = st.gameProgress.share[row.progressIdx];
+            const int count = progressCount(line, share);
+            const bool done = share >= 99.999f;
+            const bool focused = st.progressFocus == row.progressIdx;
+            if (focused) {
+                m_brush->SetColor(rgba(0xFFAA3B, 0.20f));
+                dc->FillRoundedRectangle(D2D1::RoundedRect(rr, 5.0f, 5.0f), m_brush.Get());
+                m_brush->SetColor(rgba(0xFFAA3B, 0.95f));
+                dc->DrawRoundedRectangle(D2D1::RoundedRect(rr, 5.0f, 5.0f), m_brush.Get(), 1.2f);
+            }
+            const bool dollars = line.unit == ProgressUnit::Dollars;
+            const float valueW = dollars ? 124.0f : 66.0f;
+            const std::wstring name = tr(st, line.textKey);
+            m_brush->SetColor(done ? rgba(0x38D9A9, 1.0f) : rgba(0xE8F1FF, 1.0f));
+            dc->DrawText(name.c_str(), static_cast<UINT32>(name.size()), m_fontSmall.Get(),
+                         D2D1::RectF(rr.left + 12.0f, rr.top, rr.right - valueW - (line.comparable ? 42.0f : 2.0f), rr.bottom - 3.0f), m_brush.Get());
+
+            const auto ours = st.progressMarkers(line);
+            if (ours.total > 0 && st.cfg.source != MapSource::Gamersky) {  // a click shows its markers
+                m_brush->SetColor(focused ? rgba(0xFFAA3B, 1.0f) : rgba(0x38E8FF, 0.9f));
+                dc->DrawText(L"›", 1, m_fontBody.Get(), D2D1::RectF(rr.left + 3.0f, rr.top, rr.left + 12.0f, rr.bottom - 5.0f), m_brush.Get());
+            }
+            if (line.comparable && ours.total > 0) {  // ticked on the map; orange when the game has more
+                const std::wstring ticked = L"✓" + std::to_wstring(ours.collected);
+                m_brush->SetColor(count > ours.collected ? rgba(0xFFAA3B, 1.0f) : rgba(0x7C8CA8, 0.95f));
+                dc->DrawText(ticked.c_str(), static_cast<UINT32>(ticked.size()), m_fontSmallCenter.Get(),
+                             D2D1::RectF(rr.right - valueW - 40.0f, rr.top, rr.right - valueW, rr.bottom - 3.0f), m_brush.Get());
+            }
+            std::wstring value = L"?";
+            const bool comma = !decimalComma(st);
+            if (line.unit == ProgressUnit::Percent) value = percentText(st, share, 0);
+            else if (count >= 0) value = groupedNumber(count, comma) + L"/" + groupedNumber(line.goal, comma) + (dollars ? L" $" : L"");
+            m_brush->SetColor(done ? rgba(0x38D9A9, 1.0f) : rgba(0xC8D6EA, 1.0f));
+            dc->DrawText(value.c_str(), static_cast<UINT32>(value.size()), m_fontSmallCenter.Get(),
+                         D2D1::RectF(rr.right - valueW, rr.top, rr.right - 2.0f, rr.bottom - 3.0f), m_brush.Get());
+
+            const float barL = rr.left + 12.0f, barR = rr.right - 8.0f;
+            m_brush->SetColor(rgba(0x24314A, 1.0f));
+            dc->FillRectangle(D2D1::RectF(barL, rr.bottom - 4.0f, barR, rr.bottom - 2.0f), m_brush.Get());
+            if (share > 0.0f) {
+                m_brush->SetColor(done ? rgba(0x38D9A9, 1.0f) : rgba(0x38E8FF, 0.85f));
+                dc->FillRectangle(D2D1::RectF(barL, rr.bottom - 4.0f, barL + (barR - barL) * share / 100.0f, rr.bottom - 2.0f), m_brush.Get());
             }
         } else if (row.kind == MenuListRow::Kind::SettingItem) {
             std::wstring name, val;

@@ -102,6 +102,7 @@ inline void startSetup(OverlayAppState& st, bool updatesOnly) {
     // Filters of an installation already in use are only touched when asked
     st.setupKeepFilters = st.cfg.setupDone;
     st.setupMarkers = st.setupKeepFilters ? kMarkersKeep : kMarkersCore;
+    st.endProgressFocus();
     st.setupFiltersBefore = shownInAll(st);
     st.setupFilterName.clear();
     st.setupNaming = false;

@@ -10,7 +10,11 @@ namespace lmap {
 // Anything animated or under the mouse (menu, message, pinned marker) is always drawn.
 class RedrawGate {
 public:
-    bool needed(double /*nowSec*/, const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
+    // Nothing is presented while the map is still, so a lost graphics device would go unseen and the
+    // pins stay gone until the next move: drawn again now and then, whatever happens
+    static constexpr double kSafetySec = 5.0;
+
+    bool needed(double nowSec, const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
         const bool live = !st.nativeMap.active || st.menuOpen || st.pinnedMarker.valid() || st.toastTimer > 0.0 ||
                           st.cfg.cursorProbe > 0;
         Picture now = live ? Picture{} : picture(st, tel, viewW, viewH);
@@ -19,9 +23,10 @@ public:
         // it, so nothing is drawn or presented again. Hover is part of it, and
         // the input update runs before this call, so moving onto an icon still
         // redraws in the same iteration.
-        if (!live && m_valid && now == m_last) return false;
+        if (!live && m_valid && now == m_last && nowSec - m_drawnSec < kSafetySec) return false;
         m_valid = !live;  // after a live picture, the next still one is drawn at least once
         m_last = std::move(now);
+        m_drawnSec = nowSec;
         return true;
     }
 
@@ -86,7 +91,7 @@ private:
         p.overlayEnabled = st.cfg.overlayEnabled;
         p.banner = st.cfg.showMapBanner;
         p.tracker = st.cfg.showTracker;
-        p.hideCollected = st.cfg.hideCollected;
+        p.hideCollected = st.hidingCollected();
         p.detailOnHover = st.cfg.showDetailOnHover;
         p.syncDelay = st.syncDelayMs();
         p.trackerCorner = st.cfg.trackerCorner;
@@ -102,6 +107,7 @@ private:
 
     Picture m_last;
     bool m_valid = false;
+    double m_drawnSec = 0.0;
 };
 
 }  // namespace lmap
