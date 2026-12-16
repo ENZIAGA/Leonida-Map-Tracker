@@ -1,4 +1,5 @@
 #include "overlay_window.h"
+#include "collect_notice.h"
 #include "overlay_style.h"
 #include "vicehook_dyn.h"
 #include <windowsx.h>
@@ -396,6 +397,11 @@ void OverlayWindow::threadMain() {
     MapProjectionExtent projectionExtent;
     float loggedProjectionW = 0.0f, loggedProjectionH = 0.0f;
     MSG msg{};
+    CollectNotice collectNotice;
+    const auto overlayOpen = [this] {  // the window is over the game anyway
+        return m_state.nativeMap.active || m_state.menuOpen || m_state.cfg.showNearbyHud;
+    };
+    bool wasOverlayOpen = false;
     AutoSyncDelay autoSync;
     bool frameGen = false;
     double frameGenCheckSec = 0.0;
@@ -501,14 +507,20 @@ void OverlayWindow::threadMain() {
                 positionMarked = 0;
                 if (added > 0) {
                     vh::log("Game sync: %d marker(s) marked as collected from the game", added);
-                    wchar_t toast[128];
-                    const wchar_t* fmt = m_state.texts.text("sync.toast");
-                    std::swprintf(toast, 128, fmt, added);
-                    m_state.showToast(toast, 4.0);
+                    if (collectNotice.collected(added, overlayOpen()) && m_state.cfg.collectSound) playCollectChime();
                     m_state.searchDirty = true;
                 }
             }
         }
+
+        if (const int count = collectNotice.takeMessage(overlayOpen())) {
+            wchar_t toast[128];
+            std::swprintf(toast, 128, m_state.texts.text("sync.toast"), count);
+            m_state.showToast(toast, 4.0);
+        }
+        // A message still up when the map closes would keep the window over the game
+        if (wasOverlayOpen && !overlayOpen()) m_state.toastTimer = 0.0;
+        wasOverlayOpen = overlayOpen();
 
         syncToGameWindow();
 
@@ -612,6 +624,7 @@ void OverlayWindow::threadMain() {
         }
     }
 
+    PlaySoundW(nullptr, nullptr, 0);
     if (m_state.menuOpen) setMenuMode(false);
     releaseGraphics();
     if (m_hwnd) {

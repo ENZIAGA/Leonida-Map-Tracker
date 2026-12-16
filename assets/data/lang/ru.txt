@@ -53,6 +53,7 @@ ui.all = Все
 ui.auto_sync_delay = Автоматическая задержка
 ui.calibrate_align_this_pin_to_player = ⊕ Калибровка: Выровнять метку по игроку
 ui.click_map_to_return_tab_source = Клик по карте — возврат · Tab Источник · / Поиск · [/] Синхр. · N/Esc Закрыть
+ui.collect_sound = Звук при сборе
 ui.collected = Собрано ✓
 ui.collected_c = ✓ Собрано (C)
 ui.collection_tracker = ТРЕКЕР КОЛЛЕКЦИИ

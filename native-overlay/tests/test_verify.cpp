@@ -21,6 +21,7 @@
 #include "../src/app_state.h"
 #include "../src/input_controller.h"
 #include "../src/native_map_cam.h"
+#include "../src/collect_notice.h"
 #include "../src/overlay_style.h"
 #include "../src/tile_manager.h"
 #include "../src/teleport_plan.h"
@@ -57,7 +58,8 @@ int main(int argc, char** argv) {
     CHECK(cfg.quickTeleportKey == 'G');
     CHECK(cfg.syncDelayMs == 40);
     cfg.syncDelayMs = 55;
-    CHECK(!cfg.autoSync);
+    CHECK(!cfg.autoSync && cfg.collectSound);
+    cfg.collectSound = false;
     cfg.autoSync = true;
     {
         CHECK(cfg.showTracker && cfg.trackerCorner == 1);
@@ -80,7 +82,7 @@ int main(int argc, char** argv) {
         saved.uiLanguage = std::string(lang) == "en" ? "zh" : "en";
         CHECK(saved.load(tmpIni));
         CHECK(saved.menuKey == 'N');
-        CHECK(saved.syncDelayMs == 55 && saved.autoSync);
+        CHECK(saved.syncDelayMs == 55 && saved.autoSync && !saved.collectSound);
         CHECK(saved.uiLanguage == lang);
     }
     {
@@ -425,6 +427,30 @@ int main(int argc, char** argv) {
         CHECK(!lmap::teleportSankUnderGround({true, -40.0f, false, 0.0f}, 0.8f));  // sea floor
         CHECK(!lmap::teleportSankUnderGround({false, 0.0f, false, 0.0f}, 0.8f));
         std::printf("[PASS] Teleport: ground wait, map closed on the way, last look, water surface\n");
+    }
+
+    // Ticked by the game: a sound while playing, the message when the map opens
+    {
+        lmap::CollectNotice notice;
+        CHECK(notice.takeMessage(true) == 0);
+        CHECK(notice.collected(1, false) && notice.takeMessage(false) == 0);
+        CHECK(notice.collected(2, false) && notice.takeMessage(false) == 0);
+        CHECK(notice.takeMessage(true) == 3 && notice.takeMessage(true) == 0);  // all at once, then nothing
+        CHECK(!notice.collected(1, true) && notice.takeMessage(true) == 1);     // map open: message, no sound
+
+        const std::vector<uint8_t> wav = lmap::makeCollectChime();
+        uint32_t riff = 0, data = 0;
+        std::memcpy(&riff, &wav[4], 4);
+        std::memcpy(&data, &wav[40], 4);
+        CHECK(std::memcmp(wav.data(), "RIFF", 4) == 0 && riff == wav.size() - 8 && data == wav.size() - 44);
+        int peak = 0;
+        for (size_t i = 44; i + 1 < wav.size(); i += 2) {
+            int16_t v = 0;
+            std::memcpy(&v, &wav[i], 2);
+            peak = std::max(peak, std::abs(static_cast<int>(v)));
+        }
+        CHECK(peak > 3000 && peak < 16000);  // heard, but never loud
+        std::printf("[PASS] Collected: sound while playing, message on the map\n");
     }
 
     // Automatic sync delay

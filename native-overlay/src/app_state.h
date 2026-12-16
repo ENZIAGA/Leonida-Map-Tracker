@@ -89,6 +89,7 @@ enum ButtonId : int {
     SET_GAME_SYNC = 57,
     SET_MINIMAP_BLIPS = 58,
     SET_AUTO_SYNC = 59,
+    SET_COLLECT_SOUND = 60,
 
     // Own filter presets (MapDataStore::kMaxPresets of each)
     BTN_USER_PRESET_ADD = 70,
@@ -277,6 +278,7 @@ struct OverlayAppState {
                 SET_SHOW_TRACKER,
                 SET_TRACKER_CORNER,
                 SET_GAME_SYNC,
+                SET_COLLECT_SOUND,
                 SET_MINIMAP_BLIPS,
                 SET_SHOW_NEARBY_HUD,
                 SET_AUTO_SYNC,

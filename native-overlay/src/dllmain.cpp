@@ -248,7 +248,7 @@ void scriptMain() {
     g_bridge.gameVersion = vh::api().getGameVersion ? vh::api().getGameVersion() : 0u;
 
     auto dataDir = resolvePluginDataDir(g_module);
-    vh::log("Initializing LeonidaNativeMap v1.15 (base=0x%llX build=%u data=%s)",
+    vh::log("Initializing LeonidaNativeMap v1.16 (base=0x%llX build=%u data=%s)",
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
             dataDir.string().c_str());

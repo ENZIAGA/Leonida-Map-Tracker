@@ -150,6 +150,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
             menuOpacity = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.4f, 1.0f);
         } else if (k == "sync_delay_ms") {
             syncDelayMs = std::clamp(std::atoi(v.c_str()), -50, 150);
+        } else if (k == "collect_sound") {
+            collectSound = parseBool(v, true);
         } else if (k == "auto_sync") {
             autoSync = parseBool(v, false);
         } else if (k == "offset_wx") {
@@ -216,6 +218,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "overlay_opacity=" << overlayOpacity << "\n";
     f << "menu_opacity=" << menuOpacity << "\n";
     f << "sync_delay_ms=" << syncDelayMs << "\n";
+    f << "collect_sound=" << (collectSound ? 1 : 0) << "\n";
     f << "auto_sync=" << (autoSync ? 1 : 0) << "\n\n";
 
     f << "[calibration]\n";

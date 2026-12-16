@@ -51,6 +51,7 @@ const UiStringDef kUiStrings[] = {
     {"ui.auto_sync_delay", L"Automatic Sync Delay"},
     {"ui.calibrate_align_this_pin_to_player", L"⊕ Calibrate: Align this pin to player position"},
     {"ui.click_map_to_return_tab_source", L"Click map to return · Tab Source · / Search · [/] Sync · N/Esc Close"},
+    {"ui.collect_sound", L"Sound When Collected"},
     {"ui.collected", L"Collected ✓"},
     {"ui.collected_c", L"✓ Collected (C)"},
     {"ui.collection_tracker", L"COLLECTION TRACKER"},

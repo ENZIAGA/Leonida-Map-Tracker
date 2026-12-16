@@ -1,4 +1,5 @@
 #include "input_controller.h"
+#include "collect_notice.h"
 #include "vicehook_dyn.h"
 #include <algorithm>
 #include <cmath>
@@ -280,6 +281,11 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         case SET_GAME_SYNC:
             st.cfg.gameSync = !st.cfg.gameSync;
             bridge.gameSyncEnabled.store(st.cfg.gameSync, std::memory_order_relaxed);
+            st.saveConfig();
+            break;
+        case SET_COLLECT_SOUND:
+            st.cfg.collectSound = !st.cfg.collectSound;
+            if (st.cfg.collectSound) playCollectChime();  // heard when switched on
             st.saveConfig();
             break;
         case SET_MINIMAP_BLIPS: {

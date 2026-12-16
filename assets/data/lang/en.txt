@@ -53,6 +53,7 @@ ui.all = All
 ui.auto_sync_delay = Automatic Sync Delay
 ui.calibrate_align_this_pin_to_player = ⊕ Calibrate: Align this pin to player position
 ui.click_map_to_return_tab_source = Click map to return · Tab Source · / Search · [/] Sync · N/Esc Close
+ui.collect_sound = Sound When Collected
 ui.collected = Collected ✓
 ui.collected_c = ✓ Collected (C)
 ui.collection_tracker = COLLECTION TRACKER

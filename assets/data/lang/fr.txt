@@ -53,6 +53,7 @@ ui.all = Tous
 ui.auto_sync_delay = Délai de synchro automatique
 ui.calibrate_align_this_pin_to_player = ⊕ Aligner ce point sur le joueur
 ui.click_map_to_return_tab_source = Tab Source · / Chercher · [/] Sync. · N/Échap Fermer
+ui.collect_sound = Son quand un point est collecté
 ui.collected = Collecté ✓
 ui.collected_c = ✓ Collecté (C)
 ui.collection_tracker = SUIVI DE COLLECTE

@@ -51,6 +51,7 @@ struct Config {
     float overlayOpacity   = 0.94f;
     float menuOpacity      = 0.94f;
     int syncDelayMs        = 40;     // Pipeline latency compensation in ms (-50..150, live-tunable via '[' / ']')
+    bool collectSound      = true;   // sound when the game sync ticks a marker while playing
     bool autoSync          = false;  // delay worked out from the game's frame time instead of syncDelayMs
     double offsetWx        = 0.0;
     double offsetWy        = 0.0;

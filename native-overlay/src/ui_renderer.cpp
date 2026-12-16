@@ -677,6 +677,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_GAME_SYNC:
                     name = tr(st, "ui.sync_collected_items_from_game");
                     on = st.cfg.gameSync; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
+                case SET_COLLECT_SOUND:
+                    name = tr(st, "ui.collect_sound");
+                    on = st.cfg.collectSound; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
                 case SET_MINIMAP_BLIPS:
                     name = tr(st, "ui.minimap_blips_nearest_uncollected");
                     on = st.cfg.minimapBlips > 0;

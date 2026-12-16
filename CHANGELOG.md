@@ -2,6 +2,11 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.16 — 16 décembre 2026
+
+- **Un son à la place du message « synchronisé avec le jeu » pendant que vous jouez** : ce message affichait la fenêtre du mod par-dessus le jeu, ce qui faisait chuter la fluidité pendant 4 secondes (signalé par [Mathieux83](https://github.com/Mathieux83)). Le nombre de points cochés s'affiche maintenant à l'ouverture de la carte. Le son se coupe dans les réglages.
+- Vérifié en jeu : un objet ramassé, le son, puis le message à l'ouverture de la carte.
+
 ## 1.15 — 16 décembre 2026
 
 D'après trois ajouts de [Logard0](https://github.com/Logard0) dans [Leonida-Map-Tracker-3D](https://github.com/Logard0/Leonida-Map-Tracker-3D) (MIT), repris et modifiés. Merci !
