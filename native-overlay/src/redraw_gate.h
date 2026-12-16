@@ -10,17 +10,18 @@ namespace lmap {
 // Anything animated or under the mouse (menu, message, pinned marker) is always drawn.
 class RedrawGate {
 public:
-    // A change not listed below still shows, this late at most
-    static constexpr double kRefreshSec = 0.5;
-
-    bool needed(double nowSec, const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
+    bool needed(double /*nowSec*/, const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
         const bool live = !st.nativeMap.active || st.menuOpen || st.pinnedMarker.valid() || st.toastTimer > 0.0 ||
                           st.cfg.cursorProbe > 0;
         Picture now = live ? Picture{} : picture(st, tel, viewW, viewH);
-        if (!live && m_valid && now == m_last && nowSec - m_drawnSec < kRefreshSec) return false;
+        // The picture below lists everything the still map draws (pins, banner,
+        // tracker, detail card): while it is unchanged the screen already shows
+        // it, so nothing is drawn or presented again. Hover is part of it, and
+        // the input update runs before this call, so moving onto an icon still
+        // redraws in the same iteration.
+        if (!live && m_valid && now == m_last) return false;
         m_valid = !live;  // after a live picture, the next still one is drawn at least once
         m_last = std::move(now);
-        m_drawnSec = nowSec;
         return true;
     }
 
@@ -31,12 +32,14 @@ private:
     struct Picture {
         Mat4Col camera{};
         float zPlane = 0.0f, vpW = 0.0f, vpH = 0.0f;
+        float camCenterX = 0.0f, camCenterY = 0.0f, camZoom = 0.0f;  // pin size is derived from the centre projection
+        bool inInterior = false;                                       // pins are drawn faded inside
         int viewW = 0, viewH = 0;
         MarkerRef hovered{};
         float detailScroll = 0.0f;
         bool fadedOut = false, telValid = false;
         double playerX = 0.0, playerY = 0.0;  // distance on the marker's card
-        int collected = 0;                    // ticked by the game, or by hand
+        int collectedGamersky = 0, collectedMapGenie = 0;  // ticked by the game, or by hand; per source for the banner and tracker
         MapSource source = MapSource::MapGenie;
         bool overlayEnabled = false, banner = false, tracker = false, hideCollected = false, detailOnHover = false;
         int syncDelay = 0, trackerCorner = 0;
@@ -45,9 +48,12 @@ private:
         std::string language;
 
         bool operator==(const Picture& o) const {
-            return camera.equals(o.camera) && zPlane == o.zPlane && vpW == o.vpW && vpH == o.vpH && viewW == o.viewW &&
+            return camera.equals(o.camera) && zPlane == o.zPlane && vpW == o.vpW && vpH == o.vpH &&
+                   camCenterX == o.camCenterX && camCenterY == o.camCenterY && camZoom == o.camZoom &&
+                   inInterior == o.inInterior && viewW == o.viewW &&
                    viewH == o.viewH && hovered == o.hovered && detailScroll == o.detailScroll && fadedOut == o.fadedOut &&
-                   telValid == o.telValid && playerX == o.playerX && playerY == o.playerY && collected == o.collected &&
+                   telValid == o.telValid && playerX == o.playerX && playerY == o.playerY &&
+                   collectedGamersky == o.collectedGamersky && collectedMapGenie == o.collectedMapGenie &&
                    source == o.source && overlayEnabled == o.overlayEnabled && banner == o.banner && tracker == o.tracker &&
                    hideCollected == o.hideCollected && detailOnHover == o.detailOnHover && syncDelay == o.syncDelay &&
                    trackerCorner == o.trackerCorner && trackerX == o.trackerX && trackerY == o.trackerY &&
@@ -62,6 +68,10 @@ private:
         p.zPlane = st.nativeMap.zPlane;
         p.vpW = st.nativeMap.vpW;
         p.vpH = st.nativeMap.vpH;
+        p.camCenterX = st.nativeMap.camCenterX;
+        p.camCenterY = st.nativeMap.camCenterY;
+        p.camZoom = st.nativeMap.camZoom;
+        p.inInterior = st.nativeMap.inInterior;
         p.viewW = viewW;
         p.viewH = viewH;
         p.hovered = st.hoveredMarker;
@@ -70,9 +80,8 @@ private:
         p.telValid = tel.valid;
         p.playerX = tel.wx;
         p.playerY = tel.wy;
-        for (const Dataset* ds : {&st.data.gamersky, &st.data.mapgenie}) {
-            for (const auto& c : ds->categories) p.collected += c.collectedCount;
-        }
+        for (const auto& c : st.data.gamersky.categories) p.collectedGamersky += c.collectedCount;
+        for (const auto& c : st.data.mapgenie.categories) p.collectedMapGenie += c.collectedCount;
         p.source = st.cfg.source;
         p.overlayEnabled = st.cfg.overlayEnabled;
         p.banner = st.cfg.showMapBanner;
@@ -93,7 +102,6 @@ private:
 
     Picture m_last;
     bool m_valid = false;
-    double m_drawnSec = 0.0;
 };
 
 }  // namespace lmap

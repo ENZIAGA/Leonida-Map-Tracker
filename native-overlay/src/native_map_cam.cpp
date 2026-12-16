@@ -284,10 +284,12 @@ void CameraSyncBuffer::push(double timeSec, const NativeMapSnapshot& snap) {
     if (gap > 0.065) {
         // Camera was stationary before this motion started: insert an anchor right before motion
         // began so interpolation moves smoothly without crawling across the idle gap.
-        double anchorT = std::max(last.timeSec, m_lastSeenSameSec);
-        if (timeSec - anchorT > 0.045) {
-            anchorT = timeSec - std::clamp(m_estGameFrameSec, 0.010, 0.035);
-        }
+        // The last poll that saw the old matrix is only one poll interval (4 ms)
+        // before this one, so anchoring there would squeeze a whole game frame
+        // of motion into 4 ms once the delayed sample crosses it: the pins hold
+        // still for the sync delay, then jump. Anchor one estimated game frame
+        // back instead, like a steady-state interval.
+        double anchorT = timeSec - std::clamp(m_estGameFrameSec, 0.010, 0.035);
         if (anchorT > last.timeSec + 1e-4 && anchorT < timeSec - 1e-4) {
             m_samples.push_back({anchorT, last.snap});
         }

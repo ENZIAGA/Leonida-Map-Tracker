@@ -708,9 +708,14 @@ int main(int argc, char** argv) {
         buf.push(3.124, s3);  // last seen stationary
         auto s4 = makePanSnap(1400.0f, 500.0f);
         buf.push(3.140, s4);
-        // Sample at now=3.172 with delay=40ms -> targetT=3.132 (midpoint between anchor@3.124 and s4@3.140)
+        // The anchor is spread one estimated game frame back (est ~= 21 ms after
+        // the 22 ms gaps above), not placed at the last poll that saw s3: the
+        // delayed sample starts moving earlier instead of holding still for the
+        // whole sync delay and then crossing a game frame of motion in 4 ms.
+        // Sample at now=3.172 with delay=40ms -> targetT=3.132, between
+        // anchor@3.119 and s4@3.140: 1300 + 100 * 0.619 ~= 1361.9.
         CHECK(buf.sample(3.172, 40, out));
-        CHECK(std::fabs(out.camCenterX - 1350.0f) < 1.0f);
+        CHECK(std::fabs(out.camCenterX - 1361.9f) < 1.0f);
     }
     std::printf("[PASS] CameraSyncBuffer latency compensation, dedup, resting anchor & stop-decay verified\n");
 
@@ -2107,6 +2112,9 @@ int main(int argc, char** argv) {
             {"icon size", [&] { st.cfg.iconScale = 1.5f; }},
             {"player", [&] { tel.wx += 1.0; }},
             {"fade", [&] { tel.screenFadedOut = !tel.screenFadedOut; }},
+            {"interior", [&] { st.nativeMap.inInterior = !st.nativeMap.inInterior; }},
+            {"centre", [&] { st.nativeMap.camCenterX += 1.0f; }},
+            {"zoom", [&] { st.nativeMap.camZoom += 0.1f; }},
         };
         for (const auto& [what, change] : changes) {
             change();
@@ -2114,8 +2122,8 @@ int main(int argc, char** argv) {
             if (!first || second) std::fprintf(stderr, "redraw: %s\n", what);
             CHECK(first && !second);
         }
-        now += lmap::RedrawGate::kRefreshSec;  // the safety net
-        CHECK(ask() && !ask());
+        now += 10.0;  // still the same picture: no periodic redraw
+        CHECK(!ask() && !ask());
         CHECK(gate.needed(now, st, tel, 1280, 720));
         ask();
         gate.reset();
