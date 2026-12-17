@@ -8,7 +8,7 @@ Le mod est entretenu en **français** et en **anglais**. Vous pouvez y ajouter v
 
 | Fichier | Contenu | Taille |
 |---|---|---|
-| `data/lang/<code>.txt` | l'interface : menu, fiche, suivi, messages | une centaine de lignes, **à faire en premier** |
+| `data/lang/<code>.txt` | l'interface : menu, fiche, suivi, messages | environ 200 lignes, **à faire en premier** |
 | `data/markers.<code>.json` | les titres et descriptions des marqueurs de la carte | plusieurs milliers de textes, **facultatif** |
 
 `<code>` est le code de votre langue : `es` (espagnol), `de` (allemand), `it` (italien), `pt-BR` (portugais du Brésil)… Dans le dépôt, ces fichiers sont dans `assets/data/` ; une fois le mod installé, dans `mods\LeonidaMap\data\`.
@@ -102,7 +102,7 @@ The mod is maintained in **French** and **English**. You can add your language b
 
 | File | Content | Size |
 |---|---|---|
-| `data/lang/<code>.txt` | the interface: menu, card, tracker, messages | about a hundred lines, **start here** |
+| `data/lang/<code>.txt` | the interface: menu, card, tracker, messages | about 200 lines, **start here** |
 | `data/markers.<code>.json` | titles and descriptions of the map markers | thousands of texts, **optional** |
 
 `<code>` is your language code: `es`, `de`, `it`, `pt-BR`… In the repository these files are under `assets/data/`; once the mod is installed, under `mods\LeonidaMap\data\`. Anything not translated is shown in English, so a partial translation already works.

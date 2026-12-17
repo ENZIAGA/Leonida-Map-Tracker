@@ -9,6 +9,7 @@ Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing Le
 - **Édition NativeOverlay** (`LeonidaNativeMap.asi`) : les marqueurs sont projetés directement sur la carte du jeu. L'édition Standalone du projet d'origine n'a pas été modifiée ni testée.
 - **VODKA** avec **ViceHook 0.10.0** (officiel) ou **0.3.3** (copie fournie avec Kerosene 0.11), build du jeu `1794606036` (Xbox Series 1.0.2.1). Les décalages mémoire de la caméra de carte et la synchronisation avec le jeu ne valent que pour ce build.
 - Écran ultralarge : sortie 3440 × 1440, viewport de l'interface 5160 × 2160, projection de la carte en 3840 × 2160 selon le réglage de VODKA, DPI 144 (150 %).
+- **Autres ports** : le mod ne parle qu'à ViceHook, jamais au port lui-même. Il devrait donc fonctionner partout où ViceHook tourne avec ce build du jeu ; pas testé. À regarder en premier : la ligne `verified=1` de `NativeMapCam` dans `ViceHook.log`, l'affichage par-dessus le jeu et le calage des icônes.
 
 ## Modifications par rapport à la 1.0.0
 
@@ -61,6 +62,21 @@ Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing Le
 - Une ligne par catégorie, en UTF-8 : `<source>\t<1 affichée, 0 masquée>\t<groupe>\t<catégorie>`, avec les noms d'origine des données (anglais pour MapGenie, chinois pour Gamersky), qui ne dépendent pas de la langue de l'interface. Un test vérifie que chaque couple groupe + catégorie est unique.
 - Une catégorie absente du fichier (ajoutée par une mise à jour des données) garde le préréglage Essentiels ; les lignes inconnues ou abîmées sont ignorées. Sans fichier, rien ne change par rapport aux versions précédentes.
 - Écriture dans `filters.txt.tmp` puis remplacement, pour ne pas laisser de fichier à moitié écrit. Ni `progress.json` ni le `.ini` ne sont touchés.
+
+### Dessin de la grande carte (1.14 à 1.21)
+
+Les mesures et une grande partie du travail viennent de [Mathieux83](https://github.com/Mathieux83).
+
+- `map_data` (1.14) : les marqueurs sont rangés dans une grille de 512 m ; seules les cases visibles sont parcourues.
+- `redraw_gate.h` (1.18) : rien n'est redessiné tant que rien ne change à l'écran, sauf un filet de sécurité toutes les cinq secondes (1.19). Tout ce qui change l'image doit figurer dans `Picture`. Menu ouvert, message ou point épinglé : toujours dessiné.
+- `pin_sprites.h` (1.19) : chaque icône (catégorie, cochée ou non, taille par pas de 0,5) est dessinée une fois dans une petite image, puis recopiée en un seul appel. Depuis la 1.21, quelques-unes sont préparées par image (6 au moins, puis 1,5 ms au plus ; 6 ms pour celles qui n'ont encore aucune image), et la dernière image connue est étirée en attendant.
+- `CameraSyncBuffer::push` (1.19) : après un arrêt de plus de 0,15 s, le départ est étalé sur une image du jeu. Sur une image longue en plein mouvement, non : la carte elle-même saute, et les icônes partiraient avant elle.
+- Repères mesurés hors du jeu sur une machine (3440 × 1440) : environ 1,2 ms par image pour 2 560 icônes en déplacement, 3 ms au pire en zoomant, une image de 20 ms environ à l'ouverture de la carte.
+
+### Guide de configuration et avis de nouvelle version (depuis la 1.17)
+
+- `setup_guide.h` : pages du guide, ouvert tout seul à la première carte d'une nouvelle installation (`setup_done=0`), puis depuis les réglages. Une installation d'avant la 1.17 n'a que la question des mises à jour.
+- `update_check.*` : la version du mod est dans `kVersion`, nulle part ailleurs dans le code. Si le joueur a dit oui (`update_check=1`), une requête `HEAD` vers `releases/latest` sur GitHub, une fois par lancement ; seule l'adresse de redirection est lue. Rien n'est téléchargé.
 
 ### Fiabilité (depuis la 1.20)
 
