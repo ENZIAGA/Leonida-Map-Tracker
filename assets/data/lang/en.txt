@@ -209,3 +209,4 @@ progress_file.not_saved = Progress not saved: disk full or folder protected?
 progress_file.recovered = Progress file damaged: %d markers recovered
 game.old_copy = Two copies of the mod: remove the old .asi from the folder
 game.truekeys = Keys also used by TrueKeys: %ls (see the README)
+game.no_graphics = The mod's map and menu cannot be shown on this system. The rest still works.

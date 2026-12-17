@@ -42,6 +42,7 @@ private:
     HWND findGameWindow() const;
     void syncToGameWindow();
     void setMenuMode(bool open);
+    bool graphicsReady() const { return m_d2dCtx && m_swapChain; }
 
     static LRESULT CALLBACK wndProcStatic(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     LRESULT wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -56,6 +57,7 @@ private:
     int m_height = 720;
     float m_dpi = 96.0f;
     bool m_visible = false;
+    bool m_graphicsSeen = false;  // made at least once: if not, this system may never show the overlay
     UINT m_swapChainFlags = 0;
     HANDLE m_frameLatencyWaitable = nullptr;
     bool m_latencyTokenConsumed = false;

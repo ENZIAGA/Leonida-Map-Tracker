@@ -135,7 +135,7 @@ bool OverlayWindow::createOverlayHwnd() {
 }
 
 bool OverlayWindow::initGraphics(int width, int height) {
-    if (createGraphics(width, height)) return true;
+    if (createGraphics(width, height)) return m_graphicsSeen = true;
     releaseGraphics();  // nothing half made is ever drawn with
     return false;
 }
@@ -266,6 +266,10 @@ void OverlayWindow::releaseGraphics() {
 
 void OverlayWindow::setMenuMode(bool open) {
     if (m_state.menuOpen == open) return;
+    if (open && !graphicsReady()) {  // an unseen menu would keep the keyboard
+        if (!m_graphicsSeen) vh::notify(MapDataStore::wideToUtf8(m_state.texts.text("game.no_graphics")));
+        return;
+    }
     m_state.menuOpen = open;
     m_state.searchFocused = false;
     m_state.leavePresetEditing();
@@ -307,7 +311,8 @@ void OverlayWindow::syncToGameWindow() {
 
     bool needDraw = m_state.nativeMap.active || m_state.menuOpen ||
                     m_state.cfg.showNearbyHud || m_state.toastTimer > 0.0;
-    bool shouldShow = ourProcActive && needDraw;
+    // Without its graphics the window is not see-through but white, over the whole game (Proton, #8)
+    bool shouldShow = ourProcActive && needDraw && graphicsReady();
     if (shouldShow != m_visible) {
         ShowWindow(m_hwnd, shouldShow ? (m_state.menuOpen ? SW_SHOW : SW_SHOWNOACTIVATE) : SW_HIDE);
         m_visible = shouldShow;
@@ -427,7 +432,7 @@ void OverlayWindow::threadMain() {
         initH = std::max(360, static_cast<int>(cr.bottom - cr.top));
     }
 
-    if (!initGraphics(initW, initH)) vh::log("Overlay: the graphics could not be prepared, tried again every two seconds");
+    if (!initGraphics(initW, initH)) vh::log("Overlay: the graphics could not be prepared, no map or menu from this mod until they are");
 
     vh::log("LeonidaNativeMap overlay ready (%dx%d, DPI=%.0f, waitable=%d, syncDelay=%dms). Menu=%s, Toggle=%s",
             m_width, m_height, m_dpi, m_frameLatencyWaitable ? 1 : 0, m_state.cfg.syncDelayMs,
@@ -456,7 +461,9 @@ void OverlayWindow::threadMain() {
     bool frameGen = false;
     double frameGenCheckSec = 0.0;
 
-    double graphicsRetrySec = 0.0, progressRetrySec = 0.0, playedSec = 0.0;
+    // Less and less often, up to a minute: a system that cannot show the overlay would make a device each time for nothing
+    constexpr double kGraphicsWaitSec = 2.0, kGraphicsMaxWaitSec = 60.0;
+    double graphicsWaitSec = kGraphicsWaitSec, graphicsRetrySec = 0.0, progressRetrySec = 0.0, playedSec = 0.0;
     bool unsupportedTold = false, oldCopy = false, oldCopyTold = false;
     double oldCopyNextSec = 0.0;
     if (m_bridge) m_state.unsupportedGame = unsupportedGameBuild(m_bridge->gameVersion);
@@ -703,7 +710,8 @@ void OverlayWindow::threadMain() {
         // Minimap blips: nearest uncollected markers, refreshed about once a second
         if (m_bridge && nowSec >= minimapNextSec) {
             minimapNextSec = nowSec + 1.0;
-            const bool wanted = m_state.cfg.minimapBlips > 0 && m_state.cfg.overlayEnabled && tel.valid;
+            // Drawn by the game: they need neither this window nor the markers on the map
+            const bool wanted = m_state.cfg.minimapBlips > 0 && tel.valid;
             if (wanted) {
                 m_state.data.nearestUncollected(m_state.cfg.source, tel.wx, tel.wy,
                                                 static_cast<double>(m_state.cfg.minimapBlipRange),
@@ -745,11 +753,16 @@ void OverlayWindow::threadMain() {
             drawn = leftAsIs = 0;
         }
         if (!m_d2dCtx && nowSec >= graphicsRetrySec) {
-            graphicsRetrySec = nowSec + 2.0;
-            if (initGraphics(m_width, m_height)) vh::log("Overlay: graphics ready again");
-            else if (m_state.menuOpen) setMenuMode(false);  // an invisible menu would keep the keyboard
+            graphicsRetrySec = nowSec + graphicsWaitSec;
+            if (initGraphics(m_width, m_height)) {
+                graphicsWaitSec = kGraphicsWaitSec;
+                vh::log("Overlay: graphics ready again");
+            } else {
+                graphicsWaitSec = std::min(graphicsWaitSec * 2.0, kGraphicsMaxWaitSec);
+                if (m_state.menuOpen) setMenuMode(false);  // an invisible menu would keep the keyboard
+            }
         }
-        const bool ready = m_visible && m_d2dCtx && m_swapChain;
+        const bool ready = m_visible && graphicsReady();
         if (ready && !m_redraw.needed(nowSec, m_state, tel, m_width, m_height) && !m_ui.pictureUnfinished()) {
             ++leftAsIs;
             LARGE_INTEGER due{};

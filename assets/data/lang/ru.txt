@@ -209,3 +209,4 @@ progress_file.not_saved = Прогресс не сохранён: диск за�
 progress_file.recovered = Файл прогресса повреждён: восстановлено меток: %d
 game.old_copy = Две копии мода: удалите старый .asi из папки
 game.truekeys = Эти клавиши занимает и TrueKeys: %ls (см. README)
+game.no_graphics = Карта и меню мода не могут отображаться в этой системе. Остальное работает.

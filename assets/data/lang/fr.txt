@@ -209,3 +209,4 @@ progress_file.not_saved = Progression non enregistrée : disque plein ou dossier
 progress_file.recovered = Progression abîmée : %d marqueurs récupérés
 game.old_copy = Deux copies du mod : retire l’ancien .asi du dossier
 game.truekeys = Touches aussi prises par TrueKeys : %ls (voir README)
+game.no_graphics = La carte et le menu du mod ne peuvent pas s’afficher sur ce système. Le reste fonctionne.
