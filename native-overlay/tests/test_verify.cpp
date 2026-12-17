@@ -10,6 +10,7 @@
 #include <fstream>
 #include <map>
 #include <functional>
+#include <limits>
 #include <set>
 #include <tuple>
 #include <vector>
@@ -22,6 +23,8 @@
 #include <sstream>
 #include "../src/app_state.h"
 #include "../src/input_controller.h"
+#include "../src/key_conflicts.h"
+#include "../src/game_build.h"
 #include "../src/native_map_cam.h"
 #include "../src/collect_notice.h"
 #include "../src/overlay_style.h"
@@ -2422,6 +2425,116 @@ int main(int argc, char** argv) {
         CHECK(ways.take(W::ViceHook, 2.00) && !ways.take(W::Own, 2.04));
         CHECK(ways.take(W::ViceHook, 2.20) && ways.take(W::Own, 3.00));
         std::printf("[PASS] Menu key: a held key is one press\n");
+    }
+
+    {
+        // The game's own map cursor, moved by a keyboard and mouse mod (TrueKeys) while Windows' is hidden or held
+        lmap::NativeMapSnapshot mapSnap;
+        mapSnap.active = true;
+        mapSnap.vpW = 3840.0f;
+        mapSnap.vpH = 2160.0f;
+        float x = -1.0f, y = -1.0f;
+        CHECK(!lmap::steeredMapCursor(mapSnap, false, 1920.0f, 1080.0f, x, y));  // never set by the game
+        mapSnap.cursorX = 1920.0f;
+        mapSnap.cursorY = 1080.0f;
+        CHECK(!lmap::steeredMapCursor(mapSnap, false, 1920.0f, 1080.0f, x, y));  // in the centre: a controller
+        mapSnap.cursorX = 960.0f;
+        mapSnap.cursorY = 1620.0f;
+        CHECK(lmap::steeredMapCursor(mapSnap, false, 1920.0f, 1080.0f, x, y));
+        CHECK(std::fabs(x - 480.0f) < 0.01f && std::fabs(y - 810.0f) < 0.01f);
+        CHECK(!lmap::steeredMapCursor(mapSnap, true, 1920.0f, 1080.0f, x, y));  // Windows' cursor works: as before
+        for (float bad : {-5.0f, 9000.0f, std::numeric_limits<float>::quiet_NaN()}) {
+            mapSnap.cursorX = bad;
+            CHECK(!lmap::steeredMapCursor(mapSnap, false, 1920.0f, 1080.0f, x, y));
+        }
+        // Windows' cursor: shown and free, hidden, shown without a picture, held in the centre
+        const RECT screen{0, 0, 2560, 1440}, pin{1280, 720, 1281, 721};
+        CHECK(lmap::windowsCursorUsable(true, true, screen));
+        CHECK(!lmap::windowsCursorUsable(false, true, screen) && !lmap::windowsCursorUsable(true, false, screen));
+        CHECK(!lmap::windowsCursorUsable(true, true, pin));
+        std::printf("[PASS] Map cursor of the game: followed only when it is the one the mouse moves\n");
+    }
+
+    {
+        // Read where the game keeps it, and kept up to date on a still map. A pretend game, in memory.
+        constexpr size_t kImage = 0x8000000;
+        auto* base = static_cast<uint8_t*>(VirtualAlloc(nullptr, kImage, MEM_RESERVE, PAGE_READWRITE));
+        auto* heap = static_cast<uint8_t*>(VirtualAlloc(nullptr, 0x40000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+        CHECK(base && heap);
+        auto page = [&](size_t rva) { return VirtualAlloc(base + rva, 0x1000, MEM_COMMIT, PAGE_READWRITE) != nullptr; };
+        CHECK(page(0) && page(0x74FC000) && page(0x7F00000) && page(0x22DA000));
+        auto put = [](uint8_t* at, auto value) { std::memcpy(at, &value, sizeof(value)); };
+        auto* dos = reinterpret_cast<IMAGE_DOS_HEADER*>(base);
+        dos->e_magic = IMAGE_DOS_SIGNATURE;
+        dos->e_lfanew = 0x80;
+        auto* nt = reinterpret_cast<IMAGE_NT_HEADERS64*>(base + 0x80);
+        nt->Signature = IMAGE_NT_SIGNATURE;
+        nt->OptionalHeader.SizeOfImage = kImage;
+        const uint8_t prologue[8] = {0x56, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x89, 0xCE};
+        std::memcpy(base + 0x22DA8C0, prologue, 8);
+        uint8_t *mgr = heap, *hub = heap + 0x1000, *buckets = heap + 0x1100, *entry = heap + 0x1200,
+                *cam = heap + 0x2000, *vp = heap + 0x4000;
+        put(base + 0x74FC260, mgr);
+        put(mgr + 0x40D, uint8_t{1});
+        put(base + 0x7F00518, hub);
+        put(hub + 0x28, uint32_t{1});
+        put(hub + 0x20, buckets);
+        put(buckets, entry);
+        put(entry, uint32_t{0x23});
+        put(entry + 8, cam + 0x2B0);
+        put(cam, cam);
+        put(cam + 0x153, uint8_t{1});
+        put(cam + 0x155, uint8_t{1});
+        put(cam + 0x1C0, vp);
+        put(vp + 0x1ABF4, uint8_t{1});
+        put(vp + 0x19A44, 1920.0f);
+        put(vp + 0x19A48, 1080.0f);
+        put(vp + 0x19A58, 700.0f);
+        put(vp + 0x19A5C, 300.0f);
+        lmap::NativeMapCamReader reader;
+        reader.init(base, lmap::kKnownGameBuild);
+        lmap::NativeMapSnapshot mapSnap;
+        CHECK(reader.pollSynced(10.0, 40, mapSnap) && mapSnap.active);
+        CHECK(mapSnap.vpW == 1920.0f && mapSnap.cursorX == 700.0f && mapSnap.cursorY == 300.0f);
+        put(vp + 0x19A58, 900.0f);  // the map does not move, the cursor does
+        CHECK(reader.pollSynced(10.01, 40, mapSnap) && mapSnap.cursorX == 900.0f);
+        put(vp + 0x1ABF4, uint8_t{0});  // one missed look
+        CHECK(reader.pollSynced(10.02, 40, mapSnap) && mapSnap.active && mapSnap.cursorX == 900.0f);
+        VirtualFree(heap, 0, MEM_RELEASE);
+        VirtualFree(base, 0, MEM_RELEASE);
+        std::printf("[PASS] Map cursor of the game: read from its place, on a still map too\n");
+    }
+
+    {
+        // TrueKeys: found by its file, and only the keys both mods use are named
+        const auto dir = std::filesystem::temp_directory_path() / "leonida_truekeys_test";
+        std::filesystem::create_directories(dir);
+        std::filesystem::remove(dir / "truekeys.ini");
+        CHECK(!lmap::trueKeysIn({dir, {}}));
+        { std::ofstream f(dir / "truekeys.ini"); f << "[options]\n"; }
+        CHECK(lmap::trueKeysIn({{}, dir}));
+        std::filesystem::remove_all(dir);
+
+        lmap::Config keys;
+        CHECK(keys.quickSourceKey == VK_TAB);
+        CHECK(lmap::keysSharedWithTrueKeys(keys) == "N, C, TAB");
+        keys.menuKeyName = "F9";
+        keys.quickCollectKeyName = "k";
+        keys.quickSourceKeyName = "none";
+        keys.trueKeysTold = true;
+        keys.parseKeys();
+        CHECK(keys.quickSourceKey == 0 && lmap::keysSharedWithTrueKeys(keys).empty());
+        CHECK(keys.save(tmpIni));
+        lmap::Config back;
+        CHECK(back.load(tmpIni) && back.quickSourceKey == 0 && back.menuKey == VK_F9 && back.trueKeysTold);
+        // G on the map is free in TrueKeys; opening the menu is for everywhere, the horn included
+        lmap::Config g;
+        g.menuKeyName = "G";
+        g.quickCollectKeyName = "K";
+        g.quickSourceKeyName = "J";
+        g.parseKeys();
+        CHECK(lmap::keysSharedWithTrueKeys(g) == "G");
+        std::printf("[PASS] TrueKeys: found, shared keys named, source key set in the .ini\n");
     }
 
     {

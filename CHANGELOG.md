@@ -2,6 +2,13 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.22 — 17 décembre 2026
+
+- **Touches communes avec [TrueKeys](https://github.com/FiveNine/truekeys)** (clavier et souris) : `N`, `C` et `Tab` faisaient deux choses à la fois. Le mod les nomme maintenant une fois à l'écran quand TrueKeys est installé, et `Tab` se change aussi, avec `quick_source_key` dans `LeonidaNativeMap.ini`. Les touches par défaut ne changent pas. Signalé par [MoeHero](https://github.com/MoeHero) ([signalement 7](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/7)).
+- **Survol à la souris** : quand le curseur de Windows est caché ou bloqué sur la carte, le mod suit le curseur du jeu. Cela devrait rétablir le survol sur les ports qui cachent ce curseur ; le cas n'a pas pu être reproduit.
+- Le journal donne la position du curseur de la carte, pour aider les signalements.
+- Vérifié en jeu sous VODKA : le survol à la souris et à la manette, inchangé. Avec TrueKeys 0.5.2 : les touches communes et leur message.
+
 ## 1.21 — 17 décembre 2026
 
 - **Zoom sans à-coups** : en zoomant, toutes les icônes changent de taille et le mod les refaisait d'un coup. Il en prépare maintenant quelques-unes par image, et l'ancienne est étirée à la bonne taille en attendant. Avec beaucoup d'icônes, la pire image au zoom passe de 20 à 29 ms à 3 ms (mesuré hors du jeu, sur une machine). D'après une idée de [Mathieux83](https://github.com/Mathieux83) ([signalement 5](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/5)).

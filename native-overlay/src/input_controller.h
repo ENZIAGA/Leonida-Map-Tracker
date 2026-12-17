@@ -41,6 +41,15 @@ inline bool repeatsWhileHeld(WPARAM vk) {
     return vk == VK_BACK || vk == VK_UP || vk == VK_DOWN || vk == VK_OEM_4 || vk == VK_OEM_6;
 }
 
+// Windows' cursor can be followed on the map: shown, and not held in one place (a port holds it in the
+// centre for the camera, with a clip of a pixel or a few).
+bool windowsCursorUsable(bool showing, bool hasPicture, const RECT& clip);
+bool windowsCursorUsableNow();
+
+// The place of the game's own map cursor in the view, when that is the one the mouse moves: Windows' cursor
+// cannot be followed, and the game's is off the centre, where a controller leaves it.
+bool steeredMapCursor(const NativeMapSnapshot& map, bool windowsCursorOk, float viewW, float viewH, float& x, float& y);
+
 class InputController {
 public:
     using ToggleMenuFn = std::function<void(bool open)>;
@@ -81,6 +90,7 @@ private:
     // the mouse moves.
     bool m_padSelector = false;
     bool m_haveSelectorRef = false;
+    bool m_steeredLogged = false;
     POINT m_lastMouseScreen{};
     float m_lastTargetX = 0.0f;
     float m_lastTargetY = 0.0f;

@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.21`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.22`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -77,6 +77,12 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 
 - `setup_guide.h` : pages du guide, ouvert tout seul à la première carte d'une nouvelle installation (`setup_done=0`), puis depuis les réglages. Une installation d'avant la 1.17 n'a que la question des mises à jour.
 - `update_check.*` : la version du mod est dans `kVersion`, nulle part ailleurs dans le code. Si le joueur a dit oui (`update_check=1`), une requête `HEAD` vers `releases/latest` sur GitHub, une fois par lancement ; seule l'adresse de redirection est lue. Rien n'est téléchargé.
+
+### Souris sur la carte et TrueKeys (1.22)
+
+- **Curseur du jeu** : `native_map_cam.cpp` lit aussi le curseur propre à la carte (`vpCtx + 0x19A58`, en pixels de la projection), au centre avec une manette. `steeredMapCursor` ne le suit que si le curseur de Windows est caché ou bloqué (`windowsCursorUsable`) et que celui du jeu n'est pas au centre ; sinon rien ne change. Adresse vérifiée en jeu sous VODKA ; le suivi lui-même n'y a jamais eu à servir.
+- **Journal** : `Map cursor: the game has it at …` à chaque ouverture de la carte (10 fois au plus), pour les signalements.
+- **`key_conflicts.h`** : TrueKeys est reconnu à son `truekeys.ini`, cherché près du programme, dans le dossier courant et près des fichiers de la ligne de commande. Les touches communes (d'après ses réglages par défaut) sont nommées une fois à l'écran (`truekeys_told`).
 
 ### Fiabilité (depuis la 1.20)
 
@@ -250,7 +256,7 @@ Ne pas toucher aux réglages graphiques du jeu ni aux autres mods pour corriger 
 | O | Afficher ou masquer les marqueurs |
 | C | Marquer le point survolé comme collecté |
 | G | Se téléporter au point survolé |
-| Tab | Changer de source (MapGenie, Gamersky, les deux) |
+| Tab | Changer de source (MapGenie, Gamersky, les deux) ; `quick_source_key` dans le fichier de réglages (1.22) |
 | [ / ] | Ajuster le délai de synchronisation (±5 ms) ; coupe le délai automatique (`auto_sync` dans le `.ini`) |
 
 ## Outils de recherche

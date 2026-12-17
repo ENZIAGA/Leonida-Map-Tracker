@@ -208,3 +208,4 @@ progress_file.lost = Progression illisible, une copie du fichier est gardée
 progress_file.not_saved = Progression non enregistrée : disque plein ou dossier protégé ?
 progress_file.recovered = Progression abîmée : %d marqueurs récupérés
 game.old_copy = Deux copies du mod : retire l’ancien .asi du dossier
+game.truekeys = Touches aussi prises par TrueKeys : %ls (voir README)

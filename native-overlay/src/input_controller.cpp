@@ -29,6 +29,30 @@ const wchar_t* kQuickSearchTagsEn[5] = {
 };
 }  // namespace
 
+bool windowsCursorUsable(bool showing, bool hasPicture, const RECT& clip) {
+    return showing && hasPicture && (clip.right - clip.left > 8 || clip.bottom - clip.top > 8);
+}
+
+bool windowsCursorUsableNow() {
+    CURSORINFO cursor{};
+    cursor.cbSize = sizeof(cursor);
+    RECT clip{};
+    // Not known: taken as usable, the way it always was
+    return !GetCursorInfo(&cursor) || !GetClipCursor(&clip) ||
+           windowsCursorUsable((cursor.flags & CURSOR_SHOWING) != 0, cursor.hCursor != nullptr, clip);
+}
+
+bool steeredMapCursor(const NativeMapSnapshot& map, bool windowsCursorOk, float viewW, float viewH, float& x, float& y) {
+    if (windowsCursorOk || !map.active || map.vpW <= 1.0f || map.vpH <= 1.0f) return false;
+    if (map.cursorX == 0.0f && map.cursorY == 0.0f) return false;  // never set
+    const float nx = map.cursorX / map.vpW, ny = map.cursorY / map.vpH;
+    if (!(nx >= 0.0f && nx <= 1.0f && ny >= 0.0f && ny <= 1.0f)) return false;
+    if (std::fabs(nx - 0.5f) < 0.002f && std::fabs(ny - 0.5f) < 0.002f) return false;
+    x = nx * viewW;
+    y = ny * viewH;
+    return true;
+}
+
 MarkerRef InputController::pickProjectedPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip,
                                                MarkerRef currentHover) const {
     MarkerRef best{};
@@ -535,7 +559,16 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
 
         float pickRadius = 20.0f;
         float sx = 0.0f, sy = 0.0f;
-        if (m_padSelector &&
+        if (steeredMapCursor(st.nativeMap, windowsCursorUsableNow(), st.viewW, st.viewH, sx, sy)) {
+            m_padSelector = false;
+            st.mouseX = sx;
+            st.mouseY = sy;
+            if (!m_steeredLogged) {
+                m_steeredLogged = true;
+                vh::log("Map cursor: Windows' cursor is hidden or held, the game's own is followed (%.0f, %.0f of %.0fx%.0f)",
+                        st.nativeMap.cursorX, st.nativeMap.cursorY, st.nativeMap.vpW, st.nativeMap.vpH);
+            }
+        } else if (m_padSelector &&
             st.nativeMap.projectWorldToDip(st.nativeMap.targetX, st.nativeMap.targetY, st.viewW, st.viewH, sx, sy)) {
             st.mouseX = sx;
             st.mouseY = sy;

@@ -4,8 +4,10 @@
 #include "setup_guide.h"
 #include "update_check.h"
 #include "overlay_style.h"
+#include "key_conflicts.h"
 #include "vicehook_dyn.h"
 #include <windowsx.h>
+#include <shellapi.h>
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -51,6 +53,25 @@ BOOL CALLBACK enumWindowsProc(HWND hwnd, LPARAM lParam) {
     return TRUE;
 }
 }  // namespace
+
+std::vector<std::filesystem::path> possibleGameDirs() {
+    std::vector<std::filesystem::path> dirs;
+    std::error_code ec;
+    wchar_t exe[MAX_PATH * 2] = {};
+    const DWORD len = GetModuleFileNameW(nullptr, exe, static_cast<DWORD>(std::size(exe)));
+    if (len > 0 && len < std::size(exe)) dirs.push_back(std::filesystem::path(exe).parent_path());
+    dirs.push_back(std::filesystem::current_path(ec));
+    int count = 0;
+    if (LPWSTR* args = CommandLineToArgvW(GetCommandLineW(), &count)) {
+        for (int i = 1; i < count; ++i) {
+            const std::filesystem::path arg(args[i]);
+            if (std::filesystem::is_directory(arg, ec)) dirs.push_back(arg);
+            else if (std::filesystem::is_regular_file(arg, ec)) dirs.push_back(arg.parent_path());
+        }
+        LocalFree(args);
+    }
+    return dirs;
+}
 
 void OverlayWindow::start(HINSTANCE hInst, const std::filesystem::path& baseDir, SharedBridge* bridge) {
     if (m_running.exchange(true)) return;
@@ -372,6 +393,12 @@ void OverlayWindow::threadMain() {
     if (m_bridge) {
         m_mapCam.init(m_bridge->gameBase, m_bridge->gameVersion);
     }
+    std::string trueKeysShared;  // still to be told, once per installation
+    if (trueKeysIn(possibleGameDirs())) {
+        const std::string shared = keysSharedWithTrueKeys(m_state.cfg);
+        vh::log("TrueKeys is installed, keys used by both mods: %s", shared.empty() ? "none" : shared.c_str());
+        if (!m_state.cfg.trueKeysTold) trueKeysShared = shared;
+    }
     m_input.setCallbacks([this](bool open) { setMenuMode(open); });
 
     const auto stopping = [this] {
@@ -408,6 +435,8 @@ void OverlayWindow::threadMain() {
 
     auto lastTime = std::chrono::steady_clock::now();
     MapProjectionExtent projectionExtent;
+    bool mapCursorLogged = false;  // for this opening of the map
+    int mapCursorLines = 0;
     float loggedProjectionW = 0.0f, loggedProjectionH = 0.0f;
     MSG msg{};
     // Between two looks at a still map. A plain Sleep can last 16 ms: the first frame of a move would be late
@@ -576,6 +605,14 @@ void OverlayWindow::threadMain() {
                 m_state.showToast(m_state.texts.text("game.old_copy"), 10.0);
             }
         }
+        if (!trueKeysShared.empty() && overlayOpen() && m_state.toastTimer <= 0.0) {
+            wchar_t text[200];
+            std::swprintf(text, 200, m_state.texts.text("game.truekeys"), MapDataStore::utf8ToWide(trueKeysShared).c_str());
+            m_state.showToast(text, 10.0);
+            trueKeysShared.clear();
+            m_state.cfg.trueKeysTold = true;
+            m_state.saveConfig();
+        }
         if (nowSec >= progressRetrySec) {
             progressRetrySec = nowSec + 5.0;
             m_state.data.retryProgressSave();
@@ -615,6 +652,17 @@ void OverlayWindow::threadMain() {
             loggedProjectionH = m_state.nativeMap.vpH;
             vh::log("NativeMapCam: projection %.0fx%.0f, camera viewport %.0fx%.0f, output client %dx%d, DPI %.0f",
                     loggedProjectionW, loggedProjectionH, cameraViewportW, cameraViewportH, m_width, m_height, m_dpi);
+        }
+
+        // For reports about the mouse on the map: where the game has its own cursor, a moment after the map opens
+        if (!m_state.nativeMap.active) {
+            mapCursorLogged = false;
+        } else if (!mapCursorLogged && mapOpenSec > 1.5 && mapCursorLines < 10) {
+            mapCursorLogged = true;
+            ++mapCursorLines;
+            vh::log("Map cursor: the game has it at %.0f, %.0f of %.0fx%.0f, Windows' cursor %s",
+                    m_state.nativeMap.cursorX, m_state.nativeMap.cursorY, m_state.nativeMap.vpW, m_state.nativeMap.vpH,
+                    windowsCursorUsableNow() ? "can be followed" : "is hidden or held");
         }
 
         PlayerTelemetry tel = m_bridge ? m_bridge->readTelemetry() : PlayerTelemetry{};

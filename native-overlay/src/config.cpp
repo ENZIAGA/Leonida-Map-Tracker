@@ -60,6 +60,7 @@ void Config::parseKeys() {
     overlayToggleKey = parseKeyName(overlayToggleKeyName, 'O');
     quickCollectKey  = parseKeyName(quickCollectKeyName, 'C');
     quickTeleportKey = parseKeyName(quickTeleportKeyName, 'G');
+    quickSourceKey   = parseKeyName(quickSourceKeyName, VK_TAB);
 }
 
 std::string Config::normalizeLanguage(const std::string& value) {
@@ -105,6 +106,7 @@ bool Config::load(const std::filesystem::path& iniPath) {
         else if (k == "overlay_toggle_key") overlayToggleKeyName = v;
         else if (k == "quick_collect_key") quickCollectKeyName = v;
         else if (k == "quick_teleport_key") quickTeleportKeyName = v;
+        else if (k == "quick_source_key") quickSourceKeyName = v;
         else if (k == "ui_language" || k == "language") {
             uiLanguage = normalizeLanguage(v);
         } else if (k == "source") {
@@ -160,6 +162,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
             updateCheck = parseBool(v, false) ? 1 : 0;
         } else if (k == "setup_done") {
             setupDone = parseBool(v, true);
+        } else if (k == "truekeys_told") {
+            trueKeysTold = parseBool(v, false);
         } else if (k == "collect_sound") {
             collectSound = parseBool(v, true);
         } else if (k == "auto_sync") {
@@ -198,7 +202,8 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "menu_key=" << menuKeyName << "\n";
     f << "overlay_toggle_key=" << overlayToggleKeyName << "\n";
     f << "quick_collect_key=" << quickCollectKeyName << "\n";
-    f << "quick_teleport_key=" << quickTeleportKeyName << "\n\n";
+    f << "quick_teleport_key=" << quickTeleportKeyName << "\n";
+    f << "quick_source_key=" << quickSourceKeyName << "\n\n";
 
     f << "[overlay]\n";
     f << "ui_language=" << (uiLanguage.empty() ? "en" : uiLanguage) << "\n";
@@ -228,6 +233,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "sync_delay_ms=" << syncDelayMs << "\n";
     if (updateCheck >= 0) f << "update_check=" << updateCheck << "\n";
     f << "setup_done=" << (setupDone ? 1 : 0) << "\n";
+    if (trueKeysTold) f << "truekeys_told=1\n";
     f << "collect_sound=" << (collectSound ? 1 : 0) << "\n";
     f << "auto_sync=" << (autoSync ? 1 : 0) << "\n\n";
 

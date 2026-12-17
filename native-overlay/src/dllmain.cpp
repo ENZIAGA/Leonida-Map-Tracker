@@ -51,7 +51,7 @@ void onViceHookKey(DWORD key, WORD /*repeats*/, BYTE /*scanCode*/, BOOL /*isExte
             g_bridge.quickCollectRequested.store(true, std::memory_order_release);
         } else if (cfg.quickTeleportKey != 0 && key == cfg.quickTeleportKey) {
             g_bridge.quickTeleportRequested.store(true, std::memory_order_release);
-        } else if (key == VK_TAB) {
+        } else if (cfg.quickSourceKey != 0 && key == cfg.quickSourceKey) {
             g_bridge.quickSourceRequested.store(true, std::memory_order_release);
         } else if (key == VK_OEM_4) {
             g_bridge.syncDelayNudge.fetch_sub(1, std::memory_order_relaxed);

@@ -59,6 +59,10 @@ struct NativeMapSnapshot {
     float camHeadingDeg = 0.0f;
     float targetX = 0.0f;  // map manager +0x430: the point the map pans toward, under the controller's selector
     float targetY = 0.0f;
+    // The game's own map cursor, in the pixels of vpW x vpH: in the centre with a controller, under the
+    // mouse with a keyboard and mouse mod such as TrueKeys. Always the latest, not delayed like the camera.
+    float cursorX = 0.0f;
+    float cursorY = 0.0f;
 
     Mat4Col fullComposite{};
 
@@ -243,6 +247,8 @@ private:
     bool m_loggedFirstOpen = false;
     uint64_t m_lastCam = 0;
     uint64_t m_lastMgr = 0;
+    float m_cursorX = 0.0f;
+    float m_cursorY = 0.0f;
     CameraSyncBuffer m_syncBuf;
 };
 

@@ -22,10 +22,12 @@ struct Config {
     UINT overlayToggleKey = 'O';     // Show/hide markers on native game map
     UINT quickCollectKey  = 'C';     // Toggle collected on hovered marker (on native map)
     UINT quickTeleportKey = 'G';     // Teleport to hovered marker (on native map)
+    UINT quickSourceKey   = VK_TAB;  // Next marker source (on native map)
     std::string menuKeyName          = "N";
     std::string overlayToggleKeyName = "O";
     std::string quickCollectKeyName  = "C";
     std::string quickTeleportKeyName = "G";
+    std::string quickSourceKeyName   = "TAB";
 
     // Overlay display & motion-sync settings
     // Code of a data/lang/<code>.txt file ("en", "fr", "zh", "pt-BR"…); empty until chosen
@@ -56,6 +58,7 @@ struct Config {
     bool autoSync          = false;  // delay worked out from the game's frame time instead of syncDelayMs
     int updateCheck        = -1;     // look for a newer version at each start: 1 yes, 0 no, -1 never asked
     bool setupDone         = true;   // false: new installation, the setup guide opens by itself
+    bool trueKeysTold      = false;  // the keys shared with TrueKeys were named once
     double offsetWx        = 0.0;
     double offsetWy        = 0.0;
 

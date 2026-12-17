@@ -206,4 +206,5 @@ const UiStringDef kUiStrings[] = {
     {"progress_file.not_saved", L"Progress not saved: disk full or folder protected?"},
     {"progress_file.recovered", L"Progress file damaged: %d markers recovered"},
     {"game.old_copy", L"Two copies of the mod: remove the old .asi from the folder"},
+    {"game.truekeys", L"Keys also used by TrueKeys: %ls (see the README)"},
 };
