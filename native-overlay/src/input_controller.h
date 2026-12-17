@@ -80,6 +80,8 @@ private:
     void nudgeSyncDelay(OverlayAppState& st, int steps);
     void performQuickCollect(OverlayAppState& st);
     void performQuickTeleport(OverlayAppState& st, SharedBridge& bridge);
+    void captureKey(OverlayAppState& st, UINT vk);
+    void endCapture(OverlayAppState& st);
 
     ToggleMenuFn m_onToggleMenu;
 

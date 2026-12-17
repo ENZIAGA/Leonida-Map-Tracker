@@ -55,6 +55,66 @@ UINT Config::parseKeyName(const std::string& name, UINT fallback) {
     return fallback;
 }
 
+std::string Config::keyName(UINT vk) {
+    if (vk == 0) return "none";
+    if ((vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9')) return std::string(1, static_cast<char>(vk));
+    if (vk >= VK_F1 && vk <= VK_F12) return "F" + std::to_string(vk - VK_F1 + 1);
+    switch (vk) {
+        case VK_HOME: return "HOME";
+        case VK_END: return "END";
+        case VK_PRIOR: return "PAGEUP";
+        case VK_NEXT: return "PAGEDOWN";
+        case VK_TAB: return "TAB";
+        case VK_DELETE: return "DELETE";
+        default: break;
+    }
+    char buf[8];
+    std::snprintf(buf, sizeof(buf), "0x%02X", vk & 0xFF);
+    return buf;
+}
+
+std::wstring Config::keyLabel(const std::string& name) {
+    const UINT vk = parseKeyName(name, 0);
+    if (vk == 0) return L"\x2013";
+    if (name.size() > 2 && (name[1] == 'x' || name[1] == 'X')) {
+        wchar_t text[32] = {};
+        if (GetKeyNameTextW(static_cast<LONG>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC) << 16), text, 32) > 0) return text;
+    }
+    return std::wstring(name.begin(), name.end());
+}
+
+namespace {
+struct KeySlot {
+    UINT Config::*key;
+    std::string Config::*name;
+    const char* iniKey;
+};
+constexpr KeySlot kKeySlots[kKeyActions] = {
+    {&Config::menuKey, &Config::menuKeyName, "menu_key"},
+    {&Config::overlayToggleKey, &Config::overlayToggleKeyName, "overlay_toggle_key"},
+    {&Config::quickCollectKey, &Config::quickCollectKeyName, "quick_collect_key"},
+    {&Config::quickTeleportKey, &Config::quickTeleportKeyName, "quick_teleport_key"},
+    {&Config::quickSourceKey, &Config::quickSourceKeyName, "quick_source_key"},
+};
+const KeySlot& slotOf(KeyAction a) { return kKeySlots[static_cast<int>(a)]; }
+}  // namespace
+
+UINT Config::key(KeyAction a) const { return this->*slotOf(a).key; }
+const std::string& Config::keyNameOf(KeyAction a) const { return this->*slotOf(a).name; }
+
+void Config::setKey(KeyAction a, UINT vk) {
+    this->*slotOf(a).key = vk;
+    this->*slotOf(a).name = keyName(vk);
+}
+
+void Config::resetKeys() {
+    const Config fresh;
+    for (const auto& s : kKeySlots) {
+        this->*s.key = fresh.*s.key;
+        this->*s.name = fresh.*s.name;
+    }
+}
+
 void Config::parseKeys() {
     menuKey          = parseKeyName(menuKeyName, 'N');
     overlayToggleKey = parseKeyName(overlayToggleKeyName, 'O');
@@ -81,6 +141,11 @@ void Config::resolveLanguage(const std::filesystem::path& langDir) {
     if (!sourceInIni && isChinese()) source = MapSource::Gamersky;
 }
 
+const char* Config::iconStyleName(int style) {
+    constexpr const char* names[kIconStyles] = {"neon", "arcade", "stickers"};
+    return names[std::clamp(style, 0, kIconStyles - 1)];
+}
+
 bool Config::load(const std::filesystem::path& iniPath) {
     parseKeys();
     std::string content;
@@ -102,12 +167,14 @@ bool Config::load(const std::filesystem::path& iniPath) {
         std::string k = toLower(trim(t.substr(0, eq)));
         std::string v = trim(t.substr(eq + 1));
 
-        if (k == "menu_key") menuKeyName = v;
-        else if (k == "overlay_toggle_key") overlayToggleKeyName = v;
-        else if (k == "quick_collect_key") quickCollectKeyName = v;
-        else if (k == "quick_teleport_key") quickTeleportKeyName = v;
-        else if (k == "quick_source_key") quickSourceKeyName = v;
-        else if (k == "ui_language" || k == "language") {
+        bool isKey = false;
+        for (const auto& s : kKeySlots) {
+            if (k != s.iniKey) continue;
+            this->*s.name = v;
+            isKey = true;
+        }
+        if (isKey) continue;
+        if (k == "ui_language" || k == "language") {
             uiLanguage = normalizeLanguage(v);
         } else if (k == "source") {
             sourceInIni = true;
@@ -150,6 +217,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
             else if (v == "bottom-left") trackerCorner = 2;
             else if (v == "bottom-right") trackerCorner = 3;
             else trackerCorner = 1;
+        } else if (k == "icon_style") {
+            for (int i = 0; i < kIconStyles; ++i) if (v == iconStyleName(i)) iconStyle = i;
         } else if (k == "icon_scale") {
             iconScale = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.5f, 2.0f);
         } else if (k == "overlay_opacity") {
@@ -196,14 +265,11 @@ bool Config::save(const std::filesystem::path& iniPath) const {
                        : (source == MapSource::Both ? "both" : "gamersky");
 
     f << "# LeonidaNativeMap configuration (Native World Map Overlay - Keyboard & Mouse)\n";
-    f << "# Hotkeys: A-Z, 0-9, F1-F12, Home, End, PageUp, PageDown, Tab, or none\n";
+    f << "# Hotkeys: A-Z, 0-9, F1-F12, Home, End, PageUp, PageDown, Tab, or none. Also chosen in the menu, Settings tab\n";
     f << "# Live motion-sync tuning on native map: '[' (-5ms) and ']' (+5ms)\n\n";
     f << "[keys]\n";
-    f << "menu_key=" << menuKeyName << "\n";
-    f << "overlay_toggle_key=" << overlayToggleKeyName << "\n";
-    f << "quick_collect_key=" << quickCollectKeyName << "\n";
-    f << "quick_teleport_key=" << quickTeleportKeyName << "\n";
-    f << "quick_source_key=" << quickSourceKeyName << "\n\n";
+    for (const auto& s : kKeySlots) f << s.iniKey << "=" << this->*s.name << "\n";
+    f << "\n";
 
     f << "[overlay]\n";
     f << "ui_language=" << (uiLanguage.empty() ? "en" : uiLanguage) << "\n";
@@ -228,6 +294,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "tracker_x=" << trackerX << "\n";
     f << "tracker_y=" << trackerY << "\n";
     f << "icon_scale=" << iconScale << "\n";
+    f << "icon_style=" << iconStyleName(iconStyle) << "\n";
     f << "overlay_opacity=" << overlayOpacity << "\n";
     f << "menu_opacity=" << menuOpacity << "\n";
     f << "sync_delay_ms=" << syncDelayMs << "\n";

@@ -10,7 +10,7 @@ namespace lmap {
 // The setup guide: one question per page, each answer applied at once. Opened by itself on a new
 // installation, again from the settings. An installation from before the guide only gets the
 // question about updates, once.
-enum class SetupStep : int { Language, Markers, Filter, Minimap, Sync, Sound, Updates, Keys, Count };
+enum class SetupStep : int { Language, Markers, Filter, Style, Minimap, Sync, Sound, Updates, Keys, Count };
 
 // Answers of the markers page, in the order shown. Create opens the Filter page, skipped otherwise.
 enum SetupMarkers : int { kMarkersCore = 0, kMarkersAll = 1, kMarkersCreate = 2, kMarkersKeep = 3 };
@@ -25,6 +25,7 @@ inline SetupPage setupPage(SetupStep step) {
         case SetupStep::Language: return {"setup.language.title", "setup.language.text"};
         case SetupStep::Markers: return {"setup.markers.title", "setup.markers.text"};
         case SetupStep::Filter: return {"setup.filter.title", "setup.filter.text"};
+        case SetupStep::Style: return {"setup.style.title", "setup.style.text"};
         case SetupStep::Minimap: return {"setup.minimap.title", "setup.minimap.text"};
         case SetupStep::Sync: return {"setup.sync.title", "setup.sync.text"};
         case SetupStep::Sound: return {"setup.sound.title", "setup.sound.text"};
@@ -131,6 +132,11 @@ inline std::vector<SetupChoice> setupChoices(OverlayAppState& st) {
         case SetupStep::Filter:  // several can be ticked
             for (const auto& f : setupFamilies(st)) out.push_back({f.group->displayName(), familyShown(f)});
             break;
+        case SetupStep::Style:
+            for (int i = 0; i < Config::kIconStyles; ++i) {
+                out.push_back({tr((std::string("icon_style.") + Config::iconStyleName(i)).c_str()), st.cfg.iconStyle == i});
+            }
+            break;
         case SetupStep::Minimap:
             for (int n : {0, 5, 10, 20}) {
                 out.push_back({n == 0 ? tr("ui.off") : std::to_wstring(n), st.cfg.minimapBlips == n});
@@ -179,6 +185,9 @@ inline void applySetupChoice(OverlayAppState& st, int index) {
             for (int ci : f.group->categoryIndices) f.data->categories[ci].enabled = show;
             break;
         }
+        case SetupStep::Style:
+            st.cfg.iconStyle = index;
+            break;
         case SetupStep::Minimap: {
             const int counts[] = {0, 5, 10, 20};
             st.cfg.minimapBlips = counts[index];

@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.23`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.24`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -77,6 +77,13 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 
 - `setup_guide.h` : pages du guide, ouvert tout seul à la première carte d'une nouvelle installation (`setup_done=0`), puis depuis les réglages. Une installation d'avant la 1.17 n'a que la question des mises à jour.
 - `update_check.*` : la version du mod est dans `kVersion`, nulle part ailleurs dans le code. Si le joueur a dit oui (`update_check=1`), une requête `HEAD` vers `releases/latest` sur GitHub, une fois par lancement ; seule l'adresse de redirection est lue. Rien n'est téléchargé.
+
+### Icônes, thèmes et touches (1.24)
+
+- **Icônes du mod** : `scripts/data/arcade_icons.txt` fait foi (dessins, palette, catégorie vers icône) ; `scripts/build_arcade_icons.py` en fait `assets/icons/{neon,arcade,stickers}_atlas.png` et `assets/data/arcade_icons.txt`, et `--png <dossier>` une image par icône, plus `collected.png` (pour un futur rendu par ViceHook, qui ne garde que 64 images). `IconAtlasManager::art` prend l'icône du mod quand la catégorie en a une, celle de sa source sinon.
+- **Thèmes du menu** : `ui_theme.h` dit ce que devient chaque couleur de l'interface dans chaque thème ; `UiRenderer::rgba` l'applique, `raw` garde la couleur telle quelle (icônes, familles). Formes dans `drawPanel`, `drawPillButton`, `drawValue`, `drawSection` ; écriture Consolas pour Arcade. Le test vérifie un contraste d'au moins 4,5 pour les textes.
+- **Touches réglables** : `KeyAction`, `Config::setKey`, capture dans `InputController::captureKey` ; `keyQuietUntil` empêche la même pression, reçue aussi par ViceHook, d'agir. Le contrôle à la manette a été essayé puis abandonné : ViceHook ne cache au jeu que la croix, A et B.
+- **Réglages en sections** (`settingsOpen`) et onglet Filtres rangé sous trois titres.
 
 ### Affichage impossible et fiche épinglée (1.23)
 
@@ -263,7 +270,7 @@ Ne pas toucher aux réglages graphiques du jeu ni aux autres mods pour corriger 
 | O | Afficher ou masquer les marqueurs |
 | C | Marquer le point survolé comme collecté |
 | G | Se téléporter au point survolé |
-| Tab | Changer de source (MapGenie, Gamersky, les deux) ; `quick_source_key` dans le fichier de réglages (1.22) |
+| Tab | Changer de source (MapGenie, Gamersky, les deux) ; toutes ces touches se changent dans le menu, onglet Réglages |
 | [ / ] | Ajuster le délai de synchronisation (±5 ms) ; coupe le délai automatique (`auto_sync` dans le `.ini`) |
 
 ## Outils de recherche

@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <d2d1_1.h>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -24,7 +25,7 @@ enum class MenuTab : int {
 };
 
 struct MenuListRow {
-    enum class Kind { Group, Category, SearchResult, SettingItem, ProgressGroup, ProgressItem };
+    enum class Kind { Section, Group, Category, SearchResult, SettingItem, ProgressGroup, ProgressItem };
     Kind kind = Kind::Group;
     MapSource source = MapSource::Gamersky;
     int groupIdx = -1;
@@ -97,6 +98,10 @@ enum ButtonId : int {
     SET_COLLECT_SOUND = 60,
     SET_UPDATE_CHECK = 61,
     SET_SETUP_GUIDE = 62,
+    SET_KEY_0 = 170,  // one for each KeyAction
+    SET_KEYS_RESET = 179,
+    BTN_THEME_0 = 180,  // one for each icon style
+    SET_ICON_STYLE = 63,
 
     // Own filter presets (MapDataStore::kMaxPresets of each)
     BTN_USER_PRESET_ADD = 70,
@@ -176,6 +181,10 @@ struct OverlayAppState {
     MarkerRef pinnedMarker{};
     float detailScroll = 0.0f;
 
+    // Sections of the settings: look, map, keys, game sync, advanced
+    static constexpr int kSettingSections = 5;
+    std::array<bool, kSettingSections> settingsOpen{true, true, false, false, false};
+
     // Menu list scroll
     float listScroll = 0.0f;
     float listMaxScroll = 0.0f;
@@ -193,11 +202,24 @@ struct OverlayAppState {
     std::wstring presetName;
     int presetDeleteArmed = -1;
 
-    bool typingText() const { return searchFocused || presetNaming || setupNaming; }
+    // Choosing a key: the KeyAction that waits for one, or -1. The press that answers must do nothing else.
+    int keyCapture = -1;
+    double keyQuietUntil = 0.0;  // on animTime
+
+    std::wstring actionLabel(KeyAction a) const { return Config::keyLabel(cfg.keyNameOf(a)); }
+    // "Teleport Here (G)"
+    std::wstring withKey(const wchar_t* text, KeyAction a) const {
+        return cfg.key(a) == 0 ? std::wstring(text) : text + (L" (" + actionLabel(a) + L")");
+    }
+
+    bool typingText() const {
+        return searchFocused || presetNaming || setupNaming || keyCapture >= 0 || animTime < keyQuietUntil;
+    }
     void leavePresetEditing() {
         presetNaming = false;
         presetName.clear();
         presetDeleteArmed = -1;
+        keyCapture = -1;
     }
 
     // The game's 100% checklist. A click on a line shows only its uncollected markers until the next
@@ -398,34 +420,30 @@ struct OverlayAppState {
                 }
             }
         } else {
-            // Settings rows
-            const int ids[] = {
-                SET_UI_LANGUAGE,
-                SET_OVERLAY_ENABLED,
-                SET_DETAIL_ON_HOVER,
-                SET_HIDE_COLLECTED,
-                SET_SHOW_BANNER,
-                SET_SHOW_TRACKER,
-                SET_TRACKER_CORNER,
-                SET_GAME_SYNC,
-                SET_COLLECT_SOUND,
-                SET_MINIMAP_BLIPS,
-                SET_SHOW_NEARBY_HUD,
-                SET_AUTO_SYNC,
-                SET_SYNC_DELAY_PLUS,
-                SET_ICON_SCALE,
-                SET_OVERLAY_OPACITY,
-                SET_OFFSET_X_PLUS,
-                SET_OFFSET_Y_PLUS,
-                SET_OFFSET_RESET,
-                SET_UPDATE_CHECK,
-                SET_SETUP_GUIDE,
+            // Settings rows, by section; the icon style has its own buttons above the list
+            const std::vector<int> sections[kSettingSections] = {
+                {SET_ICON_SCALE, SET_OVERLAY_OPACITY, SET_SHOW_BANNER, SET_UI_LANGUAGE},
+                {SET_OVERLAY_ENABLED, SET_DETAIL_ON_HOVER, SET_HIDE_COLLECTED, SET_SHOW_TRACKER, SET_TRACKER_CORNER,
+                 SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
+                {SET_KEY_0 + static_cast<int>(KeyAction::Menu), SET_KEY_0 + static_cast<int>(KeyAction::Collect),
+                 SET_KEY_0 + static_cast<int>(KeyAction::Teleport), SET_KEY_0 + static_cast<int>(KeyAction::Overlay),
+                 SET_KEY_0 + static_cast<int>(KeyAction::Source), SET_KEYS_RESET},
+                {SET_GAME_SYNC, SET_COLLECT_SOUND},
+                {SET_AUTO_SYNC, SET_SYNC_DELAY_PLUS, SET_OFFSET_X_PLUS, SET_OFFSET_Y_PLUS, SET_OFFSET_RESET,
+                 SET_UPDATE_CHECK, SET_SETUP_GUIDE},
             };
-            for (int id : ids) {
-                MenuListRow r;
-                r.kind = MenuListRow::Kind::SettingItem;
-                r.settingId = id;
-                menuRows.push_back(r);
+            for (int s = 0; s < kSettingSections; ++s) {
+                MenuListRow head;
+                head.kind = MenuListRow::Kind::Section;
+                head.groupIdx = s;
+                menuRows.push_back(head);
+                if (!settingsOpen[s]) continue;
+                for (int id : sections[s]) {
+                    MenuListRow r;
+                    r.kind = MenuListRow::Kind::SettingItem;
+                    r.settingId = id;
+                    menuRows.push_back(r);
+                }
             }
         }
 

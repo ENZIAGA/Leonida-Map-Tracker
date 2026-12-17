@@ -24,6 +24,7 @@ struct Category {
     const std::wstring& displayName() const { return wnameLocal.empty() ? wname : wnameLocal; }
     uint32_t rgb = 0x38E8FF;
     IconRect iconRect;
+    IconRect ownRect;  // in the mod's own atlas (data/arcade_icons.txt), not valid: the source's icon
     bool enabled = false;
     int totalCount = 0;
     int collectedCount = 0;
@@ -123,6 +124,9 @@ public:
     std::filesystem::path filtersPath;  // baseDir/filters.txt, the categories shown on the map
 
     bool loadAll(const std::filesystem::path& baseDir);
+    // The mod's own icons: "<mg|gs> <category id> <x> <y> <w> <h>" per line, places in
+    // icons/arcade_atlas.png. Lines that make no sense are skipped. Returns the categories served.
+    int loadOwnIcons(const std::filesystem::path& path);
     // Category filters of both sources, one line "<source>\t<0|1>\t<group>\t<category>" (UTF-8,
     // English/original names). Loading applies only the categories found in the file: the others
     // keep their current state (the default preset). false when the file is missing or unreadable.

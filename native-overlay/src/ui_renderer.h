@@ -1,10 +1,12 @@
 #pragma once
+#include <array>
 #include <d2d1_1.h>
 #include <dwrite.h>
 #include <wrl/client.h>
 #include "app_state.h"
 #include "pin_sprites.h"
 #include "tile_manager.h"
+#include "ui_theme.h"
 
 namespace lmap {
 
@@ -26,7 +28,7 @@ private:
     float renderUserPresets(ID2D1DeviceContext* dc, OverlayAppState& st, float x0, float x1, float y);
     void renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                            const PlayerTelemetry& tel);
-    void renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st);
+    void renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons);
     void renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                           const PlayerTelemetry& tel);
     void renderNearbyHud(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
@@ -41,7 +43,25 @@ private:
                         const D2D1_RECT_F& r, const std::wstring& label,
                         bool active, bool hovered, uint32_t accentRgb = 0x38E8FF);
 
-    static D2D1_COLOR_F rgba(uint32_t rgb, float a = 1.0f);
+    // rgba: a colour of the interface, as the theme has it. raw: the colour itself (pins, families)
+    D2D1_COLOR_F rgba(uint32_t rgb, float a = 1.0f) const { return raw(themed(m_look, rgb), a); }
+    static D2D1_COLOR_F raw(uint32_t rgb, float a = 1.0f);
+
+    void useLook(int iconStyle);
+    D2D1_ROUNDED_RECT round(const D2D1_RECT_F& r, float radius) const;
+    void drawGlow(ID2D1DeviceContext* dc, const D2D1_ROUNDED_RECT& r, uint32_t rgb, float strength = 1.0f);
+    void drawBevel(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, uint32_t lightRgb, float alpha);
+    // border: a colour of the interface, or a family's. marked: the border stands out in every theme
+    void drawPanel(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, float radius, float alpha, uint32_t border,
+                   float fade = 1.0f, bool marked = false);
+    void drawValue(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, const std::wstring& text, bool on);
+    void drawSection(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, const std::wstring& text, bool open, bool hovered);
+    void drawThemeButtons(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, float x0, float x1, float y);
+
+    UiLook m_look = UiLook::Neon;
+    static constexpr int kFonts = 10;
+    std::array<Microsoft::WRL::ComPtr<IDWriteTextFormat>*, kFonts> fontSlots();
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> m_lookFonts[kUiLooks][kFonts];
 
     Microsoft::WRL::ComPtr<ID2D1Factory1> m_d2dFactory;
     Microsoft::WRL::ComPtr<IDWriteFactory> m_dwrite;

@@ -335,6 +335,27 @@ void Dataset::queryRect(double minTx, double minTy, double maxTx, double maxTy, 
     }
 }
 
+int MapDataStore::loadOwnIcons(const std::filesystem::path& path) {
+    std::ifstream f(path);
+    int served = 0;
+    std::string line;
+    while (std::getline(f, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream words(line);
+        std::string source;
+        int id = 0;
+        IconRect r;
+        if (!(words >> source >> id >> r.x >> r.y >> r.w >> r.h) || !r.valid() || r.x < 0 || r.y < 0) continue;
+        if (source != "mg" && source != "gs") continue;
+        Dataset& ds = source == "mg" ? mapgenie : gamersky;
+        const auto it = ds.catIdToIndex.find(id);
+        if (it == ds.catIdToIndex.end()) continue;
+        ds.categories[it->second].ownRect = r;
+        ++served;
+    }
+    return served;
+}
+
 bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
     progressPath = baseDir / "progress.json";
     const ProgressLoad read = progress.load(progressPath);
@@ -348,6 +369,7 @@ bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
     }
     bool ok1 = gamersky.loadFromJson(baseDir / "data" / "gamersky.json", MapSource::Gamersky, progress);
     bool ok2 = mapgenie.loadFromJson(baseDir / "data" / "mapgenie.json", MapSource::MapGenie, progress);
+    vh::log("Own icons: %d categories", loadOwnIcons(baseDir / "data" / "arcade_icons.txt"));
     filtersPath = baseDir / "filters.txt";
     if (loadFilters(filtersPath)) vh::log("Filters restored from filters.txt");
     presetsPath = baseDir / "presets.txt";

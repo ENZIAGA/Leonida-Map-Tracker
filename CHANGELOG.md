@@ -2,6 +2,16 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.24 — 17 décembre 2026
+
+- **De nouvelles icônes, dessinées pour le mod**, sur toute la grande carte : les 258 catégories de MapGenie et de Gamersky. Trois thèmes : Néon (par défaut), Arcade et Stickers. La mini-carte garde les icônes du jeu.
+- **Le menu suit le thème** : couleurs, bords et écriture du menu, des fiches, du suivi de collecte, du guide et des messages. Le thème se choisit d'un clic tout en haut des réglages, sur des boutons qui montrent ses icônes, ou dans le guide de configuration.
+- **Onglet Filtres rangé** : ses boutons sont groupés sous trois titres, Source, Filtres rapides et Mes préréglages.
+- **Réglages rangés en cinq sections** qui s'ouvrent et se ferment : Apparence, Sur la carte, Touches, Synchronisation avec le jeu, Réglages avancés.
+- **Touches réglables dans le menu**, onglet Réglages, sans fermer le jeu : cliquer sur la ligne, puis appuyer sur la nouvelle touche. Une touche déjà prise par une autre action du mod est refusée. Idée de [MoeHero](https://github.com/MoeHero) ([signalement 7](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/7)).
+- Dans le menu ouvert, cocher, se téléporter et changer de source suivent maintenant les touches choisies : `C`, `G` et `Tab` y restaient fixes.
+- Vérifié en jeu sous VODKA : les trois thèmes, les sections des réglages, l'onglet Filtres et les touches réglables.
+
 ## 1.23 — 17 décembre 2026
 
 - **Fiche qui restait bloquée** : un clic sur une icône l'épingle, et sa fiche restait ensuite affichée même en survolant d'autres icônes. Menu fermé, on ne pouvait plus l'enlever. Maintenant, menu fermé, la fiche suit l'icône survolée, et l'épinglée revient ensuite. Menu ouvert, un clic dans le vide de la carte enlève l'épingle, un deuxième ferme le menu. Signalé par [MoeHero](https://github.com/MoeHero), cause trouvée par [Mathieux83](https://github.com/Mathieux83) ([signalement 7](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/7)).

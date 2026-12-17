@@ -156,6 +156,16 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         }
         return;
     }
+    if (btnId >= BTN_THEME_0 && btnId < BTN_THEME_0 + Config::kIconStyles) {
+        st.cfg.iconStyle = btnId - BTN_THEME_0;
+        st.saveConfig();
+        return;
+    }
+    if (btnId >= SET_KEY_0 && btnId < SET_KEY_0 + kKeyActions) {
+        st.keyCapture = btnId - SET_KEY_0;
+        st.showToast(tr(st, "input.key_press"), 6.0);
+        return;
+    }
     if (st.setupOpen) st.setupNaming = btnId == BTN_SETUP_NAME;
     if (btnId >= BTN_SETUP_CHOICE_0 && btnId <= BTN_SETUP_CHOICE_LAST) {
         applySetupChoice(st, btnId - BTN_SETUP_CHOICE_0);
@@ -346,6 +356,11 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.cfg.updateCheck = st.cfg.updateCheck == 1 ? 0 : 1;
             st.saveConfig();
             break;
+        case SET_KEYS_RESET:
+            st.cfg.resetKeys();
+            st.saveConfig();
+            st.showToast(tr(st, "input.keys_reset"));
+            break;
         case SET_SETUP_GUIDE:
             startSetup(st, false);
             break;
@@ -405,6 +420,10 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.cfg.autoSync = !st.cfg.autoSync;
             st.saveConfig();
             break;
+        case SET_ICON_STYLE:
+            st.cfg.iconStyle = (st.cfg.iconStyle + (dir >= 0 ? 1 : Config::kIconStyles - 1)) % Config::kIconStyles;
+            st.saveConfig();
+            break;
         case SET_ICON_SCALE: {
             const float vals[] = {0.75f, 1.0f, 1.25f, 1.5f};
             int cur = 1;
@@ -457,7 +476,10 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
     if (rowIdx < 0 || rowIdx >= static_cast<int>(st.menuRows.size())) return;
     const auto row = st.menuRows[rowIdx];
 
-    if (row.kind == MenuListRow::Kind::Group) {
+    if (row.kind == MenuListRow::Kind::Section) {
+        st.settingsOpen[row.groupIdx] = !st.settingsOpen[row.groupIdx];
+        st.keyCapture = -1;
+    } else if (row.kind == MenuListRow::Kind::Group) {
         auto& ds = st.data.datasetFor(row.source);
         if (toggleGroupBox) {
             ds.toggleGroup(row.groupIdx);
@@ -620,6 +642,39 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
     }
 }
 
+void InputController::endCapture(OverlayAppState& st) {
+    st.keyCapture = -1;
+    st.toastTimer = 0.0;
+    st.keyQuietUntil = st.animTime + 0.4;  // the same press may still come through ViceHook
+}
+
+void InputController::captureKey(OverlayAppState& st, UINT vk) {
+    const auto action = static_cast<KeyAction>(st.keyCapture);
+    switch (vk) {
+        case VK_ESCAPE:
+            return endCapture(st);
+        case VK_BACK:
+            if (action == KeyAction::Menu) break;  // nothing would open the menu any more
+            st.cfg.setKey(action, 0);
+            st.saveConfig();
+            return endCapture(st);
+        case VK_SHIFT: case VK_CONTROL: case VK_MENU: case VK_LWIN: case VK_RWIN: case VK_CAPITAL:
+        case VK_RETURN: case VK_UP: case VK_DOWN: case VK_LEFT: case VK_RIGHT:
+        case VK_OEM_2: case VK_OEM_4: case VK_OEM_6:  // search and delay
+            break;
+        default:
+            for (int i = 0; i < kKeyActions; ++i) {
+                if (i == st.keyCapture || st.cfg.key(static_cast<KeyAction>(i)) != vk) continue;
+                st.showToast(tr(st, "input.key_used"), 4.0);
+                return;
+            }
+            st.cfg.setKey(action, vk);
+            st.saveConfig();
+            return endCapture(st);
+    }
+    st.showToast(tr(st, "input.key_refused"), 4.0);
+}
+
 void InputController::onMouseMove(OverlayAppState& st, float x, float y) {
     st.mouseX = x;
     st.mouseY = y;
@@ -644,6 +699,7 @@ void InputController::onLButtonDown(OverlayAppState& st, SharedBridge& bridge, c
     st.mouseX = x;
     st.mouseY = y;
     st.searchFocused = false;
+    st.keyCapture = -1;
 
     for (const auto& btn : st.buttons) {
         if (ptInRect(btn.rect, x, y)) {
@@ -724,6 +780,7 @@ void InputController::onMouseWheel(OverlayAppState& st, float x, float y, int de
 }
 
 void InputController::onKeyDown(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, WPARAM vk) {
+    if (st.keyCapture >= 0) return captureKey(st, static_cast<UINT>(vk));
     if (st.setupOpen && st.setupNaming) {  // every key belongs to the name
         if (vk == VK_ESCAPE || vk == VK_RETURN) st.setupNaming = false;
         else if (vk == VK_BACK && !st.setupFilterName.empty()) {
@@ -797,20 +854,21 @@ void InputController::onKeyDown(OverlayAppState& st, SharedBridge& bridge, const
         executeButton(st, bridge, tel, SET_OVERLAY_ENABLED);
         return;
     }
-    if (vk == VK_TAB) {
-        int next = (static_cast<int>(st.cfg.source) + 1) % 3;
-        executeButton(st, bridge, tel, BTN_SRC_GAMERSKY + next);
-    } else if (vk == VK_OEM_2 || (vk == 'F' && (GetKeyState(VK_CONTROL) & 0x8000))) {
+    const auto is = [&](KeyAction a) { return st.cfg.key(a) != 0 && vk == st.cfg.key(a); };
+    if (vk == VK_OEM_2 || (vk == 'F' && (GetKeyState(VK_CONTROL) & 0x8000))) {
         st.activeTab = MenuTab::Search;
         st.searchFocused = true;
     } else if (vk == VK_OEM_4) {
         nudgeSyncDelay(st, -1);
     } else if (vk == VK_OEM_6) {
         nudgeSyncDelay(st, +1);
-    } else if (vk == 'C' && st.activeDetailMarker().valid()) {
-        performQuickCollect(st);
-    } else if (vk == 'G' && st.activeDetailMarker().valid()) {
-        performQuickTeleport(st, bridge);
+    } else if (is(KeyAction::Source)) {
+        int next = (static_cast<int>(st.cfg.source) + 1) % 3;
+        executeButton(st, bridge, tel, BTN_SRC_GAMERSKY + next);
+    } else if (is(KeyAction::Collect)) {
+        if (st.activeDetailMarker().valid()) performQuickCollect(st);
+    } else if (is(KeyAction::Teleport)) {
+        if (st.activeDetailMarker().valid()) performQuickTeleport(st, bridge);
     } else if (vk == 'H') {
         executeButton(st, bridge, tel, BTN_HIDE_COLLECTED);
     }

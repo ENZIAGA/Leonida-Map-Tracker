@@ -1954,6 +1954,163 @@ int main(int argc, char** argv) {
             CHECK(!many.waiting() && many.cachedCount() == 0);
         }
 
+        // The mod's own icons (data/arcade_icons.txt, icons/arcade_atlas.png)
+        {
+            auto& mg = st.data.mapgenie;
+            auto catOf = [&](int id) { return &mg.categories[mg.catIdToIndex.at(id)]; };
+            lmap::Category* books = catOf(29120);
+            lmap::Category* trains = catOf(29038);
+            const lmap::IconRect trainRect = trains->ownRect;
+            trains->ownRect = {};  // as a category added by its source, not drawn yet
+            CHECK(icons.ownAtlas() != nullptr);
+            CHECK(books->ownRect.valid() && !trains->ownRect.valid());
+            CHECK(icons.art(lmap::MapSource::MapGenie, books).own &&
+                  icons.art(lmap::MapSource::MapGenie, books).atlas == icons.ownAtlas());
+            CHECK(!icons.art(lmap::MapSource::MapGenie, trains).own &&
+                  icons.art(lmap::MapSource::MapGenie, trains).atlas == icons.mapgenieAtlas());
+            CHECK(icons.art(lmap::MapSource::Gamersky, nullptr).atlas == icons.gamerskyAtlas());
+            trains->ownRect = trainRect;
+            int served = 0;
+            const auto atlasSize = icons.ownAtlas()->GetPixelSize();
+            for (const auto* ds : {&st.data.gamersky, &st.data.mapgenie}) {
+                for (const auto& c : ds->categories) {
+                    if (!c.ownRect.valid()) continue;
+                    ++served;
+                    CHECK(static_cast<UINT>(c.ownRect.x + c.ownRect.w) <= atlasSize.width &&
+                          static_cast<UINT>(c.ownRect.y + c.ownRect.h) <= atlasSize.height);
+                }
+            }
+            CHECK(served == static_cast<int>(st.data.gamersky.categories.size() + st.data.mapgenie.categories.size()));  // every one
+
+            // A place outside the picture, a damaged table, no table or no picture: the source's icon
+            const lmap::IconRect good = books->ownRect;
+            books->ownRect = {static_cast<int>(atlasSize.width) - 10, 0, 160, 160};
+            CHECK(!icons.art(lmap::MapSource::MapGenie, books).own);
+            books->ownRect = {2147483000, 0, 2147483000, 160};
+            CHECK(!icons.art(lmap::MapSource::MapGenie, books).own);
+            books->ownRect = good;
+            const auto table = std::filesystem::temp_directory_path() / "leonida_own_icons.txt";
+            {
+                std::ofstream f(table, std::ios::trunc);
+                f << "# note\n\nmg 29120 1 2 3 4\r\nmg 29120 1 2\nmg abc 1 2 3 4\nxx 29120 5 5 5 5\nmg 1 1 2 3 4\n"
+                     "mg 29120 -8 0 9 9\nmg 29120 0 0 0 9\n\xff\xfe\n";
+            }
+            CHECK(st.data.loadOwnIcons(table) == 1 && books->ownRect.x == 1 && books->ownRect.h == 4);
+            std::filesystem::remove(table);
+            CHECK(st.data.loadOwnIcons(table) == 0);
+            CHECK(st.data.loadOwnIcons(assetsDir / "data" / "arcade_icons.txt") == served && books->ownRect.x == good.x);
+            lmap::IconAtlasManager none;
+            CHECK(!none.init(std::filesystem::temp_directory_path() / "leonida_no_such_folder", d2dCtx.Get()));
+            CHECK(!none.art(lmap::MapSource::MapGenie, books).own && none.art(lmap::MapSource::MapGenie, books).atlas == nullptr);
+
+            // Three styles, one layout; the choice is kept in the .ini, an unknown one changes nothing
+            ID2D1Bitmap* styles[lmap::Config::kIconStyles] = {};
+            for (int i = 0; i < lmap::Config::kIconStyles; ++i) {
+                icons.setStyle(i);
+                styles[i] = icons.ownAtlas();
+                CHECK(styles[i] != nullptr && styles[i]->GetPixelSize().width == atlasSize.width &&
+                      styles[i]->GetPixelSize().height == atlasSize.height);
+                CHECK(icons.art(lmap::MapSource::MapGenie, books).atlas == styles[i]);
+            }
+            CHECK(styles[0] != styles[1] && styles[1] != styles[2] && styles[0] != styles[2]);
+            icons.setStyle(0);
+            {
+                const auto ini = std::filesystem::temp_directory_path() / "leonida_icon_style.ini";
+                for (int i = 0; i < lmap::Config::kIconStyles; ++i) {
+                    lmap::Config written, read;
+                    written.iconStyle = i;
+                    written.save(ini);
+                    CHECK(read.load(ini) && read.iconStyle == i);
+                }
+                { std::ofstream f(ini, std::ios::trunc); f << "[display]\nicon_style=cubist\n"; }
+                lmap::Config odd;
+                odd.load(ini);
+                CHECK(odd.iconStyle == 0);
+                std::filesystem::remove(ini);
+            }
+
+            // Prepared or drawn directly, the same picture; no disc behind it
+            lmap::PinSprites own;
+            CHECK(own.init(d2dCtx.Get()));
+            auto shoot = [&](bool prepared, float radius) {
+                d2dCtx->SetTarget(directBmp.Get());
+                d2dCtx->BeginDraw();
+                d2dCtx->Clear(D2D1::ColorF(0, 0, 0, 0));
+                if (prepared) own.draw(d2dCtx.Get(), icons.ownAtlas(), books, 80.0f, 80.0f, radius, false, 1.0f, true);
+                else lmap::PinSprites::drawBody(d2dCtx.Get(), brush.Get(), icons.ownAtlas(), books, 80.0f, 80.0f, radius, 1.0f, 1.0f, 1.0f, true);
+                d2dCtx->EndDraw();
+                return readPixels(directBmp.Get());
+            };
+            shoot(true, 13.5f);
+            own.buildPending();
+            const auto prepared = shoot(true, 13.5f), direct = shoot(false, 13.5f);
+            CHECK(prepared.size() == direct.size() && !direct.empty());
+            double off = 0.0;
+            for (std::size_t i = 0; i < direct.size(); ++i) off += std::abs(static_cast<int>(prepared[i]) - static_cast<int>(direct[i]));
+            CHECK(off / static_cast<double>(direct.size()) <= 4.0);
+            CHECK(direct[(80 * 160 + 80) * 4 + 3] > 200);         // the book
+            CHECK(direct[(65 * 160 + 65) * 4 + 3] < 20);          // its corner stays clear
+            std::printf("[PASS] Own icons: %d categories, the others keep their source's, damaged table ignored\n", served);
+
+            // Time to prepare every icon of a source, old then new
+            for (const bool mine : {false, true}) {
+                lmap::PinSprites timed;
+                CHECK(timed.init(d2dCtx.Get()));
+                d2dCtx->SetTarget(rt.Get());
+                const auto t0 = std::chrono::steady_clock::now();
+                do {
+                    timed.beginFrame();
+                    d2dCtx->BeginDraw();
+                    for (const auto& c : mg.categories) {
+                        if (!c.ownRect.valid()) continue;
+                        timed.draw(d2dCtx.Get(), mine ? icons.ownAtlas() : icons.mapgenieAtlas(), &c, 80.0f, 80.0f, 11.0f, false, 1.0f, mine);
+                    }
+                    d2dCtx->EndDraw();
+                    timed.buildPending();
+                } while (timed.waiting());
+                std::printf("       %s icons prepared in %.1f ms\n", mine ? "own" : "source",
+                            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+            }
+
+            // And 600 drawn directly, as on the very first frame of the map
+            for (const bool mine : {false, true}) {
+                d2dCtx->SetTarget(rt.Get());
+                const auto t0 = std::chrono::steady_clock::now();
+                d2dCtx->BeginDraw();
+                for (int i = 0; i < 600; ++i) {
+                    lmap::PinSprites::drawBody(d2dCtx.Get(), brush.Get(), mine ? icons.ownAtlas() : icons.mapgenieAtlas(), books,
+                                               40.0f + static_cast<float>(i % 40) * 40.0f, 40.0f + static_cast<float>(i / 40) * 40.0f,
+                                               11.0f, 0.84f, 0.9f, 1.0f, mine);
+                }
+                d2dCtx->EndDraw();
+                std::printf("       600 %s icons drawn directly in %.1f ms\n", mine ? "own" : "source",
+                            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+            }
+
+            // To be looked at: every category at the sizes of the map
+            if (std::getenv("LEONIDA_SHOTS")) {
+                d2dCtx->SetTarget(rt.Get());
+                d2dCtx->BeginDraw();
+                d2dCtx->Clear(D2D1::ColorF(0, 0, 0, 0));
+                float y = 30.0f;
+                for (const float radius : {7.5f, 9.0f, 11.0f, 13.5f, 20.25f, 27.0f}) {
+                    float x = 30.0f;
+                    for (const auto& c : mg.categories) {
+                        if (!c.ownRect.valid()) continue;
+                        const bool first = std::none_of(static_cast<const lmap::Category*>(mg.categories.data()), static_cast<const lmap::Category*>(&c), [&](const lmap::Category& o) {
+                            return o.ownRect.x == c.ownRect.x && o.ownRect.y == c.ownRect.y && o.ownRect.valid(); });
+                        if (!first) continue;
+                        lmap::PinSprites::drawBody(d2dCtx.Get(), brush.Get(), icons.ownAtlas(), &c, x, y, radius, 1.0f, 1.0f, 1.0f, true);
+                        x += radius * 2.0f + 10.0f;
+                        if (x > 1880.0f) { x = 30.0f; y += radius * 2.0f + 12.0f; }
+                    }
+                    y += radius * 2.0f + 22.0f;
+                }
+                d2dCtx->EndDraw();
+                saveShot(d2dCtx.Get(), rt.Get(), "arcade-sizes");
+            }
+        }
+
         d2dCtx->SetTarget(rt.Get());
         std::printf("[PASS] Pin sprites match the direct drawing (mean diff %.2f)\n", meanDiff);
     }
@@ -1961,6 +2118,7 @@ int main(int argc, char** argv) {
     // Test every language across all 3 tabs, including the language and sync delay buttons.
     st.menuOpen = true;
     st.pinnedMarker = {lmap::MapSource::Gamersky, 0};
+    st.settingsOpen = {false, false, false, false, true};  // the delay is in the last section
     bool foundSyncMinus = false, foundSyncPlus = false, foundLangBtn = false;
     for (const char* lang : {"zh", "en", "fr", "ru", "es"}) {  // es: no file, English shown
         st.cfg.uiLanguage = lang;
@@ -2122,7 +2280,7 @@ int main(int argc, char** argv) {
 
         CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Markers);
         CHECK(lmap::setupChoices(st).size() == 3);  // nothing to keep on a new installation
-        CHECK(lmap::setupPageCount(st) == 7 && lmap::setupPageIndex(st) == 1);
+        CHECK(lmap::setupPageCount(st) == 8 && lmap::setupPageIndex(st) == 1);
         CHECK(click(C0 + 1) && st.data.mapgenie.categories.front().enabled && std::filesystem::exists(st.data.filtersPath));
         bool every = true;
         for (const auto& c : st.data.mapgenie.categories) every = every && c.enabled;
@@ -2132,7 +2290,17 @@ int main(int argc, char** argv) {
         CHECK(!every);
 
         input.onKeyDown(st, bridge, tel, VK_RETURN);
-        CHECK(page() == Step::Minimap && lmap::setupPageIndex(st) == 2);  // no Filter page unless wanted
+        CHECK(page() == Step::Style && lmap::setupPageIndex(st) == 2);  // no Filter page unless wanted
+        CHECK(lmap::setupChoices(st).size() == 3 && lmap::setupChoices(st)[0].active);
+        CHECK(click(C0 + 2) && st.cfg.iconStyle == 2);
+        input.onKeyDown(st, bridge, tel, VK_UP);
+        CHECK(st.cfg.iconStyle == 1);
+        {
+            lmap::Config kept;
+            CHECK(kept.load(st.iniPath) && kept.iconStyle == 1);
+        }
+        CHECK(icons.ownAtlas() == icons.art(lmap::MapSource::MapGenie, &st.data.mapgenie.categories[st.data.mapgenie.catIdToIndex.at(29120)]).atlas);
+        st.cfg.iconStyle = 0;
         input.onKeyDown(st, bridge, tel, VK_LEFT);
         CHECK(page() == Step::Markers);
         {
@@ -2141,7 +2309,7 @@ int main(int argc, char** argv) {
             const auto hadPresets = st.data.presets;
             st.data.presets.clear();
             st.data.presetsPath = tmpDir / "presets.txt";
-            CHECK(click(C0 + lmap::kMarkersCreate) && lmap::setupPageCount(st) == 8);
+            CHECK(click(C0 + lmap::kMarkersCreate) && lmap::setupPageCount(st) == 9);
             CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Filter);
             CHECK(lmap::setupChoices(st).size() == st.data.mapgenie.groups.size() && !lmap::anyFamilyShown(st));
             CHECK(st.setupFilterName == L"Mon filtre");
@@ -2158,7 +2326,7 @@ int main(int argc, char** argv) {
             input.onKeyDown(st, bridge, tel, VK_RETURN);
             CHECK(!st.setupNaming && page() == Step::Filter);
             input.onKeyDown(st, bridge, tel, VK_RETURN);
-            CHECK(page() == Step::Minimap && st.data.presets.size() == 1 && st.data.presets[0].name == L"Banane N");
+            CHECK(page() == Step::Style && st.data.presets.size() == 1 && st.data.presets[0].name == L"Banane N");
             CHECK(st.data.presetShown(0) && std::filesystem::exists(st.data.presetsPath));
             input.onKeyDown(st, bridge, tel, VK_LEFT);
             CHECK(page() == Step::Filter);  // back on it, then forward: replaced, not doubled
@@ -2620,6 +2788,7 @@ int main(int argc, char** argv) {
             {"sync delay", [&] { st.cfg.autoSync = false; st.cfg.syncDelayMs += 5; }},
             {"language", [&] { st.cfg.uiLanguage = "xx"; }},
             {"icon size", [&] { st.cfg.iconScale = 1.5f; }},
+            {"icon style", [&] { st.cfg.iconStyle = 2; }},
             {"player", [&] { tel.wx += 1.0; }},
             {"fade", [&] { tel.screenFadedOut = !tel.screenFadedOut; }},
             {"interior", [&] { st.nativeMap.inInterior = !st.nativeMap.inInterior; }},
@@ -2661,6 +2830,230 @@ int main(int argc, char** argv) {
         st.nativeMap = oldMap;
         tel = oldTel;
         std::printf("[PASS] Still map: drawn once, and again at any change\n");
+    }
+
+    {
+        // Keys chosen in the settings, with real clicks and keys
+        using namespace lmap;
+        for (UINT vk = 1; vk < 0xFF; ++vk) CHECK(Config::parseKeyName(Config::keyName(vk), 0) == vk);
+        CHECK(Config::keyLabel("F9") == L"F9" && Config::keyLabel("none") == L"\x2013" && !Config::keyLabel("0xDE").empty());
+        const auto tmpDir = std::filesystem::temp_directory_path() / "leonidanativemap_keys_test";
+        std::filesystem::remove_all(tmpDir);
+        std::filesystem::create_directories(tmpDir);
+        const auto oldIni = st.iniPath, oldBase = st.baseDir, oldProgress = st.data.progressPath;
+        const Config oldCfg = st.cfg;
+        const auto oldMap = st.nativeMap;
+        st.baseDir = assetsDir;
+        st.iniPath = tmpDir / "test.ini";
+        st.data.progressPath = tmpDir / "progress.json";
+        st.cfg = Config{};
+        st.cfg.parseKeys();
+        st.cfg.source = MapSource::MapGenie;
+        st.nativeMap.active = true;
+        st.menuOpen = true;
+        st.setupOpen = false;
+        st.hoveredMarker = st.pinnedMarker = {};
+        st.activeTab = MenuTab::Settings;
+        SharedBridge bridge;
+        InputController input;
+        input.setCallbacks([&](bool open) { st.menuOpen = open; st.leavePresetEditing(); });
+        auto draw = [&] { ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f); };
+        auto key = [&](UINT vk) { input.onKeyDown(st, bridge, tel, vk); };
+        auto clickRow = [&](int setting) {
+            draw();
+            for (size_t i = 0; i < st.menuRows.size(); ++i) {
+                if (st.menuRows[i].settingId != setting) continue;
+                st.listScroll = std::clamp(i * 31.0f, 0.0f, st.listMaxScroll);
+                input.onLButtonDown(st, bridge, tel, st.listRect.left + 40.0f, st.listRect.top + i * 31.0f + 15.0f - st.listScroll);
+                draw();
+                return true;
+            }
+            return false;
+        };
+        st.settingsOpen.fill(true);
+        const int menu = SET_KEY_0 + static_cast<int>(KeyAction::Menu), collect = SET_KEY_0 + static_cast<int>(KeyAction::Collect);
+
+        CHECK(clickRow(collect) && st.keyCapture == static_cast<int>(KeyAction::Collect) && st.typingText());
+        saveShot(d2dCtx.Get(), rt.Get(), "touches-choix");
+        key('N');  // the menu's own: refused, and the menu stays
+        CHECK(st.keyCapture >= 0 && st.menuOpen && st.cfg.quickCollectKey == 'C');
+        for (UINT vk : {VK_SHIFT, VK_RETURN, VK_UP, VK_OEM_4}) key(vk);
+        CHECK(st.keyCapture >= 0 && st.cfg.quickCollectKey == 'C');
+        key(VK_F9);
+        CHECK(st.keyCapture < 0 && st.cfg.quickCollectKey == VK_F9 && st.cfg.quickCollectKeyName == "F9");
+        CHECK(st.typingText());  // the same press, coming through ViceHook, does nothing
+        st.animTime += 0.5;
+        CHECK(!st.typingText());
+        CHECK(clickRow(collect));
+        key(VK_ESCAPE);
+        CHECK(st.keyCapture < 0 && st.menuOpen && st.cfg.quickCollectKey == VK_F9);
+
+        // No key at all, except for the menu: nothing would open it any more
+        CHECK(clickRow(collect));
+        key(VK_BACK);
+        CHECK(st.cfg.quickCollectKey == 0 && st.keyCapture < 0);
+        CHECK(clickRow(menu));
+        key(VK_BACK);
+        CHECK(st.cfg.menuKey == 'N' && st.keyCapture >= 0);
+        key(0xDE);  // a key without a name of its own
+        CHECK(st.cfg.menuKey == 0xDE);
+        Config written;
+        CHECK(written.load(st.iniPath) && written.quickCollectKey == 0 && written.menuKey == 0xDE && written.quickTeleportKey == 'G');
+
+        // A click elsewhere gives up, the menu closing too
+        CHECK(clickRow(collect) && clickRow(SET_SHOW_BANNER) && st.keyCapture < 0);
+        CHECK(clickRow(SET_KEYS_RESET) && st.cfg.menuKey == 'N' && st.cfg.quickCollectKey == 'C' && st.cfg.quickSourceKeyName == "TAB");
+
+        // The open menu uses the keys chosen
+        st.animTime += 0.5;
+        st.pinnedMarker = {MapSource::MapGenie, 5};
+        const bool before = st.data.getMarker(st.pinnedMarker)->collectedCached;
+        st.cfg.setKey(KeyAction::Collect, 'K');
+        st.cfg.setKey(KeyAction::Source, 'J');
+        key('C');
+        key(VK_TAB);
+        CHECK(st.data.getMarker(st.pinnedMarker)->collectedCached == before && st.cfg.source == MapSource::MapGenie);
+        key('K');
+        CHECK(st.data.getMarker(st.pinnedMarker)->collectedCached != before);
+        draw();
+        saveShot(d2dCtx.Get(), rt.Get(), "touches-reglages");
+        key('K');
+        key('J');
+        CHECK(st.data.getMarker(st.pinnedMarker)->collectedCached == before && st.cfg.source == MapSource::Both);
+
+        st.menuOpen = false;
+        st.pinnedMarker = {};
+        st.toastTimer = 0.0;
+        st.iniPath = oldIni;
+        st.baseDir = oldBase;
+        st.data.progressPath = oldProgress;
+        st.cfg = oldCfg;
+        st.nativeMap = oldMap;
+        std::filesystem::remove_all(tmpDir);
+        std::printf("[PASS] Keys chosen in the settings: taken, refused, removed, saved, used by the open menu\n");
+    }
+
+    // The theme: one click at the top of the settings, icons and menus follow; the settings in sections
+    {
+        const auto oldCfg = st.cfg;
+        const auto oldIni = st.iniPath;
+        const auto oldBase = st.baseDir;
+        st.baseDir = assetsDir;
+        st.iniPath = std::filesystem::temp_directory_path() / "leonidanativemap_theme_test.ini";
+        lmap::SharedBridge bridge;
+        lmap::InputController input;
+        st.menuOpen = true;
+        st.setupOpen = false;
+        st.nativeMap.active = true;
+        st.cfg.source = lmap::MapSource::MapGenie;
+        st.cfg.hideCollected = false;
+        st.cfg.showMapBanner = st.cfg.showTracker = true;
+        st.cfg.iconStyle = 2;
+        st.data.mapgenie.applyPresetCoreCollectibles();
+        st.activeTab = lmap::MenuTab::Settings;
+        st.settingsOpen = {true, true, false, false, false};
+        st.listScroll = 0.0f;
+        auto draw = [&] { for (int i = 0; i < 40; ++i) ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f); };
+        auto click = [&](float x, float y) {
+            input.onLButtonDown(st, bridge, tel, x, y);
+            st.mouseX = st.mouseY = 0.0f;
+            draw();
+        };
+        auto theme = [&](int i) {
+            for (const auto& b : st.buttons) {
+                if (b.id != lmap::BTN_THEME_0 + i) continue;
+                if (b.rect.right > st.menuRect.right || b.rect.bottom > st.listRect.top) return false;
+                click((b.rect.left + b.rect.right) * 0.5f, (b.rect.top + b.rect.bottom) * 0.5f);
+                return st.cfg.iconStyle == i;
+            }
+            return false;
+        };
+        auto settings = [&] {
+            return std::count_if(st.menuRows.begin(), st.menuRows.end(), [](const auto& r) { return r.kind == lmap::MenuListRow::Kind::SettingItem; });
+        };
+        draw();
+        const auto atFirst = settings();
+        for (int s = 0; s < lmap::OverlayAppState::kSettingSections; ++s) {  // each title opens and closes its section
+            const auto before = settings();
+            for (int twice = 0; twice < 2; ++twice) {
+                const auto row = std::find_if(st.menuRows.begin(), st.menuRows.end(),
+                    [&](const auto& r) { return r.kind == lmap::MenuListRow::Kind::Section && r.groupIdx == s; });
+                CHECK(row != st.menuRows.end());
+                click(st.listRect.left + 60.0f, st.listRect.top + (row - st.menuRows.begin()) * 31.0f - st.listScroll + 15.0f);
+                CHECK((settings() != before) == (twice == 0));
+            }
+        }
+        CHECK(settings() == atFirst);
+        st.settingsOpen.fill(true);
+        draw();
+        CHECK(settings() == 26);  // none lost
+
+        // What is written can be read in every theme
+        const auto light = [](uint32_t rgb) {
+            const auto part = [](uint32_t v) { const double s = v / 255.0; return s <= 0.03928 ? s / 12.92 : std::pow((s + 0.055) / 1.055, 2.4); };
+            return 0.2126 * part((rgb >> 16) & 0xFF) + 0.7152 * part((rgb >> 8) & 0xFF) + 0.0722 * part(rgb & 0xFF);
+        };
+        const auto contrast = [&](uint32_t a, uint32_t b) {
+            const double x = light(a), y = light(b);
+            return (std::max(x, y) + 0.05) / (std::min(x, y) + 0.05);
+        };
+        for (int l = 0; l < lmap::kUiLooks; ++l) {
+            const auto look = static_cast<lmap::UiLook>(l);
+            const uint32_t panel = lmap::themed(look, 0x0B101C);
+            for (uint32_t ink : {0xFFFFFFu, 0xE8F1FFu, 0xC8D6EAu, 0x8FA5C8u, 0x7C8CA8u, 0x7084A6u, 0x38E8FFu, 0x38D9A9u, 0xFFAA3Bu, 0xFFD166u, 0xFF5E7Eu}) {
+                const double ratio = contrast(lmap::themed(look, ink), panel);
+                if (ratio < 4.5) std::fprintf(stderr, "theme %d: %06X is hard to read (%.1f)\n", l, ink, ratio);
+                CHECK(ratio >= 4.5);
+            }
+            for (const auto& c : st.data.mapgenie.categories) {
+                const double ratio = contrast(lmap::inkOn(look, c.rgb), panel);
+                if (ratio < 3.0) std::fprintf(stderr, "theme %d: family %06X is hard to read (%.1f)\n", l, c.rgb, ratio);
+                CHECK(ratio >= 3.0);
+            }
+        }
+
+        st.settingsOpen = {true, true, false, false, false};
+        for (int style = 0; style < lmap::Config::kIconStyles; ++style) {
+            st.activeTab = lmap::MenuTab::Settings;
+            draw();
+            CHECK(theme(style));
+            CHECK(!st.visiblePins.empty());
+            const std::string n = std::to_string(style);
+            for (const std::string lang : {"fr", "en", "ru", "zh"}) {
+                st.texts.load(assetsDir / "data" / "lang", lang);
+                draw();
+                saveShot(d2dCtx.Get(), rt.Get(), "theme-" + n + "-reglages-" + lang);
+            }
+            st.texts.load(assetsDir / "data" / "lang", "fr");
+            st.pinnedMarker = {lmap::MapSource::MapGenie, 700};
+            st.activeTab = lmap::MenuTab::Filters;
+            st.showToast(L"Filtres appliqués : essai", 5.0);
+            draw();
+            saveShot(d2dCtx.Get(), rt.Get(), "theme-" + n + "-filtres");
+            st.activeTab = lmap::MenuTab::Progress;
+            draw();
+            saveShot(d2dCtx.Get(), rt.Get(), "theme-" + n + "-100");
+            st.toastTimer = 0.0;
+            st.pinnedMarker = {};
+            const auto filters = lmap::shownInAll(st);
+            lmap::startSetup(st, false);
+            for (int step : {1, 3, 8}) {
+                st.setupStep = step;
+                draw();
+                saveShot(d2dCtx.Get(), rt.Get(), "theme-" + n + "-guide-" + std::to_string(step));
+            }
+            st.setupOpen = false;
+            CHECK(lmap::shownInAll(st) == filters);
+        }
+        lmap::Config kept;
+        CHECK(kept.load(st.iniPath) && kept.iconStyle == 2);
+        std::filesystem::remove(st.iniPath);
+        st.iniPath = oldIni;
+        st.baseDir = oldBase;
+        st.cfg = oldCfg;
+        st.menuOpen = false;
+        st.texts.load(assetsDir / "data" / "lang", "en");
+        std::printf("[PASS] Themes: chosen in one click, kept, readable, icons and menus drawn in four languages; settings in sections\n");
     }
 
     // Test optional nearby gameplay HUD

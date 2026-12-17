@@ -128,19 +128,19 @@ public:
     // Draws the pin as one bitmap. Returns false when no sprite is ready
     // yet (it is queued for buildPending): the caller draws directly.
     bool draw(ID2D1DeviceContext* dc, ID2D1Bitmap* atlas, const Category* cat,
-              float x, float y, float radius, bool collected, float alpha) {
+              float x, float y, float radius, bool collected, float alpha, bool own = false) {
         if (!ready() || !dc) return false;
         const int tier = pinSpriteTier(radius);
         if (tier != m_lastTier) {
             m_lastTier = tier;
             evictFarTiers();
         }
-        const auto [it, fresh] = m_cache.try_emplace(Key{cat, atlas, tier, collected});
+        const auto [it, fresh] = m_cache.try_emplace(Key{cat, atlas, tier, collected, own});
         if (it->second.state == State::Failed) return false;  // stays direct
         ID2D1Bitmap* sprite = it->second.bitmap.Get();
         if (!sprite) {
             m_waiting = true;
-            const auto last = m_latest.find(Key{cat, atlas, 0, collected});
+            const auto last = m_latest.find(Key{cat, atlas, 0, collected, own});
             if (last != m_latest.end()) sprite = last->second.Get();
             if (fresh) {
                 m_pending.push_back(it->first);
@@ -172,7 +172,7 @@ public:
             if (it == m_cache.end() || it->second.state != State::Queued) continue;
             it->second.bitmap = makeSprite(key);
             it->second.state = it->second.bitmap ? State::Ready : State::Failed;  // no retry loop
-            if (it->second.bitmap) m_latest[Key{key.cat, key.atlas, 0, key.collected}] = it->second.bitmap;
+            if (it->second.bitmap) m_latest[Key{key.cat, key.atlas, 0, key.collected, key.own}] = it->second.bitmap;
         }
         m_pending.erase(m_pending.begin(), m_pending.begin() + static_cast<std::ptrdiff_t>(done));
         m_bare -= std::min(m_bare, done);
@@ -182,7 +182,21 @@ public:
     // can never drift apart. Alphas are final (already scaled).
     static void drawBody(ID2D1DeviceContext* dc, ID2D1SolidColorBrush* brush, ID2D1Bitmap* atlas,
                          const Category* cat, float x, float y, float radius,
-                         float bgAlpha, float ringAlpha, float iconAlpha) {
+                         float bgAlpha, float ringAlpha, float iconAlpha, bool own = false) {
+        if (own) {
+            // The mod's own icon: no disc, its family's colour is in the picture. Same room on the map
+            // as the disc and its ring. The atlas is far larger than the pin: shrunk with the good
+            // filter, or its square pixels would come out uneven.
+            const float half = radius + 1.6f + 0.65f;
+            const D2D1_RECT_F dst = D2D1::RectF(x - half, y - half, x + half, y + half);
+            const D2D1_RECT_F src = D2D1::RectF(
+                static_cast<float>(cat->ownRect.x),
+                static_cast<float>(cat->ownRect.y),
+                static_cast<float>(cat->ownRect.x + cat->ownRect.w),
+                static_cast<float>(cat->ownRect.y + cat->ownRect.h));
+            dc->DrawBitmap(atlas, &dst, iconAlpha, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC, &src);
+            return;
+        }
         const uint32_t col = cat ? cat->rgb : 0x38E8FF;
         if (atlas && cat && cat->iconRect.valid()) {
             brush->SetColor(rgba(0x0A0E17, bgAlpha));
@@ -223,9 +237,10 @@ private:
         ID2D1Bitmap* atlas = nullptr;
         int tier = 0;
         bool collected = false;
+        bool own = false;  // atlas is the mod's own
 
         bool operator==(const Key& o) const {
-            return cat == o.cat && atlas == o.atlas && tier == o.tier && collected == o.collected;
+            return cat == o.cat && atlas == o.atlas && tier == o.tier && collected == o.collected && own == o.own;
         }
     };
 
@@ -282,7 +297,7 @@ private:
         m_dc->Clear(D2D1::ColorF(0, 0, 0, 0));
         const bool atlasCase = key.atlas && key.cat && key.cat->iconRect.valid();
         const PinSpriteAlphas a = pinSpriteBakedAlphas(key.collected, atlasCase);
-        drawBody(m_dc.Get(), m_brush.Get(), key.atlas, key.cat, 0.0f, 0.0f, radius, a.bg, a.ring, a.icon);
+        drawBody(m_dc.Get(), m_brush.Get(), key.atlas, key.cat, 0.0f, 0.0f, radius, a.bg, a.ring, a.icon, key.own);
         if (key.collected) drawBadge(m_dc.Get(), m_brush.Get(), 0.0f, 0.0f, radius, a.badge);
         const HRESULT hr = m_dc->EndDraw();
         m_dc->SetTarget(nullptr);

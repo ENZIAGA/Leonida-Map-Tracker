@@ -636,7 +636,7 @@ void OverlayWindow::threadMain() {
         if (!m_state.newerVersion.empty() && !updateTold && canTell && m_state.toastTimer <= 0.0) {
             updateTold = true;
             m_state.showToast(m_state.texts.text("update.available") + m_state.newerVersion +
-                              L"  ·  [" + MapDataStore::utf8ToWide(m_state.cfg.menuKeyName) + L"]", 5.0);
+                              L"  ·  [" + m_state.actionLabel(KeyAction::Menu) + L"]", 5.0);
         }
         // New installation: the guide comes by itself with the first map
         if (!m_state.cfg.setupDone && !setupOffered && mapOpenSec > 0.8 && m_visible && !m_state.menuOpen) {

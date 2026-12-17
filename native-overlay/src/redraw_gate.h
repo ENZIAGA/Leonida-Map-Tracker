@@ -48,6 +48,7 @@ private:
         MapSource source = MapSource::MapGenie;
         bool overlayEnabled = false, banner = false, tracker = false, hideCollected = false, detailOnHover = false;
         int syncDelay = 0, trackerCorner = 0;
+        int iconStyle = 0;
         float trackerX = 0.0f, trackerY = 0.0f, iconScale = 0.0f, opacity = 0.0f;
         double offsetX = 0.0, offsetY = 0.0;
         std::string language;
@@ -62,7 +63,7 @@ private:
                    source == o.source && overlayEnabled == o.overlayEnabled && banner == o.banner && tracker == o.tracker &&
                    hideCollected == o.hideCollected && detailOnHover == o.detailOnHover && syncDelay == o.syncDelay &&
                    trackerCorner == o.trackerCorner && trackerX == o.trackerX && trackerY == o.trackerY &&
-                   iconScale == o.iconScale && opacity == o.opacity && offsetX == o.offsetX && offsetY == o.offsetY &&
+                   iconScale == o.iconScale && iconStyle == o.iconStyle && opacity == o.opacity && offsetX == o.offsetX && offsetY == o.offsetY &&
                    language == o.language;
         }
     };
@@ -98,6 +99,7 @@ private:
         p.trackerX = st.cfg.trackerX;
         p.trackerY = st.cfg.trackerY;
         p.iconScale = st.cfg.iconScale;
+        p.iconStyle = st.cfg.iconStyle;
         p.opacity = st.cfg.overlayOpacity;
         p.offsetX = st.cfg.offsetWx;
         p.offsetY = st.cfg.offsetWy;

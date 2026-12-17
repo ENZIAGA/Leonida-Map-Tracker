@@ -16,8 +16,11 @@ enum class MapSource : int {
 };
 
 
+// What has a key of its own, chosen in the settings
+enum class KeyAction : int { Menu, Overlay, Collect, Teleport, Source, Count };
+constexpr int kKeyActions = static_cast<int>(KeyAction::Count);
+
 struct Config {
-    // Keyboard-only hotkeys (no gamepad bindings)
     UINT menuKey          = 'N';     // Open/close Control Menu
     UINT overlayToggleKey = 'O';     // Show/hide markers on native game map
     UINT quickCollectKey  = 'C';     // Toggle collected on hovered marker (on native map)
@@ -51,6 +54,9 @@ struct Config {
     float trackerY         = -1.0f;
     int trackerCorner      = 1;  // 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right
     float iconScale        = 1.0f;
+    static constexpr int kIconStyles = 3;
+    static const char* iconStyleName(int style);  // "neon", "arcade", "stickers": in the .ini and icons/<name>_atlas.png
+    int iconStyle          = 0;      // the mod's own icons: 0 neon, 1 arcade, 2 stickers
     float overlayOpacity   = 0.94f;
     float menuOpacity      = 0.94f;
     int syncDelayMs        = 40;     // Pipeline latency compensation in ms (-50..150, live-tunable via '[' / ']')
@@ -75,6 +81,15 @@ struct Config {
     bool unread = false;  // the file is there but could not be read: never written over with the defaults
 
     static UINT parseKeyName(const std::string& name, UINT fallback);
+    // "N", "F9", "TAB"; "0xDE" for a key without a name of its own
+    static std::string keyName(UINT vk);
+    // As shown to the player: the 0x.. ones as printed on their keyboard
+    static std::wstring keyLabel(const std::string& name);
+
+    UINT key(KeyAction a) const;
+    const std::string& keyNameOf(KeyAction a) const;
+    void setKey(KeyAction a, UINT vk);
+    void resetKeys();
 };
 
 // Absent: a new player. Damaged: what could be saved of it was, the damaged file is kept under another name.
