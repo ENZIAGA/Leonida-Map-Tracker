@@ -2538,6 +2538,60 @@ int main(int argc, char** argv) {
     }
 
     {
+        // A pinned card can always be left (#7): it used to stay for good once the menu was closed
+        const auto oldMap = st.nativeMap;
+        const bool oldHover = st.cfg.showDetailOnHover;
+        lmap::SharedBridge bridge;
+        lmap::InputController input;
+        int closed = 0;
+        input.setCallbacks([&](bool open) { if (!open) { ++closed; st.menuOpen = false; } });
+        const lmap::MarkerRef pinned{lmap::MapSource::MapGenie, 5}, other{lmap::MapSource::MapGenie, 3};
+        st.setupOpen = false;
+        st.buttons.clear();
+        st.menuRect = st.listRect = st.trackerRect = st.detailRect = {};
+        st.nativeMap.active = true;
+        st.cfg.showDetailOnHover = true;
+        st.visiblePins = {{pinned, 600.0f, 400.0f, false}, {other, 900.0f, 400.0f, false}};
+        st.hoveredMarker = {};
+        st.pinnedMarker = {};
+        st.menuOpen = true;
+
+        input.onLButtonDown(st, bridge, tel, 600.0f, 400.0f);
+        CHECK(st.pinnedMarker == pinned && closed == 0);
+        input.onMouseMove(st, 900.0f, 400.0f);  // menu open: the mouse may cross pins on its way to the card
+        CHECK(st.hoveredMarker == other && st.activeDetailMarker() == pinned);
+
+        st.menuOpen = false;  // menu closed: the pin under the mouse, then the pinned one again
+        CHECK(st.activeDetailMarker() == other);
+        st.cfg.showDetailOnHover = false;
+        CHECK(st.activeDetailMarker() == pinned);
+        st.cfg.showDetailOnHover = true;
+        st.hoveredMarker = {};
+        CHECK(st.activeDetailMarker() == pinned);
+
+        st.menuOpen = true;
+        st.detailScroll = 44.0f;
+        input.onLButtonDown(st, bridge, tel, 1200.0f, 800.0f);  // empty map: unpinned first, menu closed next
+        CHECK(!st.pinnedMarker.valid() && closed == 0 && st.menuOpen && st.detailScroll == 0.0f);
+        input.onLButtonDown(st, bridge, tel, 1200.0f, 800.0f);
+        CHECK(closed == 1);
+
+        st.nativeMap.active = false;  // no map behind the menu: a pin found by search is kept for later
+        st.menuOpen = true;
+        st.pinnedMarker = pinned;
+        input.onLButtonDown(st, bridge, tel, 1200.0f, 800.0f);
+        CHECK(closed == 2 && st.pinnedMarker == pinned);
+
+        st.pinnedMarker = {};
+        st.hoveredMarker = {};
+        st.visiblePins.clear();
+        st.menuOpen = false;
+        st.cfg.showDetailOnHover = oldHover;
+        st.nativeMap = oldMap;
+        std::printf("[PASS] Pinned card: left by a click on the empty map, or by hovering with the menu closed\n");
+    }
+
+    {
         // A still map is drawn once; whatever changes the picture has it drawn again at once
         const lmap::Config oldCfg = st.cfg;
         const auto oldMap = st.nativeMap;

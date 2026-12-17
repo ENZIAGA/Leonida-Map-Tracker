@@ -2,6 +2,11 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## Prochaine version
+
+- **Fiche qui restait bloquée** : un clic sur une icône l'épingle, et sa fiche restait ensuite affichée même en survolant d'autres icônes. Menu fermé, on ne pouvait plus l'enlever. Maintenant, menu fermé, la fiche suit l'icône survolée, et l'épinglée revient ensuite. Menu ouvert, un clic dans le vide de la carte enlève l'épingle, un deuxième ferme le menu. Signalé par [MoeHero](https://github.com/MoeHero), cause trouvée par [Mathieux83](https://github.com/Mathieux83) ([signalement 7](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/7)).
+- Vérifié en jeu sous VODKA : la fiche au survol, et l'épingle enlevée par un clic dans le vide.
+
 ## 1.22 — 17 décembre 2026
 
 - **Touches communes avec [TrueKeys](https://github.com/FiveNine/truekeys)** (clavier et souris) : `N`, `C` et `Tab` faisaient deux choses à la fois. Le mod les nomme maintenant une fois à l'écran quand TrueKeys est installé, et `Tab` se change aussi, avec `quick_source_key` dans `LeonidaNativeMap.ini`. Les touches par défaut ne changent pas. Signalé par [MoeHero](https://github.com/MoeHero) ([signalement 7](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/7)).

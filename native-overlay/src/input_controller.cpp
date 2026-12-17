@@ -692,6 +692,11 @@ void InputController::onLButtonDown(OverlayAppState& st, SharedBridge& bridge, c
             st.detailScroll = 0.0f;
             return;
         }
+        if (st.pinnedMarker.valid()) {  // the empty map lets the pinned marker go first, then closes the menu
+            st.pinnedMarker = {};
+            st.detailScroll = 0.0f;
+            return;
+        }
     }
 
     if (m_onToggleMenu) m_onToggleMenu(false);
