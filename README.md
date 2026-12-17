@@ -207,7 +207,7 @@ Les icônes de la mini-carte se changent dans `LeonidaMap\data\minimap_icons.txt
 | | |
 |---|---|
 | Jeu | build `1794606036` (Xbox Series 1.0.2.1) uniquement |
-| Environnement | VODKA avec ViceHook 0.10.0 ou 0.3.3 (testés) ; LarpCity non testé |
+| Environnement | VODKA avec ViceHook 0.10.0 ou 0.3.3 (testés). Devrait aussi fonctionner sur les autres ports qui ont cette version du jeu et ViceHook, mais ce n'est pas testé : [dites-nous si c'est le cas](https://github.com/dimouch-design/Leonida-Map-Tracker/issues) |
 | Contrôles | clavier et souris ; manette pour parcourir la carte |
 | Autres mods | utilisé avec Kerosene et Dispatch Life sans conflit constaté |
 
@@ -278,6 +278,8 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 ### Installation
 
 **Requirements**: the game running under VODKA with **ViceHook** installed (`ViceHook.dll` in a `mods` folder).
+
+**Other ports**: it should also work on those that run the same game build (`1794606036`) with ViceHook, but this is not tested. [Tell us if it does](https://github.com/dimouch-design/Leonida-Map-Tracker/issues).
 
 **No `ViceHook.dll`?** It is a separate program, not included in our archive:
 
