@@ -1,32 +1,93 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="Leonida-Map-Tracker" width="100%">
+  <img src="docs/images/banner.png" alt="Leonida-Map-Tracker: collectibles and progress, on the game's own map" width="100%">
 </p>
 
 <p align="center">
-  <b>Version 1.21</b> ·
-  build du jeu <code>1794606036</code> ·
-  VODKA + ViceHook 0.10.0 ·
-  par <b>Dimouch-Mod</b><br>
-  <a href="#français">Français</a> · <a href="#english">English</a> · <a href="CHANGELOG.md">Journal des versions</a>
+  <b>Les objets à collectionner et votre progression, sur la carte du jeu elle-même.</b><br>
+  <i>Collectibles and your progress, on the game's own map.</i>
 </p>
 
-> **Version dérivée, non officielle.** Leonida-Map-Tracker est basé sur le projet original **LeonidaInteractiveMap 1.0.0** (MIT, © LeonidaInteractiveMap Contributors). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs. Le README d'origine est conservé dans [docs/README-upstream.md](docs/README-upstream.md).
->
-> *Unofficial derivative of LeonidaInteractiveMap 1.0.0, not maintained by its authors.*
+<p align="center">
+  <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest"><b>⬇️ Télécharger / Download</b></a> ·
+  <a href="#français">Français</a> ·
+  <a href="#english">English</a> ·
+  <a href="CHANGELOG.md">Journal des versions</a>
+</p>
+
+<p align="center">
+  <sub>Version 1.21 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook · par / by <b>Dimouch-Mod</b><br>
+  Version dérivée, non officielle, de LeonidaInteractiveMap 1.0.0 (<a href="#licences-and-credits">crédits</a>) · <i>Unofficial derivative, not maintained by the original authors</i></sub>
+</p>
 
 ---
 
 ## Français
 
-Un plugin `.asi` qui intègre les objets à collectionner et les points d'intérêt **à la carte du jeu elle-même, sur la grande carte comme sur la mini-carte**, en français, et qui **coche tout seul** ce que vous ramassez.
-
-- **Sur la grande carte** (carte de pause), les icônes du mod suivent la carte du jeu pendant les déplacements, à la souris comme à la manette.
-- **Sur la mini-carte**, ce sont **les propres repères du jeu**, avec ses icônes : le mod lui demande de les poser sur les objets les plus proches qu'il vous reste à trouver, et le jeu les dessine comme les siens (à activer dans le menu).
+Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt **sur la carte du jeu**, grande carte et mini-carte, et qui **coche tout seul** une grande partie de ce que vous trouvez.
 
 <p align="center">
   <img src="docs/images/carte-fiche-suivi.webp" alt="Carte du jeu avec les icônes du mod, la fiche d'une variante d'arme et le suivi de collecte" width="100%">
   <br><sub>La carte du jeu avec les icônes du mod, la fiche d'un objet et le suivi de collecte.</sub>
 </p>
+
+- 🗺️ **Plus de 4 000 marqueurs** sur la carte de pause, avec une fiche expliquée en français, à la souris comme à la manette.
+- ✅ **Coche automatique** : le mod demande au jeu ce que vous avez trouvé, y compris avant de l'installer pour beaucoup d'objets.
+- 💯 **Onglet 100 %** : ce que le jeu compte, ligne par ligne, et ce qu'il vous reste à faire.
+- 📍 **Mini-carte** : les objets manquants les plus proches, avec les propres repères du jeu (à activer).
+- 🔎 **Filtres, recherche, préréglages** et téléportation, depuis un menu dans le jeu.
+- 🌍 **Français, anglais, russe, chinois**, et [votre langue](TRADUIRE.md) si vous voulez l'ajouter.
+
+**Aller à** : [Installation](#installation) · [Raccourcis](#raccourcis) · [Fonctionnalités](#fonctionnalités) · [Ce qui se coche tout seul](#ce-qui-se-coche-tout-seul) · [Problèmes connus](#problèmes-connus)
+
+### Installation
+
+**Avant de commencer** : il faut le jeu lancé avec VODKA et **ViceHook** déjà installé (un fichier `ViceHook.dll` dans un dossier `mods`). Sans ViceHook, le mod ne se charge pas.
+
+**Pas de `ViceHook.dll` ?** C'est un programme séparé, qui n'est pas dans notre archive :
+
+- **Le télécharger** : `ViceHook-<version>-windows-x64.zip` sur la [page officielle de ViceHook](https://github.com/0x000NULL/vicehook/releases/latest) (section *Assets*).
+- **L'installer** : jeu fermé, extraire l'archive et lancer `install.bat`. Il trouve le dossier `mods` et y place `ViceHook.dll`.
+- **Version** : le mod est testé avec ViceHook 0.10.0 (version officielle) et 0.3.3 (copie fournie avec Kerosene 0.11).
+
+1. **Fermer le jeu.**
+2. **Télécharger** le fichier `Leonida-Map-Tracker-<version>.zip` de la dernière version sur la page [Releases](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest) (section *Assets*).
+3. **Extraire** l'archive (clic droit, *Extraire tout*).
+4. **Ouvrir le dossier `mods` du jeu** : celui qui contient `ViceHook.dll`, en général `<dossier de VODKA>\mods`.
+5. **Copier dedans** les deux éléments du dossier `mods` de l'archive : le fichier `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
+6. **Lancer le jeu**, charger une partie et **ouvrir la carte** : les marqueurs apparaissent. La touche `N` ouvre le menu.
+
+```text
+<dossier de VODKA>\
+└── mods\
+    ├── ViceHook.dll                (déjà présent)
+    ├── LeonidaNativeMap.asi        (copié)
+    └── LeonidaMap\                 (copié)
+        ├── data\                   cartes, textes par langue (lang\), table des objets du jeu, icônes de la mini-carte
+        └── icons\                  icônes des marqueurs
+```
+
+<details>
+<summary><b>Mise à jour, vérification, désinstallation, VISE</b></summary>
+
+- **Avec VISE** (un autre chargeur) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Signalé par un utilisateur, pas testé par l'auteur.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.21`.
+- **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
+- **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer. Même chose pour une ancienne copie du mod gardée sous un autre nom en `.asi` : elle serait lancée aussi.
+- **Votre progression** est dans `LeonidaMap\progress.json`, avec une copie de secours à côté (`progress.json.bak`). Pour repartir de zéro, supprimer les deux, jeu fermé.
+- **Désinstaller** : supprimer `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
+
+</details>
+
+### Raccourcis
+
+| Touche | Action |
+|---|---|
+| `N` | Ouvrir ou fermer le menu (filtres, recherche, réglages) |
+| `O` | Afficher ou masquer les icônes du mod sur la carte |
+| `C` | Marquer le point survolé comme collecté |
+| `G` | Se téléporter au point survolé |
+| `Tab` | Changer de source (MapGenie, Gamersky, les deux) |
+| `[` / `]` | Ajuster le délai de synchronisation de la carte (±5 ms) |
 
 ### Fonctionnalités
 
@@ -63,7 +124,15 @@ Le mod demande au jeu lui-même ce que vous avez trouvé, sans autre plugin. Ce 
 <img src="docs/images/mini-carte-reperes.png" alt="Mini-carte avec les repères du mod" align="right" width="340">
 
 - Le jeu affiche lui-même sur sa mini-carte les **5, 10 ou 20 objets non collectés les plus proches** (dans un rayon de 300 m).
-- **Une icône par famille**, prise parmi celles du jeu :
+- **Une icône par famille**, prise parmi celles du jeu (liste plus bas).
+- Un objet ramassé ou coché perd son repère, et le suivant le plus proche en reçoit un.
+- Sur la grande carte, la **fiche du jeu** donne le **nom de l'arme** pour les variantes d'armes (par exemple « 1922 L'argenté »), « Pick-up » pour le reste.
+- Réglage « Repères sur la mini-carte » dans le menu, **désactivé par défaut**.
+
+<br clear="right">
+
+<details>
+<summary><b>Les icônes de la mini-carte, famille par famille</b></summary>
 
 | Famille | Icône |
 |---|---|
@@ -87,11 +156,7 @@ Le mod demande au jeu lui-même ce que vous avez trouvé, sans autre plugin. Ce 
 | Flamants | cœur |
 | Style : montres, vêtements, looks de magazine | lunettes de soleil |
 
-- Un objet ramassé ou coché perd son repère, et le suivant le plus proche en reçoit un.
-- Sur la grande carte, la **fiche du jeu** donne le **nom de l'arme** pour les variantes d'armes (par exemple « 1922 L'argenté »), « Pick-up » pour le reste.
-- Réglage « Repères sur la mini-carte » dans le menu, **désactivé par défaut**.
-
-<br clear="right">
+</details>
 
 <p align="center">
   <img src="docs/images/fiche-jeu-arme.png" alt="Fiche du jeu sur un repère d'arme : 1922 L'argenté" width="70%">
@@ -105,7 +170,16 @@ Le mod demande au jeu lui-même ce que vous avez trouvé, sans autre plugin. Ce 
 
 ### Ce qui se coche tout seul
 
-Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a été, ou rien du tout. Le comportement dépend donc de la famille.
+Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a été, ou rien du tout. Le comportement dépend donc de la famille. En bref :
+
+- **Tout seul, même ce que vous aviez trouvé avant le mod** : cartes, flamants, boîtes à livres, doublons, armes uniques, opérations illégales, cascades, braquages, drones, défis de course, stands de tir.
+- **Tout seul, mais seulement à partir de maintenant** : magazines, livres et BD, art urbain, montres, météorites, base jumps, méditation, distributeurs remorquables, labos.
+- **À la main** : distributeurs ordinaires, contacts, véhicules remarquables et le reste.
+
+Il y a des exceptions, données dans le tableau.
+
+<details>
+<summary><b>Voir le tableau, famille par famille</b></summary>
 
 | Famille | Déjà ramassé avant le mod | Ramassé ensuite |
 |---|---|---|
@@ -128,59 +202,23 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 | Distributeurs ordinaires, contacts | ✋ à la main | ✋ à la main |
 | Véhicules remarquables, le reste | ✋ à la main | ✋ à la main |
 
-À savoir :
+</details>
+
+<details>
+<summary><b>À savoir : délai, armes, titres en plusieurs exemplaires…</b></summary>
+
 - **Délai** : comptez de quelques secondes à une minute entre le ramassage et le cochage. Restez à proximité : le cochage par proximité prend le marqueur le plus proche de vous.
 - **Un titre, plusieurs emplacements** : un magazine, un livre ou une BD peut figurer à plusieurs endroits de la carte, mais le jeu ne compte qu'un exemplaire par titre. Les autres emplacements d'un titre déjà trouvé sont à cocher à la main.
 - **Armes** : une arme seulement visible en boutique n'est pas cochée, il faut la posséder. Celles de l'autre personnage s'ajoutent quand on passe sur lui.
 - Un point décoché à la main alors que le jeu le déclare trouvé sera recoché.
 - **Le mod apprend** : quand il coche un objet par proximité (à 25 m au plus), il retient quel code du jeu correspond à quel marqueur, dans `LeonidaMap\learned_items.txt`. Au chargement suivant, cet objet est coché directement, même si la progression a été perdue. Une ligne fausse peut être supprimée.
 
-### Installation
-
-**Avant de commencer** : il faut le jeu lancé avec VODKA et **ViceHook** déjà installé (un fichier `ViceHook.dll` dans un dossier `mods`). Sans ViceHook, le mod ne se charge pas.
-
-**Pas de `ViceHook.dll` ?** C'est un programme séparé, qui n'est pas dans notre archive :
-
-- **Le télécharger** : `ViceHook-<version>-windows-x64.zip` sur la [page officielle de ViceHook](https://github.com/0x000NULL/vicehook/releases/latest) (section *Assets*).
-- **L'installer** : jeu fermé, extraire l'archive et lancer `install.bat`. Il trouve le dossier `mods` et y place `ViceHook.dll`.
-- **Version** : le mod est testé avec ViceHook 0.10.0 (version officielle) et 0.3.3 (copie fournie avec Kerosene 0.11).
-
-1. **Fermer le jeu.**
-2. **Télécharger** le fichier `Leonida-Map-Tracker-<version>.zip` de la dernière version sur la page [Releases](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest) (section *Assets*).
-3. **Extraire** l'archive (clic droit, *Extraire tout*).
-4. **Ouvrir le dossier `mods` du jeu** : celui qui contient `ViceHook.dll`, en général `<dossier de VODKA>\mods`.
-5. **Copier dedans** les deux éléments du dossier `mods` de l'archive : le fichier `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
-6. **Lancer le jeu**, charger une partie et **ouvrir la carte** : les marqueurs apparaissent. La touche `N` ouvre le menu.
-
-```text
-<dossier de VODKA>\
-└── mods\
-    ├── ViceHook.dll                (déjà présent)
-    ├── LeonidaNativeMap.asi        (copié)
-    └── LeonidaMap\                 (copié)
-        ├── data\                   cartes, textes par langue (lang\), table des objets du jeu, icônes de la mini-carte
-        └── icons\                  icônes des marqueurs
-```
-
-- **Avec VISE** (un autre chargeur) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Signalé par un utilisateur, pas testé par l'auteur.
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.21`.
-- **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
-- **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer. Même chose pour une ancienne copie du mod gardée sous un autre nom en `.asi` : elle serait lancée aussi.
-- **Votre progression** est dans `LeonidaMap\progress.json`, avec une copie de secours à côté (`progress.json.bak`). Pour repartir de zéro, supprimer les deux, jeu fermé.
-- **Désinstaller** : supprimer `LeonidaNativeMap.asi` et le dossier `LeonidaMap`.
-
-### Raccourcis
-
-| Touche | Action |
-|---|---|
-| `N` | Ouvrir ou fermer le menu (filtres, recherche, réglages) |
-| `O` | Afficher ou masquer les icônes du mod sur la carte |
-| `C` | Marquer le point survolé comme collecté |
-| `G` | Se téléporter au point survolé |
-| `Tab` | Changer de source (MapGenie, Gamersky, les deux) |
-| `[` / `]` | Ajuster le délai de synchronisation de la carte (±5 ms) |
+</details>
 
 ### Réglages utiles
+
+<details>
+<summary><b>Voir les réglages et leurs clés</b></summary>
 
 Tout se règle dans le menu (`N`, onglet Réglages). Les réglages sont enregistrés dans `LeonidaMap\LeonidaNativeMap.ini` :
 
@@ -196,10 +234,13 @@ Tout se règle dans le menu (`N`, onglet Réglages). Les réglages sont enregist
 
 Les icônes de la mini-carte se changent dans `LeonidaMap\data\minimap_icons.txt`, une ligne par famille.
 
+</details>
+
 ### Problèmes connus
 
 - **L'écran devient noir quand j'ouvre la carte** : une autre fenêtre (Discord, une notification…) est passée devant le jeu. Un clic ou Alt+Tab le fait revenir ; fermer Discord pendant la partie règle le problème. Ce n'est pas le mod.
 - **Un objet ramassé ne se coche pas** : vérifiez sa famille dans le tableau ci-dessus. Pour un magazine, un livre ou une BD, l'emplacement est peut-être un autre exemplaire d'un titre déjà trouvé.
+- **Une touche fait deux choses à la fois avec [TrueKeys](https://github.com/FiveNine/truekeys)** : `N` et `C` servent aux deux mods. Jeu fermé, choisissez d'autres touches dans `LeonidaMap\LeonidaNativeMap.ini`, par exemple `menu_key=F9` et `quick_collect_key=K`.
 - **Rien ne s'affiche** : vérifiez la ligne `Initializing LeonidaNativeMap` dans `mods\ViceHook.log` et le build du jeu (`1794606036` uniquement).
 
 ### Compatibilité
@@ -209,7 +250,7 @@ Les icônes de la mini-carte se changent dans `LeonidaMap\data\minimap_icons.txt
 | Jeu | build `1794606036` (Xbox Series 1.0.2.1) uniquement |
 | Environnement | VODKA avec ViceHook 0.10.0 ou 0.3.3 (testés). Devrait aussi fonctionner sur les autres ports qui ont cette version du jeu et ViceHook, mais ce n'est pas testé : [dites-nous si c'est le cas](https://github.com/dimouch-design/Leonida-Map-Tracker/issues) |
 | Contrôles | clavier et souris ; manette pour parcourir la carte |
-| Autres mods | utilisé avec Kerosene et Dispatch Life sans conflit constaté |
+| Autres mods | utilisé avec Kerosene et Dispatch Life sans conflit constaté ; touches communes avec TrueKeys (voir ci-dessus) |
 
 Sur un autre build, l'affichage sur la carte, la synchronisation et les repères se désactivent. Testé sur une seule machine.
 
@@ -229,12 +270,65 @@ Sur un autre build, l'affichage sur la carte, la synchronisation et les repères
 
 ## English
 
-A `.asi` plugin that puts collectibles and points of interest **into the game's own map, on the pause map and on the minimap alike**, and **ticks what you pick up by itself**.
+A `.asi` plugin that puts collectibles and points of interest **on the game's own map**, pause map and minimap alike, and **ticks much of what you find by itself**.
 
-- **On the pause map**, the mod's icons follow the game's map as you pan, with the mouse or the controller.
-- **On the minimap**, they are **the game's own blips**, with its own icons: the mod asks the game to place them on the nearest items you still have to find, and the game draws them like its own (turn it on in the menu).
+<p align="center">
+  <img src="docs/images/carte-fiche-suivi.webp" alt="The game's map with the mod's icons, an item's card and the collection tracker" width="100%">
+  <br><sub>The game's map with the mod's icons, an item's card and the collection tracker (interface in French here, also in English).</sub>
+</p>
 
-Interface in French, English, Russian or Chinese, and open to more: every language is a plain text file you can translate with an AI and propose (see [TRADUIRE.md](TRADUIRE.md#translating-leonida-map-tracker)).
+- 🗺️ **4,000+ markers** on the pause map, each with a detailed card, with the mouse or the controller.
+- ✅ **Automatic ticking**: the mod asks the game what you have found, for many items even before you installed it.
+- 💯 **100% tab**: what the game counts, line by line, and what you have left to do.
+- 📍 **Minimap**: the nearest missing items, shown with the game's own blips (turn it on in the menu).
+- 🔎 **Filters, search, presets** and teleport, from a menu inside the game.
+- 🌍 **English, French, Russian, Chinese**, and [your language](TRADUIRE.md#translating-leonida-map-tracker) if you want to add it: each one is a plain text file.
+
+**Jump to**: [Installation](#installation-1) · [Keys](#keys) · [Features](#features) · [What gets ticked automatically](#what-gets-ticked-automatically) · [Known issues](#known-issues)
+
+### Installation
+
+**Requirements**: the game running under VODKA with **ViceHook** installed (`ViceHook.dll` in a `mods` folder).
+
+**Other ports**: it should also work on those that run the same game build (`1794606036`) with ViceHook, but this is not tested. [Tell us if it does](https://github.com/dimouch-design/Leonida-Map-Tracker/issues).
+
+**No `ViceHook.dll`?** It is a separate program, not included in our archive:
+
+- **Download it**: `ViceHook-<version>-windows-x64.zip` from the [official ViceHook page](https://github.com/0x000NULL/vicehook/releases/latest) (*Assets* section).
+- **Install it**: with the game closed, extract the archive and run `install.bat`. It finds the `mods` folder and puts `ViceHook.dll` there.
+- **Version**: the mod is tested with ViceHook 0.10.0 (official release) and 0.3.3 (the copy shipped with Kerosene 0.11).
+
+1. **Close the game.**
+2. **Download** the `Leonida-Map-Tracker-<version>.zip` file of the latest version from the [Releases](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest) page (*Assets* section).
+3. **Extract** the archive.
+4. **Open the game's `mods` folder**: the one holding `ViceHook.dll`, usually `<VODKA folder>\mods`.
+5. **Copy into it** both items of the archive's `mods` folder: `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
+6. **Start the game**, load a save and **open the map**. `N` opens the menu.
+
+<details>
+<summary><b>Updating, checking, uninstalling, VISE</b></summary>
+
+- **With VISE** (another loader): copy the same items into the `plugins` folder instead of `mods`. Reported by a user, not tested by the author.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.21`.
+- **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
+- **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present, and any older copy of this mod kept under another `.asi` name: it would be loaded too.
+- **Your progress** is in `LeonidaMap\progress.json`, with a backup beside it (`progress.json.bak`). To start again from zero, delete both with the game closed.
+- **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
+
+</details>
+
+### Keys
+
+| Key | Action |
+|---|---|
+| `N` | Open or close the menu (filters, search, settings) |
+| `O` | Show or hide the mod's icons on the map |
+| `C` | Mark the hovered point as collected |
+| `G` | Teleport to the hovered point |
+| `Tab` | Switch source (MapGenie, Gamersky, both) |
+| `[` / `]` | Map sync delay (±5 ms) |
+
+If the icons lag behind or run ahead while the map moves, try **Automatic Sync Delay** in the settings.
 
 ### Features
 
@@ -250,7 +344,23 @@ Interface in French, English, Russian or Chinese, and open to more: every langua
   <br><sub>The 100% tab, a line chosen (only what is left of it is shown) and the 100% filter. The mod's menu drawn outside the game, with the figures of a real save.</sub>
 </p>
 
+<p align="center">
+  <img src="docs/images/mini-carte-reperes.png" alt="Minimap with the mod's blips" width="340">
+  <br><sub>The nearest missing items on the game's minimap, with its own icons.</sub>
+</p>
+
 ### What gets ticked automatically
+
+Depending on the family, the game says which item was found, only that one was, or nothing at all. In short:
+
+- **By itself, even what you found before the mod**: cards, flamingos, book swaps, doubloons, unique weapons, illegal operations, stunts, robberies, drones, race challenges, shooting ranges.
+- **By itself, but only from now on**: magazines, books and comics, street art, watches, meteorites, base jumps, meditation, towable ATMs, labs.
+- **By hand**: ordinary ATMs, contacts, standout vehicles and the rest.
+
+There are exceptions, given in the table.
+
+<details>
+<summary><b>See the table, family by family</b></summary>
 
 | Family | Collected before the mod | Collected afterwards |
 |---|---|---|
@@ -273,42 +383,26 @@ Interface in French, English, Russian or Chinese, and open to more: every langua
 | Ordinary ATMs, contacts | ✋ by hand | ✋ by hand |
 | Standout vehicles, the rest | ✋ by hand | ✋ by hand |
 
+</details>
+
 Allow a few seconds to a minute after a pickup, and stay close: proximity ticking takes the marker nearest to you. A magazine, book or comic title may appear at several places on the map, but the game counts one copy per title. When the mod ticks an item by proximity (within 25 m), it remembers which game id matches which marker in `LeonidaMap\learned_items.txt`, so that item is ticked straight away at the next load.
-
-### Installation
-
-**Requirements**: the game running under VODKA with **ViceHook** installed (`ViceHook.dll` in a `mods` folder).
-
-**Other ports**: it should also work on those that run the same game build (`1794606036`) with ViceHook, but this is not tested. [Tell us if it does](https://github.com/dimouch-design/Leonida-Map-Tracker/issues).
-
-**No `ViceHook.dll`?** It is a separate program, not included in our archive:
-
-- **Download it**: `ViceHook-<version>-windows-x64.zip` from the [official ViceHook page](https://github.com/0x000NULL/vicehook/releases/latest) (*Assets* section).
-- **Install it**: with the game closed, extract the archive and run `install.bat`. It finds the `mods` folder and puts `ViceHook.dll` there.
-- **Version**: the mod is tested with ViceHook 0.10.0 (official release) and 0.3.3 (the copy shipped with Kerosene 0.11).
-
-1. **Close the game.**
-2. **Download** the `Leonida-Map-Tracker-<version>.zip` file of the latest version from the [Releases](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest) page (*Assets* section).
-3. **Extract** the archive.
-4. **Open the game's `mods` folder**: the one holding `ViceHook.dll`, usually `<VODKA folder>\mods`.
-5. **Copy into it** both items of the archive's `mods` folder: `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
-6. **Start the game**, load a save and **open the map**. `N` opens the menu.
-
-- **With VISE** (another loader): copy the same items into the `plugins` folder instead of `mods`. Reported by a user, not tested by the author.
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.21`.
-- **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
-- **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present, and any older copy of this mod kept under another `.asi` name: it would be loaded too.
-- **Your progress** is in `LeonidaMap\progress.json`, with a backup beside it (`progress.json.bak`). To start again from zero, delete both with the game closed.
-- **Uninstalling**: delete `LeonidaNativeMap.asi` and the `LeonidaMap` folder.
-
-### Keys
-
-`N` menu · `O` show or hide the mod's icons · `C` mark the hovered point as collected · `G` teleport to it · `Tab` switch source · `[` / `]` map sync delay (±5 ms). If the icons lag behind or run ahead while the map moves, try **Automatic Sync Delay** in the settings.
 
 ### Known issues
 
 - **The screen turns black when opening the map**: another window (Discord, a notification…) came in front of the game. Click or Alt+Tab brings it back; closing Discord while playing fixes it. Not caused by the mod.
+- **One key does two things with [TrueKeys](https://github.com/FiveNine/truekeys)**: `N` and `C` are used by both mods. With the game closed, pick other keys in `LeonidaMap\LeonidaNativeMap.ini`, for example `menu_key=F9` and `quick_collect_key=K`.
 - **Nothing shows up**: check for the `Initializing LeonidaNativeMap` line in `mods\ViceHook.log` and the game build (`1794606036` only).
+
+### Compatibility
+
+| | |
+|---|---|
+| Game | build `1794606036` (Xbox Series 1.0.2.1) only |
+| Environment | VODKA with ViceHook 0.10.0 or 0.3.3 (tested). Other ports with this build and ViceHook should work, [tell us if they do](https://github.com/dimouch-design/Leonida-Map-Tracker/issues) |
+| Controls | keyboard and mouse; controller to browse the map |
+| Other mods | used with Kerosene and Dispatch Life, no conflict seen; keys shared with TrueKeys (see above) |
+
+On another build, the map display, the game sync and the blips switch themselves off. Tested on one machine only.
 
 ### Privacy and safety
 
@@ -326,6 +420,8 @@ Visual Studio Build Tools 2022 (MSVC x64): run `build-fr\compile-local.cmd`, the
 - [Logard0](https://github.com/Logard0): safer teleport, automatic sync delay and Russian interface, adapted from [Leonida-Map-Tracker-3D](https://github.com/Logard0/Leonida-Map-Tracker-3D).
 
 ## Licences and credits
+
+Leonida-Map-Tracker is an **unofficial derivative** of **LeonidaInteractiveMap 1.0.0** (MIT, © LeonidaInteractiveMap Contributors). It is not the original project and is not maintained by its authors. The original README is kept in [docs/README-upstream.md](docs/README-upstream.md).
 
 - **Code**: MIT, see [LICENSE](LICENSE). Original project © LeonidaInteractiveMap Contributors; Leonida-Map-Tracker changes © Dimouch-Mod.
 - **`assets/data/game_items.txt`**: generated from the game ids listed by [Save Garage](https://github.com/NotHGM/save-garage) (NotHGM), and therefore distributed under **GPL-3.0**, see [assets/data/game_items.LICENSE.md](assets/data/game_items.LICENSE.md).
