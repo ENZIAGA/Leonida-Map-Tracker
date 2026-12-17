@@ -125,6 +125,7 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
     st.viewH = viewH;
     st.buttons.clear();
     st.visiblePins.clear();
+    m_pinSprites.beginFrame();
     st.trackerRect = D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
 
     dc->BeginDraw();

@@ -16,6 +16,9 @@ public:
     void render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                 const PlayerTelemetry& tel, float viewW, float viewH);
 
+    // The last picture still has stand-ins for some pins: it must be drawn again even if nothing moves
+    bool pictureUnfinished() const { return m_pinSprites.waiting(); }
+
 private:
     void renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                              const PlayerTelemetry& tel);

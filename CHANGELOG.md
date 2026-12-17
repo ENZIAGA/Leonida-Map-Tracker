@@ -2,6 +2,11 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.21 — 17 décembre 2026
+
+- **Zoom sans à-coups** : en zoomant, toutes les icônes changent de taille et le mod les refaisait d'un coup. Il en prépare maintenant quelques-unes par image, et l'ancienne est étirée à la bonne taille en attendant. Avec beaucoup d'icônes, la pire image au zoom passe de 20 à 29 ms à 3 ms (mesuré hors du jeu, sur une machine). D'après une idée de [Mathieux83](https://github.com/Mathieux83) ([signalement 5](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/5)).
+- Vérifié en jeu : zooms rapides, icônes nettes à l'arrêt, icônes cochées et survol inchangés.
+
 ## 1.20 — 17 décembre 2026
 
 Version de corrections, après une relecture complète du mod. Mise à jour conseillée à tous.

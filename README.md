@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Version 1.20</b> ·
+  <b>Version 1.21</b> ·
   build du jeu <code>1794606036</code> ·
   VODKA + ViceHook 0.10.0 ·
   par <b>Dimouch-Mod</b><br>
@@ -163,7 +163,7 @@ Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a �
 ```
 
 - **Avec VISE** (un autre chargeur) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Signalé par un utilisateur, pas testé par l'auteur.
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.20`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.21`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et le dossier `data` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer. Même chose pour une ancienne copie du mod gardée sous un autre nom en `.asi` : elle serait lancée aussi.
 - **Votre progression** est dans `LeonidaMap\progress.json`, avec une copie de secours à côté (`progress.json.bak`). Pour repartir de zéro, supprimer les deux, jeu fermé.
@@ -293,7 +293,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 6. **Start the game**, load a save and **open the map**. `N` opens the menu.
 
 - **With VISE** (another loader): copy the same items into the `plugins` folder instead of `mods`. Reported by a user, not tested by the author.
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.20`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.21`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` folder (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present, and any older copy of this mod kept under another `.asi` name: it would be loaded too.
 - **Your progress** is in `LeonidaMap\progress.json`, with a backup beside it (`progress.json.bak`). To start again from zero, delete both with the game closed.
@@ -320,7 +320,7 @@ Visual Studio Build Tools 2022 (MSVC x64): run `build-fr\compile-local.cmd`, the
 
 ## Contributors
 
-- [Mathieux83](https://github.com/Mathieux83) (Star_Lore): faster pause map rendering ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4), [pull request 6](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/6)), smoother start of the map ([issue 5](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/5)) and the VISE install instructions ([issue 2](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/2)).
+- [Mathieux83](https://github.com/Mathieux83) (Star_Lore): faster pause map rendering ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4), [pull request 6](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/6)), smoother start of the map and smoother zoom ([issue 5](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/5)) and the VISE install instructions ([issue 2](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/2)).
 - [Logard0](https://github.com/Logard0): safer teleport, automatic sync delay and Russian interface, adapted from [Leonida-Map-Tracker-3D](https://github.com/Logard0/Leonida-Map-Tracker-3D).
 
 ## Licences and credits

@@ -702,7 +702,7 @@ void OverlayWindow::threadMain() {
             else if (m_state.menuOpen) setMenuMode(false);  // an invisible menu would keep the keyboard
         }
         const bool ready = m_visible && m_d2dCtx && m_swapChain;
-        if (ready && !m_redraw.needed(nowSec, m_state, tel, m_width, m_height)) {
+        if (ready && !m_redraw.needed(nowSec, m_state, tel, m_width, m_height) && !m_ui.pictureUnfinished()) {
             ++leftAsIs;
             LARGE_INTEGER due{};
             due.QuadPart = -40000;  // 4 ms

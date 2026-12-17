@@ -1,6 +1,8 @@
 #pragma once
 #include <d2d1_1.h>
 #include <wrl/client.h>
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -34,9 +36,11 @@ namespace lmap {
 // gives the same result as drawing the shapes directly with scaled alphas.
 //
 // Sprites are built after the frame that first needed them (buildPending,
-// called outside the main BeginDraw): that first frame draws the pin
-// directly, the next ones use the sprite. The cache keeps the current tier
-// and its neighbours only, so zooming does not grow it without bound.
+// called outside the main BeginDraw), a few per frame: a zoom step asks for
+// dozens at once. Meanwhile the pin's last sprite stands in, drawn at the
+// right size; without any, the pin is drawn directly. The cache keeps the
+// current tier and its neighbours only, so zooming does not grow it without
+// bound. Budget per frame by Mathieux83 (issue #5).
 
 inline int pinSpriteTier(float radius) {
     return static_cast<int>(std::lround(radius * 2.0f));
@@ -102,14 +106,24 @@ public:
 
     void shutdown() {
         m_cache.clear();
+        m_latest.clear();
         m_pending.clear();
+        m_bare = 0;
+        m_waiting = false;
         m_brush.Reset();
         m_dc.Reset();
         m_lastTier = -1;
     }
 
     bool ready() const { return m_dc && m_brush; }
-    std::size_t cachedCount() const { return m_cache.size(); }
+    std::size_t cachedCount() const {
+        return static_cast<std::size_t>(std::count_if(m_cache.begin(), m_cache.end(),
+                                                      [](const auto& e) { return e.second.state == State::Ready; }));
+    }
+
+    void beginFrame() { m_waiting = false; }
+    // The last frame was drawn without all its sprites: another one is due, even if nothing moves.
+    bool waiting() const { return m_waiting; }
 
     // Draws the pin as one bitmap. Returns false when no sprite is ready
     // yet (it is queued for buildPending): the caller draws directly.
@@ -121,34 +135,47 @@ public:
             m_lastTier = tier;
             evictFarTiers();
         }
-        const Key key{cat, atlas, tier, collected};
-        const auto it = m_cache.find(key);
-        if (it != m_cache.end()) {
-            if (!it->second) return false;  // creation failed before: stay direct
-            const float half = pinSpriteHalf(radius);
-            dc->DrawBitmap(it->second.Get(), D2D1::RectF(x - half, y - half, x + half, y + half),
-                           alpha, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
-            return true;
+        const auto [it, fresh] = m_cache.try_emplace(Key{cat, atlas, tier, collected});
+        if (it->second.state == State::Failed) return false;  // stays direct
+        ID2D1Bitmap* sprite = it->second.bitmap.Get();
+        if (!sprite) {
+            m_waiting = true;
+            const auto last = m_latest.find(Key{cat, atlas, 0, collected});
+            if (last != m_latest.end()) sprite = last->second.Get();
+            if (fresh) {
+                m_pending.push_back(it->first);
+                // First those drawn directly meanwhile, by far the slowest
+                if (!sprite) std::swap(m_pending.back(), m_pending[m_bare++]);
+            }
+            if (!sprite) return false;
         }
-        for (const Key& p : m_pending) {
-            if (p == key) return false;
-        }
-        m_pending.push_back(key);
-        return false;
+        const float half = pinSpriteHalf(radius);
+        dc->DrawBitmap(sprite, D2D1::RectF(x - half, y - half, x + half, y + half),
+                       alpha, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+        return true;
     }
 
-    // Builds the queued sprites. Call outside the main context's BeginDraw.
+    // Builds some of the queued sprites. Call outside the main context's BeginDraw.
     void buildPending() {
         if (!ready()) {
             m_pending.clear();
+            m_bare = 0;
             return;
         }
-        for (const Key& key : m_pending) {
-            if (m_cache.find(key) == m_cache.end()) {
-                m_cache[key] = makeSprite(key);  // null on failure: no retry loop
-            }
+        const auto start = std::chrono::steady_clock::now();
+        std::size_t done = 0;
+        while (done < m_pending.size()) {
+            const double spentMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+            if (done >= kMinPerFrame && spentMs > (done < m_bare ? kBareBudgetMs : kBudgetMs)) break;
+            const Key& key = m_pending[done++];
+            const auto it = m_cache.find(key);
+            if (it == m_cache.end() || it->second.state != State::Queued) continue;
+            it->second.bitmap = makeSprite(key);
+            it->second.state = it->second.bitmap ? State::Ready : State::Failed;  // no retry loop
+            if (it->second.bitmap) m_latest[Key{key.cat, key.atlas, 0, key.collected}] = it->second.bitmap;
         }
-        m_pending.clear();
+        m_pending.erase(m_pending.begin(), m_pending.begin() + static_cast<std::ptrdiff_t>(done));
+        m_bare -= std::min(m_bare, done);
     }
 
     // The pin body, shared by the direct drawing and the sprites so the two
@@ -219,14 +246,17 @@ private:
             a);
     }
 
+    // The size changed: what was queued for the old one is not wanted any more.
     void evictFarTiers() {
+        m_pending.clear();
+        m_bare = 0;
         if (m_cache.size() > 512) {
             m_cache.clear();
             return;
         }
         for (auto it = m_cache.begin(); it != m_cache.end();) {
             const int d = it->first.tier - m_lastTier;
-            if (d > 1 || d < -1) {
+            if (d > 1 || d < -1 || it->second.state == State::Queued) {
                 it = m_cache.erase(it);
             } else {
                 ++it;
@@ -263,8 +293,21 @@ private:
 
     Microsoft::WRL::ComPtr<ID2D1DeviceContext> m_dc;
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> m_brush;
-    std::unordered_map<Key, Microsoft::WRL::ComPtr<ID2D1Bitmap1>, KeyHash> m_cache;
-    std::vector<Key> m_pending;
+    enum class State { Queued, Ready, Failed };
+    struct Entry {
+        Microsoft::WRL::ComPtr<ID2D1Bitmap1> bitmap;
+        State state = State::Queued;
+    };
+    static constexpr std::size_t kMinPerFrame = 6;
+    static constexpr double kBudgetMs = 1.5;
+    static constexpr double kBareBudgetMs = 6.0;
+
+    std::unordered_map<Key, Entry, KeyHash> m_cache;
+    // Last sprite made of each pin, whatever its tier (tier 0 in the key)
+    std::unordered_map<Key, Microsoft::WRL::ComPtr<ID2D1Bitmap1>, KeyHash> m_latest;
+    std::vector<Key> m_pending;  // the first m_bare have no stand-in
+    std::size_t m_bare = 0;
+    bool m_waiting = false;
     int m_lastTier = -1;
     float m_dpiScale = 1.0f;
 };

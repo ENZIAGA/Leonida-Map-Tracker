@@ -1912,14 +1912,44 @@ int main(int argc, char** argv) {
         const std::size_t badgeIdx = (75 * 160 + 89) * 4;  // BGRA at (89, 75)
         CHECK(spritePx[badgeIdx + 1] > 120 && spritePx[badgeIdx + 1] > spritePx[badgeIdx + 2]);
 
-        // A far tier evicts the old one: the radius-10 sprite is queued again
-        d2dCtx->BeginDraw();
-        CHECK(!sprites.draw(d2dCtx.Get(), icons.mapgenieAtlas(), spriteCat, 80.0f, 80.0f, 20.0f, true, 1.0f));
-        CHECK(SUCCEEDED(d2dCtx->EndDraw()));
+        // Another size: the last sprite stands in at once, the right one comes next; then nothing waits
+        auto drawAt = [&](float radius) {
+            sprites.beginFrame();
+            d2dCtx->BeginDraw();
+            const bool drawn = sprites.draw(d2dCtx.Get(), icons.mapgenieAtlas(), spriteCat, 80.0f, 80.0f, radius, true, 1.0f);
+            d2dCtx->EndDraw();
+            return drawn;
+        };
+        CHECK(drawAt(10.0f) && !sprites.waiting());
+        CHECK(drawAt(20.0f) && sprites.waiting() && sprites.cachedCount() == 0);  // the far size was dropped
         sprites.buildPending();
-        d2dCtx->BeginDraw();
-        CHECK(!sprites.draw(d2dCtx.Get(), icons.mapgenieAtlas(), spriteCat, 80.0f, 80.0f, 10.0f, true, 1.0f));
-        CHECK(SUCCEEDED(d2dCtx->EndDraw()));
+        CHECK(sprites.cachedCount() == 1 && drawAt(20.0f) && !sprites.waiting());
+
+        // Many at once: a few per frame, all of them in the end
+        {
+            lmap::PinSprites many;
+            CHECK(many.init(d2dCtx.Get()));
+            const auto& cats = st.data.mapgenie.categories;
+            auto drawAll = [&](float radius) {
+                int direct = 0;
+                many.beginFrame();
+                d2dCtx->BeginDraw();
+                for (const auto& c : cats) direct += many.draw(d2dCtx.Get(), icons.mapgenieAtlas(), &c, 80.0f, 80.0f, radius, false, 1.0f) ? 0 : 1;
+                d2dCtx->EndDraw();
+                many.buildPending();
+                return direct;
+            };
+            CHECK(drawAll(10.0f) == static_cast<int>(cats.size()) && many.waiting() && many.cachedCount() >= 6);
+            int frames = 1;
+            while (many.waiting() && frames < 200) { drawAll(10.0f); ++frames; }
+            CHECK(!many.waiting() && many.cachedCount() == cats.size());
+            CHECK(drawAll(12.0f) == 0 && many.waiting());  // a zoom step: never the slow drawing again
+            for (int i = 0; i < 5; ++i) CHECK(drawAll(12.0f + static_cast<float>(i)) == 0);  // quicker than they are made
+            for (frames = 0; many.waiting() && frames < 200; ++frames) drawAll(16.0f);
+            CHECK(!many.waiting() && many.cachedCount() == cats.size());
+            many.shutdown();
+            CHECK(!many.waiting() && many.cachedCount() == 0);
+        }
 
         d2dCtx->SetTarget(rt.Get());
         std::printf("[PASS] Pin sprites match the direct drawing (mean diff %.2f)\n", meanDiff);
