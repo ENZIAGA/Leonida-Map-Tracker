@@ -1,4 +1,5 @@
 #include "native_map_cam.h"
+#include "game_build.h"
 #include "vicehook_dyn.h"
 #include <windows.h>
 #include <algorithm>
@@ -9,7 +10,6 @@ namespace lmap {
 
 namespace {
 
-constexpr uint32_t  kExpectedBuildTs         = 1794606036u;
 constexpr uintptr_t kRvaMapMgr               = 0x074FC260ull;
 constexpr uintptr_t kRvaEventHub             = 0x07F00518ull;
 constexpr uintptr_t kRvaNormToWorldFn        = 0x022DA8C0ull;
@@ -381,9 +381,9 @@ void NativeMapCamReader::init(void* gameBase, uint32_t gameVersion) {
         vh::log("NativeMapCam: getGameBase() returned null");
         return;
     }
-    if (gameVersion != 0 && gameVersion != kExpectedBuildTs) {
-        vh::log("NativeMapCam: unexpected build %u (expected %u); probing prologue anyway",
-                gameVersion, kExpectedBuildTs);
+    if (unsupportedGameBuild(gameVersion)) {
+        vh::log("NativeMapCam: game build %u is not supported (only %u): nothing is drawn on the map", gameVersion, kKnownGameBuild);
+        return;
     }
     m_verified = probeBuildPrologueSeh(m_base, &m_imageSize);
     vh::log("NativeMapCam: base=0x%llX size=0x%zX verified=%d (read-only, tear-free, latency-synced)",

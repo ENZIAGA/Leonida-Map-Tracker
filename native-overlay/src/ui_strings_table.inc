@@ -200,4 +200,10 @@ const UiStringDef kUiStrings[] = {
     {"ui.progress", L"100%"},
     {"input.preset_applied_progress", L"Filters applied: what is left for the 100%"},
     {"input.progress_needs_mapgenie", L"This filter needs the MapGenie source"},
+    {"game.unsupported", L"This game version is not supported yet"},
+    {"progress.unsupported", L"Not available with this game version"},
+    {"progress_file.lost", L"Progress file unreadable, a copy of it was kept"},
+    {"progress_file.not_saved", L"Progress not saved: disk full or folder protected?"},
+    {"progress_file.recovered", L"Progress file damaged: %d markers recovered"},
+    {"game.old_copy", L"Two copies of the mod: remove the old .asi from the folder"},
 };

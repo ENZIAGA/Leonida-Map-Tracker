@@ -13,6 +13,7 @@
 #include "native_map_cam.h"
 #include "redraw_gate.h"
 #include "shared_state.h"
+#include "single_instance.h"
 #include "tile_manager.h"
 #include "ui_renderer.h"
 
@@ -27,11 +28,14 @@ public:
     void stop(bool insideDllMain = false);
 
     const Config& config() const { return m_state.cfg; }
+    // Before start(): false while another copy of the mod is at work. Given back when the overlay thread ends.
+    bool claimInstance() { return m_instance.claim(); }
 
 private:
     void threadMain();
     bool createOverlayHwnd();
-    bool initGraphics(int width, int height);
+    bool initGraphics(int width, int height);  // all of it, or nothing
+    bool createGraphics(int width, int height);
     bool resizeSwapChain(int width, int height);
     void releaseGraphics();
 
@@ -74,6 +78,7 @@ private:
     UiRenderer m_ui;
     InputController m_input;
     RedrawGate m_redraw;
+    SingleInstance m_instance;
 
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_cleanupDone{true};

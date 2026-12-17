@@ -1,4 +1,6 @@
 #pragma once
+#include <cmath>
+#include <utility>
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -148,6 +150,51 @@ private:
     bool m_known = false;
     uint32_t m_last = 0;
 };
+
+// Finds that are ticked by the player's position, gathered over one pass of questions to the game. A player
+// makes one or two in that time; a crowd at once means another save was loaded: where the player stands
+// then says nothing about where they were found.
+struct PositionFind {
+    uint32_t hash = 0;
+    double wx = 0.0;
+    double wy = 0.0;
+    std::vector<std::pair<double, double>> trail;
+};
+class PassFinds {
+public:
+    static constexpr size_t kMostAtOnce = 4;
+    void add(PositionFind find) { m_finds.push_back(std::move(find)); }
+    bool tooMany() const { return m_finds.size() > kMostAtOnce; }
+    std::vector<PositionFind> take() { return std::exchange(m_finds, {}); }
+
+private:
+    std::vector<PositionFind> m_finds;
+};
+
+// Notices that another save is being played: what it holds must not be taken for finds made just now.
+class SaveWatch {
+public:
+    enum class Sign { None, Gap, Progress };  // Progress: seen after the fact, the finds since are doubtful
+
+    // Every tick. The player is missing while a save loads; a mere jump (fast travel) is the same save.
+    Sign player(bool valid) {
+        const bool gap = m_hadPlayer && !valid;
+        m_hadPlayer = valid;
+        return gap ? Sign::Gap : Sign::None;
+    }
+    // The game's completion figure: it never goes down in a save, nor up by leaps.
+    Sign completion(float total) {
+        if (total < 0.0f) return Sign::None;
+        const bool other = m_total >= 0.0f && (total < m_total - 0.001f || total > m_total + 3.0f);
+        m_total = total;
+        return other ? Sign::Progress : Sign::None;
+    }
+
+private:
+    bool m_hadPlayer = false;
+    float m_total = -1.0f;
+};
+
 // False for the kinds the game is asked about in another way.
 bool gameStatOf(const GameItem& item, GameStat& out);
 

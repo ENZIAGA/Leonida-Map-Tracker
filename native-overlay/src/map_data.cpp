@@ -1,5 +1,6 @@
 #include "map_data.h"
 #include "json_mini.h"
+#include "safe_file.h"
 #include "vicehook_dyn.h"
 #include <windows.h>
 #include <algorithm>
@@ -70,14 +71,14 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
 
     std::ifstream f(path, std::ios::binary);
     if (!f.is_open()) {
-        vh::log("Data file not found: %s", path.string().c_str());
+        vh::log("Data file not found: %s", MapDataStore::wideToUtf8(path.wstring()).c_str());
         return false;
     }
     std::ostringstream ss;
     ss << f.rdbuf();
     Json root;
     if (!Json::parse(ss.str(), root) || !root.isObject()) {
-        vh::log("Failed to parse JSON: %s", path.string().c_str());
+        vh::log("Failed to parse JSON: %s", MapDataStore::wideToUtf8(path.wstring()).c_str());
         return false;
     }
 
@@ -336,7 +337,15 @@ void Dataset::queryRect(double minTx, double minTy, double maxTx, double maxTy, 
 
 bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
     progressPath = baseDir / "progress.json";
-    progress.load(progressPath);
+    const ProgressLoad read = progress.load(progressPath);
+    if (read == ProgressLoad::Damaged) {
+        progressNotice = progress.collected.empty() ? ProgressNotice::Lost : ProgressNotice::Recovered;
+        progressRecovered = static_cast<int>(progress.collected.size());
+        vh::log("Progress: progress.json was damaged, a copy of it was kept beside it; %d marker(s) recovered", progressRecovered);
+    } else if (read == ProgressLoad::Locked) {
+        m_progressUnsaved = true;  // read, then saved, as soon as it can be
+        vh::log("Progress: progress.json is held by another program, nothing is written over it");
+    }
     bool ok1 = gamersky.loadFromJson(baseDir / "data" / "gamersky.json", MapSource::Gamersky, progress);
     bool ok2 = mapgenie.loadFromJson(baseDir / "data" / "mapgenie.json", MapSource::MapGenie, progress);
     filtersPath = baseDir / "filters.txt";
@@ -383,25 +392,18 @@ bool sameName(const std::wstring& a, const std::wstring& b) {
 // Written beside the file then swapped in, never left half written
 template <typename Write>
 bool writeTextFile(const std::filesystem::path& path, Write write) {
-    std::error_code ec;
-    std::filesystem::create_directories(path.parent_path(), ec);
-    std::filesystem::path tmp = path;
-    tmp += ".tmp";
-    {
-        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
-        if (!f.is_open()) return false;
-        write(f);
-        f.flush();
-        if (!f.good()) return false;
-    }
-    std::filesystem::rename(tmp, path, ec);
-    return !ec;
+    std::ostringstream f;
+    write(f);
+    return writeWholeFile(path, f.str());
 }
 }  // namespace
 
 bool MapDataStore::loadFilters(const std::filesystem::path& path) {
-    std::ifstream f(path, std::ios::binary);
-    if (!f.is_open()) return false;
+    std::string content;
+    const FileRead read = readWholeFile(path, content, 1000);
+    m_filtersLocked = read == FileRead::Locked;  // not read: never written over
+    if (read != FileRead::Read) return false;
+    std::istringstream f(content);
     std::map<std::string, bool> states;  // "<source>\t<group>\t<category>" -> shown
     std::string line;
     while (std::getline(f, line)) {
@@ -428,6 +430,7 @@ bool MapDataStore::loadFilters(const std::filesystem::path& path) {
 }
 
 bool MapDataStore::saveFilters(const std::filesystem::path& path) const {
+    if (m_filtersLocked) return false;
     return writeTextFile(path, [this](std::ostream& f) {
         f << "# LeonidaMap filters: <source> TAB <1 shown, 0 hidden> TAB <group> TAB <category>\n";
         for (const Dataset* ds : {&gamersky, &mapgenie}) {
@@ -442,8 +445,11 @@ bool MapDataStore::saveFilters(const std::filesystem::path& path) const {
 
 bool MapDataStore::loadPresets(const std::filesystem::path& path) {
     presets.clear();
-    std::ifstream f(path, std::ios::binary);
-    if (!f.is_open()) return false;
+    std::string content;
+    const FileRead read = readWholeFile(path, content, 1000);
+    m_presetsLocked = read == FileRead::Locked;  // not read: never written over
+    if (read != FileRead::Read) return false;
+    std::istringstream f(content);
     std::map<std::string, std::pair<bool, size_t>> index;  // key -> (MapGenie, category index)
     for (const Dataset* ds : {&gamersky, &mapgenie}) {
         for (size_t i = 0; i < ds->categories.size(); ++i) {
@@ -473,6 +479,7 @@ bool MapDataStore::loadPresets(const std::filesystem::path& path) {
 }
 
 bool MapDataStore::savePresets(const std::filesystem::path& path) const {
+    if (m_presetsLocked) return false;
     return writeTextFile(path, [this](std::ostream& f) {
         f << "# LeonidaMap filter presets: preset TAB <name>, then <source> TAB <group> TAB <category> for each one shown\n";
         for (const auto& p : presets) {
@@ -571,9 +578,26 @@ bool MapDataStore::toggleCollected(const MarkerRef& ref) {
         ds.categories[m->catIndex].collectedCount += nowCollected ? 1 : -1;
         if (ds.categories[m->catIndex].collectedCount < 0) ds.categories[m->catIndex].collectedCount = 0;
     }
-    std::lock_guard<std::mutex> lk(m_saveMtx);
-    progress.save(progressPath);
+    saveProgress();
     return nowCollected;
+}
+
+bool MapDataStore::saveProgress(int tries) {
+    std::lock_guard<std::mutex> lk(m_saveMtx);
+    const bool saved = progress.save(progressPath, tries);
+    if (progress.takeMerged()) {
+        for (Dataset* ds : {&gamersky, &mapgenie}) ds->recountCollected(progress);
+    }
+    if (saved && m_saveFailures > 0) vh::log("Progress: saved again");
+    if (!saved && m_saveFailures == 0) vh::log("Progress: progress.json could not be written, tried again every few seconds");
+    m_saveFailures = saved ? 0 : m_saveFailures + 1;
+    if (m_saveFailures == 3) progressNotice = ProgressNotice::NotSaved;  // not for a short hold by an antivirus
+    m_progressUnsaved = !saved;
+    return saved;
+}
+
+void MapDataStore::retryProgressSave() {
+    if (m_progressUnsaved) saveProgress(1);  // again soon: the icons do not wait for it
 }
 
 void MapDataStore::ensureKeyIndex() {
@@ -691,10 +715,7 @@ int MapDataStore::markCollectedKeys(const std::vector<std::string>& keys, bool s
         }
         ++added;
     }
-    if (added > 0 && saveToDisk) {
-        std::lock_guard<std::mutex> lk(m_saveMtx);
-        progress.save(progressPath);
-    }
+    if (added > 0 && saveToDisk) saveProgress();
     return added;
 }
 

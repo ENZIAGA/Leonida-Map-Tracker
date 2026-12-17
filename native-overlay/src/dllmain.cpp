@@ -11,7 +11,9 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
+#include "game_build.h"
 #include "game_sync.h"
 #include "overlay_window.h"
 #include "shared_state.h"
@@ -36,7 +38,7 @@ std::filesystem::path resolvePluginDataDir(HMODULE mod) {
 
 void onViceHookKey(DWORD key, WORD /*repeats*/, BYTE /*scanCode*/, BOOL /*isExtended*/,
                    BOOL /*isWithAlt*/, BOOL wasDownBefore, BOOL isUpNow) {
-    if (isUpNow || wasDownBefore) return;
+    if (isUpNow || wasDownBefore || g_bridge.shutdownRequested.load(std::memory_order_relaxed)) return;
     if (g_bridge.typingText.load(std::memory_order_acquire)) return;
     const auto& cfg = g_overlay.config();
     if (cfg.menuKey != 0 && key == cfg.menuKey) {
@@ -242,9 +244,57 @@ uint32_t joaat(const std::string& text) {
     return h;
 }
 
+// Minimap blips: one game blip on each of the nearest uncollected markers, created when a
+// marker enters the list and removed when it leaves it.
+struct LiveBlip {
+    int handle = 0;
+    uint64_t targetId = 0;
+    bool keep = false;
+};
+
+void removeBlip(int handle) {
+    // REMOVE_BLIP takes the address of the handle and zeroes it
+    alignas(16) uint64_t handleSlot[2] = {static_cast<uint32_t>(handle), 0};
+    vh::invoke<void>(vh::natives::ID_REMOVE_BLIP, reinterpret_cast<uint64_t>(handleSlot));
+}
+
+bool blipExists(int handle) {
+    return handle != 0 && vh::invoke<int>(vh::natives::ID_DOES_BLIP_EXIST, static_cast<uint64_t>(static_cast<uint32_t>(handle))) != 0;
+}
+
+// What the mod changed in the game. Not inside the script: ViceHook ends it where it waits.
+ActiveTeleport g_teleport;
+std::vector<LiveBlip> g_blips;
+std::vector<int> g_catalogBlips;
+
+// On the script thread, waits for nothing: before ViceHook unloads the plugin, or when another copy takes over.
+void leaveGame() {
+    g_bridge.shutdownRequested.store(true, std::memory_order_release);  // the overlay thread ends by itself
+    if (g_teleport.active()) {  // not left frozen, nor dropped from the sky
+        holdAt(g_teleport, g_teleport.origin);
+        releaseTeleport(g_teleport);
+    }
+    for (const auto& b : g_blips) if (blipExists(b.handle)) removeBlip(b.handle);
+    for (const int handle : g_catalogBlips) if (blipExists(handle)) removeBlip(handle);
+    g_blips.clear();
+    g_catalogBlips.clear();
+}
+
 void scriptMain() {
     using namespace vh::natives;
     uint64_t ticks = 0;
+
+    // After a plugin reload the old copy may need a moment to finish its last save
+    for (int waited = 0; !g_overlay.claimInstance(); ++waited) {
+        if (waited == 0) vh::log("Another copy of the map mod is running: it is asked to stop, this one starts after it");
+        if (waited == 100) vh::log("The other copy of the map mod is still running: this one stays off meanwhile");
+        lmap::SingleInstance::askOtherToStop();
+        vh::wait(waited < 100 ? 50 : 1000);
+    }
+    // This code stays in memory until the game ends: its overlay thread may outlive an unload
+    HMODULE pinned = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                       reinterpret_cast<LPCWSTR>(&scriptMain), &pinned);
 
     g_bridge.gameBase = vh::api().getGameBase ? vh::api().getGameBase() : nullptr;
     g_bridge.gameVersion = vh::api().getGameVersion ? vh::api().getGameVersion() : 0u;
@@ -254,7 +304,7 @@ void scriptMain() {
             lmap::kVersion,
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
-            dataDir.string().c_str());
+            lmap::MapDataStore::wideToUtf8(dataDir.wstring()).c_str());
     g_overlay.start(g_module, dataDir, &g_bridge);
 
     bool hasCamRot = vh::nativeAvailable(ID_GET_GAMEPLAY_CAM_ROT);
@@ -265,7 +315,7 @@ void scriptMain() {
     // Collectibles the game can be asked about directly (cards, flamingos, book swaps).
     // Only on the build whose native table was checked, a few items per tick, repeated
     // so that pickups made during play get ticked too.
-    constexpr uint32_t kSyncBuild = 1794606036u;
+    constexpr uint32_t kSyncBuild = lmap::kKnownGameBuild;
     std::vector<uint32_t> scanHashes;
     std::vector<bool> scanByPosition;  // 'p' items: reported with the player position, never from the first pass
     std::vector<bool> scanReported;
@@ -421,10 +471,10 @@ void scriptMain() {
     std::vector<std::string> watchChanges;
     std::vector<std::pair<double, double>> watchPath;
     auto readProbeStat = [](const lmap::StatProbeEntry& e, uint32_t owner, int& valid, int& ok) {
-        uint64_t statId[4];
+        alignas(16) uint64_t statId[4];
         lmap::makeStatId(e.base, e.qualifier, owner, statId);
         valid = vh::invoke<int>(ID_STAT_ID_IS_VALID, reinterpret_cast<uint64_t>(statId)) != 0 ? 1 : 0;
-        uint64_t value = 0;
+        alignas(16) uint64_t value = 0;
         ok = vh::invoke<int>(e.isBool ? ID_STAT_ID_GET_BOOL : ID_STAT_ID_GET_INT,
                              reinterpret_cast<uint64_t>(statId), reinterpret_cast<uint64_t>(&value)) != 0 ? 1 : 0;
         return static_cast<int>(static_cast<int32_t>(value & 0xFFFFFFFFull));
@@ -432,14 +482,7 @@ void scriptMain() {
     const bool probeExtra = vh::nativeAvailable(ID_COLLECTABLE_GET_NUM_TURNED_IN) && vh::nativeAvailable(ID_COLLECTABLE_GET_CATEGORY) &&
                             vh::nativeAvailable(ID_COLLECTABLE_GET_SUBCATEGORY) && vh::nativeAvailable(ID_COLLECTABLE_CATEGORY_GET_NUM_FOUND) &&
                             vh::nativeAvailable(ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES);
-    // Minimap blips: one game blip on each of the nearest uncollected markers, created when a
-    // marker enters the list and removed when it leaves it.
-    struct LiveBlip {
-        int handle = 0;
-        uint64_t targetId = 0;
-        bool keep = false;
-    };
-    std::vector<LiveBlip> blips;
+    std::vector<LiveBlip>& blips = g_blips;
     std::vector<lmap::SharedBridge::MinimapTarget> blipTargets;
     uint64_t blipSeenVersion = 0;
     bool blipFailed = false;
@@ -456,7 +499,7 @@ void scriptMain() {
         }
         vh::log("Minimap catalog: %zu names to show", catalogNames.size());
     }
-    std::vector<int> catalogHandles;
+    std::vector<int>& catalogHandles = g_catalogBlips;
     bool catalogShown = false;
     bool catalogActive = false;
     ULONGLONG catalogEndMs = 0;
@@ -469,7 +512,23 @@ void scriptMain() {
     bool scanBaselineDone = false;  // first full pass: what was already found before this session
     uint64_t scanResumeTick = 0;
     uint64_t pedValidTicks = 0;
-    ActiveTeleport teleport;
+    ActiveTeleport& teleport = g_teleport;
+    lmap::SaveWatch saveWatch;
+    lmap::PassFinds scanFinds, statFinds;
+    // Told once per session, whatever is read again: a marker the player unticked since stays so
+    std::unordered_set<uint32_t> told;
+    auto pushFoundOnce = [&told](uint32_t hash) {
+        if (told.insert(hash).second) g_bridge.pushFound(hash);
+    };
+    auto settleFinds = [&](lmap::PassFinds& finds, bool whereKnown) {
+        const bool trusted = whereKnown && !finds.tooMany();
+        auto list = finds.take();
+        if (!trusted && !list.empty()) vh::log("Game sync: %zu finds at once, taken as made before (another save)", list.size());
+        for (auto& find : list) {
+            if (!trusted) pushFoundOnce(find.hash);
+            else if (told.insert(find.hash).second) g_bridge.pushFoundAt(find.hash, find.wx, find.wy, std::move(find.trail));
+        }
+    };
 
     while (!g_bridge.shutdownRequested.load(std::memory_order_relaxed)) {
         ++ticks;
@@ -516,6 +575,23 @@ void scriptMain() {
 
         g_bridge.updateTelemetry(tel);
 
+        // Another save may have been loaded: what it holds is asked again from the start, as at the first load
+        auto restartSync = [&](bool whereKnown) {
+            settleFinds(scanFinds, whereKnown);
+            settleFinds(statFinds, whereKnown);
+            if (scanBaselineDone) vh::log("Game sync: a save is loading, the finds are read again");
+            scanBaselineDone = statBaselineDone = false;
+            scanCursor = statCursor = 0;
+            scanReported.assign(scanReported.size(), false);
+            for (auto& counter : counters) counter.pending = counter.completeSent = false;
+            for (auto& item : statItems) {
+                item.reported = false;
+                item.counter = lmap::CounterRise{};
+            }
+            recentPath.clear();
+        };
+        if (saveWatch.player(tel.valid) == lmap::SaveWatch::Sign::Gap) restartSync(true);
+
         // 4. Ask the game which collectibles are found (once a save is running)
         pedValidTicks = tel.valid ? pedValidTicks + 1 : 0;
         if (!scanHashes.empty() && pedValidTicks > 120 && ticks >= scanResumeTick &&
@@ -530,13 +606,14 @@ void scriptMain() {
                     if (!scanByPosition[scanCursor] || !scanBaselineDone) {
                         // 'p' items found before this session: no position, only a learnt marker
                         // or a complete pool can tick them (overlay thread)
-                        g_bridge.pushFound(scanHashes[scanCursor]);
+                        pushFoundOnce(scanHashes[scanCursor]);
                     } else if (tel.valid) {
-                        g_bridge.pushFoundAt(scanHashes[scanCursor], tel.wx, tel.wy);
+                        scanFinds.add({scanHashes[scanCursor], tel.wx, tel.wy, {}});
                     }
                 }
             }
             if (scanCursor >= scanHashes.size()) {
+                settleFinds(scanFinds, true);
                 for (auto& counter : counters) {
                     int known = 0;
                     for (size_t i = 0; i < scanHashes.size(); ++i) {
@@ -550,7 +627,7 @@ void scriptMain() {
                         vh::invoke<int>(ID_COLLECTABLE_CATEGORY_GET_NUM_COLLECTABLES,
                                         static_cast<uint64_t>(counter.category), static_cast<uint64_t>(0)) == counter.poolSize) {
                         counter.completeSent = true;
-                        g_bridge.pushFound(counter.category);
+                        pushFoundOnce(counter.category);
                         vh::log("Game sync: category %08X (%s) complete, its %d markers ticked",
                                 counter.category, counter.pool.c_str(), counter.poolSize);
                     }
@@ -558,6 +635,11 @@ void scriptMain() {
                         counter.unexplained = unexplained;
                         vh::log("Game sync: category %08X (%s): %d found, %d by known ids",
                                 counter.category, counter.pool.c_str(), found, known);
+                    } else if (unexplained > counter.unexplained + static_cast<int>(lmap::PassFinds::kMostAtOnce)) {
+                        vh::log("Game sync: category %08X (%s): %d finds at once, taken as made before (another save)",
+                                counter.category, counter.pool.c_str(), unexplained - counter.unexplained);
+                        counter.unexplained = unexplained;
+                        counter.pending = false;
                     } else if (unexplained > counter.unexplained && tel.valid) {
                         // Confirmed over two passes: a known id that flips a little after the
                         // counter must not be taken for an unknown find
@@ -618,8 +700,8 @@ void scriptMain() {
             int budget = 8;
             for (; budget > 0 && opCursor < opHashes.size(); --budget, ++opCursor) {
                 if (opReported[opCursor]) continue;
-                uint64_t statId[4] = {kStatGangLocationCleared, opHashes[opCursor], 0, 0};
-                uint64_t value = 0;
+                alignas(16) uint64_t statId[4] = {kStatGangLocationCleared, opHashes[opCursor], 0, 0};
+                alignas(16) uint64_t value = 0;
                 if (vh::invoke<int>(ID_STAT_ID_IS_VALID, reinterpret_cast<uint64_t>(statId)) != 0 &&
                     vh::invoke<int>(ID_STAT_ID_GET_BOOL, reinterpret_cast<uint64_t>(statId),
                                     reinterpret_cast<uint64_t>(&value)) != 0 &&
@@ -675,8 +757,8 @@ void scriptMain() {
             for (int n = 0; n < 24 && statCursor < statItems.size(); ++n, ++statCursor) {
                 StatItem& item = statItems[statCursor];
                 if (item.reported) continue;
-                uint64_t statId[4];
-                uint64_t value = 0;
+                alignas(16) uint64_t statId[4];
+                alignas(16) uint64_t value = 0;
                 lmap::makeStatId(item.stat.base, item.stat.qualifier, item.stat.owner, statId);
                 const bool answered = vh::invoke<int>(item.stat.isBool ? ID_STAT_ID_GET_BOOL : ID_STAT_ID_GET_INT,
                                                       reinterpret_cast<uint64_t>(statId),
@@ -693,12 +775,13 @@ void scriptMain() {
                 if (!answered || !item.stat.done(static_cast<uint32_t>(value & 0xFFFFFFFFull))) continue;
                 item.reported = true;
                 if (!lmap::isPoolKind(item.kind) || !statBaselineDone || !tel.valid) {
-                    g_bridge.pushFound(item.hash);
+                    pushFoundOnce(item.hash);
                 } else {
-                    g_bridge.pushFoundAt(item.hash, tel.wx, tel.wy, recentPath);
+                    statFinds.add({item.hash, tel.wx, tel.wy, recentPath});
                 }
             }
             if (statCursor >= statItems.size()) {
+                settleFinds(statFinds, true);
                 size_t stunts = 0, baseJumps = 0, spots = 0, robbed = 0, drones = 0, challenges = 0, courses = 0, circuits = 0;
                 for (const auto& item : statItems) {
                     if (!item.reported) continue;
@@ -776,6 +859,7 @@ void scriptMain() {
                 progressCursor = 0;
                 progressResumeTick = ticks + 300;
                 g_bridge.setGameProgress(progressRead);
+                if (saveWatch.completion(progressRead.total) == lmap::SaveWatch::Sign::Progress) restartSync(false);
                 if (progressRead.total != progressLogged) {
                     progressLogged = progressRead.total;
                     size_t known = 0;
@@ -882,14 +966,6 @@ void scriptMain() {
         }
 
         // 6. Minimap blips
-        auto removeBlip = [](int handle) {
-            // REMOVE_BLIP takes the address of the handle and zeroes it
-            uint64_t handleSlot = static_cast<uint32_t>(handle);
-            vh::invoke<void>(ID_REMOVE_BLIP, reinterpret_cast<uint64_t>(&handleSlot));
-        };
-        auto blipExists = [](int handle) {
-            return handle != 0 && vh::invoke<int>(ID_DOES_BLIP_EXIST, static_cast<uint64_t>(static_cast<uint32_t>(handle))) != 0;
-        };
         const uint32_t defaultStyle = joaat(g_overlay.config().minimapBlipStyle);
 
         // 6a. Research catalog
@@ -1008,10 +1084,7 @@ void scriptMain() {
         vh::wait(0);
     }
 
-    if (teleport.active()) {  // unloaded on the way: not left frozen, nor dropped from the sky
-        holdAt(teleport, teleport.origin);
-        releaseTeleport(teleport);
-    }
+    leaveGame();
 }
 
 }  // namespace
@@ -1030,6 +1103,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved) {
             vh::api().keyboardHandlerRegister(onViceHookKey);
         }
         vh::api().scriptRegister(hModule, scriptMain);
+        if (vh::api().unloadHandlerRegister) vh::api().unloadHandlerRegister(hModule, leaveGame);
         g_registered.store(true, std::memory_order_release);
     } else if (reason == DLL_PROCESS_DETACH) {
         g_bridge.shutdownRequested.store(true, std::memory_order_release);

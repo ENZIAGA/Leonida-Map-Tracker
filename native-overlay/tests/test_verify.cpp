@@ -27,6 +27,8 @@
 #include "../src/overlay_style.h"
 #include "../src/pin_sprites.h"
 #include "../src/redraw_gate.h"
+#include "../src/safe_file.h"
+#include "../src/single_instance.h"
 #include "../src/tile_manager.h"
 #include "../src/setup_guide.h"
 #include "../src/teleport_plan.h"
@@ -1628,6 +1630,147 @@ int main(int argc, char** argv) {
     }
     std::printf("[PASS] Datasets loaded: Gamersky=%zu markers, MapGenie=%zu markers\n",
                 st.data.gamersky.markers.size(), st.data.mapgenie.markers.size());
+
+    {
+        // progress.json: never lost to a damaged, cut, held or protected file
+        namespace fs = std::filesystem;
+        const auto dir = fs::temp_directory_path() / "leonida_progress_test";
+        fs::remove_all(dir);
+        const auto file = dir / "progress.json", bak = dir / "progress.json.bak", tmp = dir / "progress.json.tmp";
+        auto put = [](const fs::path& where, const std::string& text) { std::ofstream(where, std::ios::binary) << text; };
+        auto get = [](const fs::path& where) { std::string text; lmap::readWholeFile(where, text); return text; };
+        auto damagedCopies = [&] {
+            int n = 0;
+            for (const auto& e : fs::directory_iterator(dir)) n += e.path().filename().string().find(".damaged-") != std::string::npos;
+            return n;
+        };
+        using Load = lmap::ProgressLoad;
+        lmap::ProgressStore full;
+        CHECK(full.load(file, 0) == Load::Absent && full.collected.empty());
+        for (int i = 0; i < 300; ++i) full.collected.insert("mg:" + std::to_string(1090000 + i));
+        CHECK(full.save(file) && !fs::exists(tmp) && !fs::exists(bak));
+        full.collected.insert("mg:7");
+        CHECK(full.save(file) && fs::exists(bak) && !fs::exists(tmp));
+        lmap::ProgressStore again;
+        CHECK(again.load(file, 0) == Load::Read && again.collected == full.collected);
+        CHECK(again.load(bak, 0) == Load::Read && again.collected.size() == 300);
+        const std::string good = get(file);
+
+        // Cut: the backup and what is still readable together; the damaged file is kept, the backup untouched
+        put(file, good.substr(0, 1000));
+        CHECK(again.load(file, 0) == Load::Damaged && again.collected.size() >= 300 && damagedCopies() == 1);
+        CHECK(full.load(bak, 0) == Load::Read && full.collected.size() == 300);
+        CHECK(full.load(file, 0) == Load::Read && full.collected == again.collected);
+        // Cut without any backup (coming from 1.19): the whole keys before the cut
+        fs::remove(bak);
+        put(file, good.substr(0, 1000));
+        CHECK(again.load(file, 0) == Load::Damaged && again.collected.size() > 60 && again.collected.size() < 90);
+        for (const auto& k : again.collected) CHECK(good.find('"' + k + '"') != std::string::npos);
+        // Empty, or another content
+        fs::remove(bak);
+        for (const char* text : {"", "{}", "[1,2]", "\x01\x02"}) {
+            put(file, text);
+            CHECK(again.load(file, 0) == Load::Damaged && again.collected.empty());
+        }
+        // Stopped between the old file and the new one
+        fs::remove(file);
+        put(tmp, good);
+        CHECK(again.load(file, 0) == Load::Damaged && again.collected.size() == 301 && get(file).size() == good.size());
+
+        // A cut temporary file alone: its whole keys. A stale one goes away, and a progress deleted on purpose stays so
+        fs::remove(file);
+        fs::remove(bak);
+        put(tmp, good.substr(0, 1000));
+        CHECK(again.load(file, 0) == Load::Damaged && again.collected.size() > 60);
+        put(file, good);
+        put(tmp, good);
+        CHECK(again.load(file, 0) == Load::Read && !fs::exists(tmp));
+        fs::remove(file);
+        CHECK(again.load(file, 0) == Load::Absent && again.collected.empty());
+
+        // Settings held at the start: neither read nor replaced with the defaults
+        {
+            const auto ini = dir / "test.ini";
+            lmap::Config mine;
+            mine.load(ini);
+            mine.syncDelayMs = 77;
+            mine.setupDone = true;
+            CHECK(mine.save(ini));
+            const std::string kept = get(ini);
+            HANDLE h = CreateFileW(ini.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+            lmap::Config held2;
+            CHECK(!held2.load(ini) && held2.unread);
+            CloseHandle(h);
+            CHECK(!held2.save(ini) && get(ini) == kept);
+            lmap::Config free2;
+            CHECK(free2.load(ini) && free2.syncDelayMs == 77 && free2.setupDone);
+        }
+
+        // Held by another program: not read, so not written over; taken in once it is free
+        put(file, good);
+        HANDLE held = CreateFileW(file.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        CHECK(held != INVALID_HANDLE_VALUE);
+        CHECK(again.load(file, 0) == Load::Locked && again.collected.empty());
+        again.collected.insert("mg:8");
+        CHECK(!again.save(file) && !again.takeMerged());
+        CloseHandle(held);
+        CHECK(get(file) == good);
+        CHECK(again.save(file) && again.takeMerged() && !again.takeMerged() && again.collected.size() == 302);
+        CHECK(full.load(file, 0) == Load::Read && full.collected == again.collected);
+
+        // Protected file: the failure is told, the file stays, nothing is left beside it
+        SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_READONLY);
+        full.collected.insert("mg:9");
+        const std::string before = get(file);
+        CHECK(!full.save(file) && get(file) == before && !fs::exists(tmp));
+        SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_NORMAL);
+        CHECK(full.save(file));
+
+        // The same through the map's data, with the message for the player
+        {
+            lmap::MapDataStore store;
+            store.progressPath = file;
+            SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_READONLY);
+            using Notice = lmap::MapDataStore::ProgressNotice;
+            CHECK(!store.saveProgress() && store.progressNotice == Notice::None);
+            store.retryProgressSave();
+            store.retryProgressSave();
+            CHECK(store.progressNotice == Notice::NotSaved);
+            SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_NORMAL);
+            store.progress.load(file, 0);
+            store.retryProgressSave();
+            store.progressNotice = Notice::None;
+            for (int i = 0; i < 4; ++i) store.retryProgressSave();
+            CHECK(store.progressNotice == Notice::None);
+        }
+        fs::remove_all(dir);
+        std::printf("[PASS] Progress file: damaged, cut, held or protected, nothing lost\n");
+    }
+
+    {
+        // One copy at a time; another save is noticed, play is not
+        lmap::SingleInstance first, second;
+        CHECK(first.claim() && first.claim() && !second.claim() && !first.stopAsked());
+        lmap::SingleInstance::askOtherToStop();
+        CHECK(first.stopAsked() && !second.claim());
+        first.release();
+        CHECK(second.claim() && !second.stopAsked());
+        second.release();
+
+        using Sign = lmap::SaveWatch::Sign;
+        lmap::SaveWatch w;
+        CHECK(w.player(false) == Sign::None && w.player(true) == Sign::None && w.player(true) == Sign::None);
+        CHECK(w.player(false) == Sign::Gap && w.player(false) == Sign::None && w.player(true) == Sign::None);
+        CHECK(w.completion(-1.0f) == Sign::None && w.completion(40.7f) == Sign::None && w.completion(40.7f) == Sign::None);
+        CHECK(w.completion(41.2f) == Sign::None && w.completion(-1.0f) == Sign::None && w.completion(41.2f) == Sign::None);
+        CHECK(w.completion(12.0f) == Sign::Progress && w.completion(12.1f) == Sign::None && w.completion(41.2f) == Sign::Progress);
+        lmap::PassFinds finds;
+        for (uint32_t i = 0; i < lmap::PassFinds::kMostAtOnce; ++i) finds.add({i, 0, 0, {}});
+        CHECK(!finds.tooMany());
+        finds.add({9, 0, 0, {}});
+        CHECK(finds.tooMany() && finds.take().size() == 5 && finds.take().empty() && !finds.tooMany());
+        std::printf("[PASS] One copy of the mod at a time; another save noticed\n");
+    }
 
     // 5. Headless Direct2D + WIC IconAtlas + Native Overlay + 3-Tab Control Menu render test
     Microsoft::WRL::ComPtr<ID3D11Device> d3dDev;

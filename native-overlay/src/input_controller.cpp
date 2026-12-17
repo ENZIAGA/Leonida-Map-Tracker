@@ -77,6 +77,10 @@ void InputController::performQuickCollect(OverlayAppState& st) {
 void InputController::performQuickTeleport(OverlayAppState& st, SharedBridge& bridge) {
     MarkerRef target = st.activeDetailMarker();
     if (!target.valid()) return;
+    if (st.unsupportedGame) {  // the ground and collision functions were only checked on the known build
+        st.showToast(tr(st, "game.unsupported"), 4.0);
+        return;
+    }
     if (const Marker* m = st.data.getMarker(target)) {
         double wx = 0.0, wy = 0.0;
         st.markerWorldPos(*m, wx, wy);

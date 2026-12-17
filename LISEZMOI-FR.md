@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.19.1`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.20`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -61,6 +61,14 @@ Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing Le
 - Une ligne par catégorie, en UTF-8 : `<source>\t<1 affichée, 0 masquée>\t<groupe>\t<catégorie>`, avec les noms d'origine des données (anglais pour MapGenie, chinois pour Gamersky), qui ne dépendent pas de la langue de l'interface. Un test vérifie que chaque couple groupe + catégorie est unique.
 - Une catégorie absente du fichier (ajoutée par une mise à jour des données) garde le préréglage Essentiels ; les lignes inconnues ou abîmées sont ignorées. Sans fichier, rien ne change par rapport aux versions précédentes.
 - Écriture dans `filters.txt.tmp` puis remplacement, pour ne pas laisser de fichier à moitié écrit. Ni `progress.json` ni le `.ini` ne sont touchés.
+
+### Fiabilité (depuis la 1.20)
+
+- `safe_file.h` : `progress.json`, le `.ini`, `filters.txt` et `presets.txt` sont écrits dans un fichier `.tmp`, poussés sur le disque, puis échangés. La progression remplacée devient `progress.json.bak`. Un fichier tenu par un autre programme n'est jamais pris pour un fichier absent : rien n'est écrit par-dessus, et sa lecture est retentée toutes les cinq secondes pour la progression.
+- Progression abîmée : copie gardée sous `progress.json.damaged-<date>`, puis clés encore lisibles et copie de secours réunies. Un marqueur décoché juste avant peut revenir.
+- `single_instance.h` : une seule copie du mod par jeu (mutex et événement nommés d'après le processus). La plus récente demande à l'autre de s'arrêter et démarre ensuite. Avec ViceHook 0.10.0 et plus, `unloadHandlerRegister` retire aussi les repères de la mini-carte ; avec une version plus ancienne, des repères en double peuvent rester jusqu'au prochain chargement. Une copie d'avant la 1.20 ne sait pas céder la place : le joueur est prévenu.
+- Autre sauvegarde chargée (`SaveWatch`, `PassFinds` dans `game_sync.h`) : joueur absent un instant, total du 100 % qui baisse ou bondit, ou plus de quatre trouvailles d'un coup. Ce que le jeu déclare alors est relu comme au premier chargement, sans cochage par position.
+- `game_build.h` : sur un autre build que celui connu, la carte et la téléportation sont coupées et le joueur est prévenu.
 
 ### Progression vers les 100 % (depuis la 1.19)
 

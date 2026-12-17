@@ -164,6 +164,7 @@ struct OverlayAppState {
     bool setupNaming = false;              // its name has the keyboard
     std::vector<std::pair<std::string, std::wstring>> setupLanguages;  // code, name
 
+    bool unsupportedGame = false;  // another build of the game than the one the mod knows
     std::wstring newerVersion;  // "1.17", empty when this one is the latest or nobody asked
 
     // Live cursor position in overlay DIPs (tracked even when click-through!)

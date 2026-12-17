@@ -608,7 +608,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         ? tr(st, "ui.synced_to_native_map")
             + std::to_wstring(st.visiblePins.size())
             + tr(st, "ui.pins_visible")
-        : tr(st, "ui.open_world_map_hint");
+        : tr(st, st.unsupportedGame ? "game.unsupported" : "ui.open_world_map_hint");
     m_brush->SetColor(st.nativeMap.active ? rgba(0x38D9A9, 0.96f) : rgba(0x9BB0CE, 0.90f));
     dc->DrawText(syncText.c_str(), static_cast<UINT32>(syncText.size()), m_fontSmall.Get(),
                  D2D1::RectF(x0, y, x1, y + 18.0f), m_brush.Get());
@@ -691,7 +691,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
         m_brush->SetColor(rgba(0x38D9A9, 1.0f));
         dc->DrawText(big.c_str(), static_cast<UINT32>(big.size()), m_fontTitle.Get(),
                      D2D1::RectF(x0, y, x0 + 78.0f, y + 24.0f), m_brush.Get());
-        const std::wstring about = tr(st, st.gameProgress.known() ? "progress.from_game" : "progress.unknown");
+        const std::wstring about = tr(st, st.gameProgress.known() ? "progress.from_game" : st.unsupportedGame ? "progress.unsupported" : "progress.unknown");
         m_brush->SetColor(rgba(0xC8D6EA, 0.95f));
         dc->DrawText(about.c_str(), static_cast<UINT32>(about.size()), m_fontSmall.Get(),
                      D2D1::RectF(x0 + 80.0f, y, x1, y + 24.0f), m_brush.Get());

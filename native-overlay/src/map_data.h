@@ -155,6 +155,13 @@ public:
     // Clears the previous language first; false when the file is missing or unreadable.
     bool applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code);
     bool toggleCollected(const MarkerRef& ref);
+    // Something to tell the player about progress.json, once
+    enum class ProgressNotice { None, Recovered, Lost, NotSaved };
+    ProgressNotice progressNotice = ProgressNotice::None;
+    int progressRecovered = 0;
+    bool saveProgress(int tries = 6);
+    // Called every few seconds: writes what an earlier save could not
+    void retryProgressSave();
     bool isCollected(const MarkerRef& ref) const;
     // Among these progress keys, the uncollected marker nearest to (wx, wy) within maxDist metres;
     // empty if none. outDist receives its distance.
@@ -219,6 +226,10 @@ public:
 
 private:
     mutable std::mutex m_saveMtx;
+    bool m_progressUnsaved = false;
+    int m_saveFailures = 0;
+    bool m_presetsLocked = false;
+    bool m_filtersLocked = false;
     std::unordered_map<std::string, MarkerRef> m_keyIndex;  // built on first use
     void ensureKeyIndex();
 };

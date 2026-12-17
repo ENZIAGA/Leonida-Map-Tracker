@@ -1,6 +1,7 @@
 #include "config.h"
 #include "ui_strings.h"
 #include "json_mini.h"
+#include "safe_file.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -81,8 +82,12 @@ void Config::resolveLanguage(const std::filesystem::path& langDir) {
 
 bool Config::load(const std::filesystem::path& iniPath) {
     parseKeys();
-    std::ifstream f(iniPath);
-    if (!f.is_open()) {
+    std::string content;
+    const FileRead read = readWholeFile(iniPath, content, 2000);
+    unread = read == FileRead::Locked;
+    if (unread) return false;
+    std::istringstream f(content);
+    if (read == FileRead::Absent) {
         setupDone = false;  // an .ini without "setup_done" is from before the guide: already set up
         save(iniPath);
         return false;
@@ -180,10 +185,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
 }
 
 bool Config::save(const std::filesystem::path& iniPath) const {
-    std::error_code ec;
-    std::filesystem::create_directories(iniPath.parent_path(), ec);
-    std::ofstream f(iniPath);
-    if (!f.is_open()) return false;
+    if (unread) return false;
+    std::ostringstream f;
 
     const char* srcStr = source == MapSource::MapGenie ? "mapgenie"
                        : (source == MapSource::Both ? "both" : "gamersky");
@@ -234,39 +237,97 @@ bool Config::save(const std::filesystem::path& iniPath) const {
                   "offset_wx=%.2f\noffset_wy=%.2f\ncal_ax=%.12e\ncal_bx=%.10f\ncal_ay=%.12e\ncal_by=%.10f\n",
                   offsetWx, offsetWy, cal.ax, cal.bx, cal.ay, cal.by);
     f << buf;
-    return true;
+    std::string content;
+    for (const char c : f.str()) {
+        if (c == '\n') content += '\r';
+        content += c;
+    }
+    return writeWholeFile(iniPath, content);
 }
 
-bool ProgressStore::load(const std::filesystem::path& jsonPath) {
-    std::ifstream f(jsonPath, std::ios::binary);
-    if (!f.is_open()) return false;
-    std::ostringstream ss;
-    ss << f.rdbuf();
+bool ProgressStore::parse(const std::string& text, std::unordered_set<std::string>& out) {
     Json root;
-    if (!Json::parse(ss.str(), root)) return false;
-    collected.clear();
-    if (auto* arr = root.get("collected"); arr && arr->isArray()) {
-        for (const auto& el : arr->arr) {
-            if (el.isString()) collected.insert(el.str);
-        }
+    if (!Json::parse(text, root)) return false;
+    const auto* arr = root.get("collected");
+    if (!arr || !arr->isArray()) return false;
+    for (const auto& el : arr->arr) {
+        if (el.isString()) out.insert(el.str);
     }
     return true;
 }
 
-bool ProgressStore::save(const std::filesystem::path& jsonPath) const {
-    std::error_code ec;
-    std::filesystem::create_directories(jsonPath.parent_path(), ec);
-    std::ofstream f(jsonPath, std::ios::binary);
-    if (!f.is_open()) return false;
-    f << "{\"collected\":[";
+void ProgressStore::salvage(const std::string& text, std::unordered_set<std::string>& out) {
+    // Keys look like "mg:1091661": letters, a colon, digits, both quotes there
+    for (size_t at = text.find('"'); at != std::string::npos; at = text.find('"', at + 1)) {
+        size_t i = at + 1;
+        const size_t letters = i;
+        while (i < text.size() && text[i] >= 'a' && text[i] <= 'z') ++i;
+        if (i == letters || i - letters > 4 || i >= text.size() || text[i] != ':') continue;
+        const size_t digits = ++i;
+        while (i < text.size() && text[i] >= '0' && text[i] <= '9') ++i;
+        if (i == digits || i - digits > 12 || i >= text.size() || text[i] != '"') continue;
+        out.insert(text.substr(letters, i - letters));
+    }
+}
+
+ProgressLoad ProgressStore::load(const std::filesystem::path& jsonPath, DWORD waitMs) {
+    collected.clear();
+    std::string content, other;
+    const FileRead read = readWholeFile(jsonPath, content, waitMs);
+    const auto tmp = withSuffix(jsonPath, L".tmp"), bak = withSuffix(jsonPath, L".bak");
+    m_locked = read == FileRead::Locked;
+    if (m_locked) {  // the backup meanwhile, to have something to show
+        if (readWholeFile(bak, other) == FileRead::Read) salvage(other, collected);
+        return ProgressLoad::Locked;
+    }
+    if (read == FileRead::Read && parse(content, collected)) {
+        DeleteFileW(tmp.c_str());  // left by a save cut short: out of date now
+        return ProgressLoad::Read;
+    }
+
+    if (read == FileRead::Absent) {
+        // Stopped in the middle of a save, between the old file and the new one. Without its
+        // temporary file it is a new installation, or a progress deleted on purpose.
+        if (readWholeFile(tmp, other, waitMs) != FileRead::Read) return ProgressLoad::Absent;
+        if (!parse(other, collected)) {
+            collected.clear();
+            salvage(other, collected);
+            if (readWholeFile(bak, other, waitMs) == FileRead::Read) salvage(other, collected);
+        }
+    } else {
+        SYSTEMTIME t{};
+        GetLocalTime(&t);
+        wchar_t suffix[64];
+        std::swprintf(suffix, 64, L".damaged-%04u%02u%02u-%02u%02u%02u", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+        CopyFileW(jsonPath.c_str(), withSuffix(jsonPath, suffix).c_str(), FALSE);
+        collected.clear();
+        salvage(content, collected);
+        if (readWholeFile(bak, other, waitMs) == FileRead::Read) salvage(other, collected);
+    }
+    if (!collected.empty()) writeWholeFile(jsonPath, text());  // the .bak stays as it is
+    return ProgressLoad::Damaged;
+}
+
+std::string ProgressStore::text() const {
+    std::string out = "{\"collected\":[";
     bool first = true;
     for (const auto& k : collected) {
-        if (!first) f << ',';
+        if (!first) out += ',';
         first = false;
-        f << Json::escape(k);
+        out += Json::escape(k);
     }
-    f << "]}";
-    return true;
+    return out + "]}";
+}
+
+bool ProgressStore::save(const std::filesystem::path& jsonPath, int tries) {
+    if (m_locked) {  // what it holds was never read: taken in first
+        ProgressStore disk;
+        if (disk.load(jsonPath, 0) == ProgressLoad::Locked) return false;
+        m_locked = false;
+        m_merged = true;
+        collected.insert(disk.collected.begin(), disk.collected.end());
+    }
+    return writeWholeFile(jsonPath, text(), true, tries);
 }
 
 }  // namespace lmap

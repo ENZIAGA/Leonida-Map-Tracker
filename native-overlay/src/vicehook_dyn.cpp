@@ -24,6 +24,7 @@ bool resolveViceHook() {
     loadProc(mod, "scriptRegister", g_api.scriptRegister);
     loadProc(mod, "scriptUnregister", g_api.scriptUnregister);
     loadProc(mod, "scriptWait", g_api.scriptWait);
+    loadProc(mod, "unloadHandlerRegister", g_api.unloadHandlerRegister);
     loadProc(mod, "nativeInit", g_api.nativeInit);
     loadProc(mod, "nativePush64", g_api.nativePush64);
     loadProc(mod, "nativeCall", g_api.nativeCall);

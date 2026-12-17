@@ -2,6 +2,19 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.20 — 17 décembre 2026
+
+Version de corrections, après une relecture complète du mod. Mise à jour conseillée à tous.
+
+- **Progression mieux protégée** : un `progress.json` abîmé, ou bloqué par un autre programme au lancement, était remplacé par un fichier presque vide au premier objet coché. Il est maintenant récupéré autant que possible, jamais écrasé sans avoir été lu, et une copie de secours est gardée à côté. Les réglages, les filtres et les préréglages sont enregistrés de la même façon sûre.
+- **Prévenu si la progression ne peut pas être enregistrée** (disque plein, dossier protégé). Le mod réessaie tout seul.
+- **Une seule copie du mod à la fois** : la touche `Insert` (rechargement des plugins de ViceHook) laissait deux copies en marche, qui écrivaient dans le même fichier. Si une ancienne copie `.asi` est restée dans le dossier, le mod vous le dit. Cas rencontré par [Mathieux83](https://github.com/Mathieux83) ([signalement 5](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/5)).
+- **Autre sauvegarde chargée sans quitter le jeu** : elle ne fait plus cocher des marqueurs par erreur près du joueur.
+- **`Alt+F4` avec le menu du mod ouvert** ferme le menu, au lieu d'arrêter le mod sans le dire.
+- **Version du jeu inconnue** : le mod le dit, et la téléportation y est coupée.
+- Le mod démarre aussi dans un dossier au nom écrit en japonais, en russe, etc., et il se relance si la carte graphique redémarre.
+- Vérifié en jeu : un objet coché tout seul, la copie de secours, `Alt+F4` et `Insert` avec ViceHook 0.10.0. Testé seulement hors du jeu : fichiers abîmés ou bloqués, autre sauvegarde, version du jeu inconnue, dossiers. Relu sans être testé : redémarrage de la carte graphique.
+
 ## 1.19.1 — 16 décembre 2026
 
 - **La touche `N` ferme bien le menu** : en appuyant un peu longtemps, le menu se refermait puis se rouvrait aussitôt. Un appui, bref ou long, compte maintenant une seule fois. La même protection vaut pour `O`, `C`, `G`, `[` et `]`.

@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include "coords.h"
 
 namespace lmap {
@@ -68,9 +69,14 @@ struct Config {
     // "english", "French", "cn"… -> "en", "fr", "zh"; any other code kept as written
     static std::string normalizeLanguage(const std::string& value);
     bool save(const std::filesystem::path& iniPath) const;
+    bool unread = false;  // the file is there but could not be read: never written over with the defaults
 
     static UINT parseKeyName(const std::string& name, UINT fallback);
 };
+
+// Absent: a new player. Damaged: what could be saved of it was, the damaged file is kept under another name.
+// Locked: not read, so never written over before it could be.
+enum class ProgressLoad { Absent, Read, Damaged, Locked };
 
 struct ProgressStore {
     std::unordered_set<std::string> collected;
@@ -89,8 +95,20 @@ struct ProgressStore {
         return true;
     }
 
-    bool load(const std::filesystem::path& jsonPath);
-    bool save(const std::filesystem::path& jsonPath) const;
+    ProgressLoad load(const std::filesystem::path& jsonPath, DWORD waitMs = 3000);
+    // False: not written, the file is as it was. The file it replaces is kept as "<name>.bak".
+    bool save(const std::filesystem::path& jsonPath, int tries = 6);
+    // True once after a save that first had to take in a file locked until then.
+    bool takeMerged() { return std::exchange(m_merged, false); }
+
+    static bool parse(const std::string& text, std::unordered_set<std::string>& out);
+    // The whole keys still readable in a cut or damaged file
+    static void salvage(const std::string& text, std::unordered_set<std::string>& out);
+
+private:
+    std::string text() const;
+    bool m_locked = false;
+    bool m_merged = false;
 };
 
 }  // namespace lmap

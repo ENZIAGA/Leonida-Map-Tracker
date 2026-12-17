@@ -54,6 +54,7 @@ struct Api {
     void (*scriptRegister)(HMODULE, void (*)()) = nullptr;
     void (*scriptUnregister)(HMODULE) = nullptr;
     void (*scriptWait)(DWORD) = nullptr;
+    void (*unloadHandlerRegister)(HMODULE, void (*)()) = nullptr;  // since ViceHook 0.10.0
     void (*nativeInit)(uint64_t) = nullptr;
     void (*nativePush64)(uint64_t) = nullptr;
     uint64_t* (*nativeCall)() = nullptr;
