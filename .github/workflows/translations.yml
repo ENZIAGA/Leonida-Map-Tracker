@@ -11,6 +11,7 @@ on:
       - "scripts/make_marker_template.py"
       - "scripts/split_marker_texts.py"
       - "scripts/tests/**"
+      - ".github/workflows/translations.yml"
   push:
     paths:
       - "assets/data/lang/**"
@@ -20,6 +21,7 @@ on:
       - "scripts/make_marker_template.py"
       - "scripts/split_marker_texts.py"
       - "scripts/tests/**"
+      - ".github/workflows/translations.yml"
 
 permissions:
   contents: read
