@@ -102,6 +102,18 @@ void OverlayWindow::stop(bool insideDllMain) {
     }
 }
 
+namespace {
+constexpr UINT kMsgGiveFocusBack = WM_APP + 1;
+
+bool runningUnderWine() {
+    static const bool wine = [] {
+        HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+        return ntdll && GetProcAddress(ntdll, "wine_get_version") != nullptr;
+    }();
+    return wine;
+}
+}  // namespace
+
 HWND OverlayWindow::findGameWindow() const {
     if (m_gameHwnd && IsWindow(m_gameHwnd) && IsWindowVisible(m_gameHwnd)) {
         return m_gameHwnd;
@@ -130,9 +142,13 @@ bool OverlayWindow::createOverlayHwnd() {
         }
     }
 
+    // Copied window (Proton, #8): owned by the game's window, as ViceHook does under Wine. X11 then gets
+    // WM_TRANSIENT_FOR and keeps the window above the game; without an owner it stays behind it.
+    // Only there: on Windows a window owned by another thread's window shares its input queue with the game.
+    HWND owner = m_copyMode && runningUnderWine() && m_gameHwnd && IsWindow(m_gameHwnd) ? m_gameHwnd : nullptr;
     m_hwnd = CreateWindowExW(overlayExStyle(false, m_copyMode), kOverlayClassName, L"LeonidaNativeMapOverlay",
                              WS_POPUP, 0, 0, m_width, m_height,
-                             nullptr, nullptr, m_hInst, this);
+                             owner, nullptr, m_hInst, this);
     if (m_hwnd) applyOverlayStyle(m_hwnd, false, m_copyMode);
     return m_hwnd != nullptr;
 }
@@ -992,6 +1008,21 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             return 0;
         case WM_DESTROY:
             if (!m_replacingWindow) PostQuitMessage(0);
+            return 0;
+        case WM_MOUSEACTIVATE:
+            if (!m_state.menuOpen) return MA_NOACTIVATE;
+            break;
+        case WM_ACTIVATE:
+            // Menu closed, the window must not keep the focus: gamescope gives it to the owned copied window
+            // (#8). The game gets it back once this message is done.
+            if (LOWORD(wParam) != WA_INACTIVE && !m_state.menuOpen && m_gameHwnd) {
+                PostMessageW(hwnd, kMsgGiveFocusBack, 0, 0);
+            }
+            break;
+        case kMsgGiveFocusBack:
+            if (!m_state.menuOpen && m_gameHwnd && IsWindow(m_gameHwnd) && GetForegroundWindow() == hwnd) {
+                SetForegroundWindow(m_gameHwnd);
+            }
             return 0;
         case WM_SETCURSOR:
             if (m_state.menuOpen) {
