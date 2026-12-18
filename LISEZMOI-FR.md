@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.25`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.26`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -77,6 +77,13 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 
 - `setup_guide.h` : pages du guide, ouvert tout seul à la première carte d'une nouvelle installation (`setup_done=0`), puis depuis les réglages. Une installation d'avant la 1.17 n'a que la question des mises à jour.
 - `update_check.*` : la version du mod est dans `kVersion`, nulle part ailleurs dans le code. Si le joueur a dit oui (`update_check=1`), une requête `HEAD` vers `releases/latest` sur GitHub, une fois par lancement ; seule l'adresse de redirection est lue. Rien n'est téléchargé.
+
+### Linux, taille de l'interface et icônes des déchets (1.26)
+
+- **Copie d'image** (`overlay_window.cpp`) : si `CreateSwapChainForComposition` ou DirectComposition échoue (Wine), `initGraphics` recrée la fenêtre sans `WS_EX_NOREDIRECTIONBITMAP` et dessine dans une texture D3D11 ; `presentCopy` la relit (texture `STAGING`) et la donne à la fenêtre par `UpdateLayeredWindow`. Menu ouvert, le fond est un noir d'alpha 1/255 pour que la fenêtre prenne la souris partout. `overlay_copy=1` force ce mode. Tests : `test_no_graphics.cpp` (pas de carte graphique, puis pas de DirectComposition) et la souris en mode copie dans `test_verify.cpp`.
+- **Taille de l'interface** (`ui_scale`, 0,8 à 1,5) : l'image est dessinée au DPI de la fenêtre multiplié par cette taille (`uiDpi()`), et la souris lue de même ; `renderNativeMapPins` divise le rayon des icônes par la taille pour qu'elles n'en dépendent pas.
+- **Icônes des déchets** : 11 dessins (`armchair` à `rim`) dans `scripts/data/arcade_icons.txt` (Arcade), avec leurs versions Néon et Stickers dans les planches `assets/icons`.
+- **CI** : `.github/workflows/build.yml` compile le mod et lance les deux tests sous Windows.
 
 ### Coffres jaunes (1.25)
 

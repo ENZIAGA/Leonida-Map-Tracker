@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <sub>Version 1.25 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook · par / by <b>Dimouch-Mod</b><br>
+  <sub>Version 1.26 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook · par / by <b>Dimouch-Mod</b><br>
   Version dérivée, non officielle, de LeonidaInteractiveMap 1.0.0 (<a href="#licences-and-credits">crédits</a>) · <i>Unofficial derivative, not maintained by the original authors</i></sub>
 </p>
 
@@ -70,7 +70,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 <summary><b>Mise à jour, vérification, désinstallation, VISE</b></summary>
 
 - **Avec VISE** (un autre chargeur) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Signalé par un utilisateur, pas testé par l'auteur.
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.25`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.26`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et les dossiers `data` et `icons` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer. Même chose pour une ancienne copie du mod gardée sous un autre nom en `.asi` : elle serait lancée aussi.
 - **Votre progression** est dans `LeonidaMap\progress.json`, avec une copie de secours à côté (`progress.json.bak`). Pour repartir de zéro, supprimer les deux, jeu fermé.
@@ -250,7 +250,7 @@ Les icônes de la mini-carte se changent dans `LeonidaMap\data\minimap_icons.txt
 - **L'écran devient noir quand j'ouvre la carte** : une autre fenêtre (Discord, une notification…) est passée devant le jeu. Un clic ou Alt+Tab le fait revenir ; fermer Discord pendant la partie règle le problème. Ce n'est pas le mod.
 - **Un objet ramassé ne se coche pas** : vérifiez sa famille dans le tableau ci-dessus. Pour un magazine, un livre ou une BD, l'emplacement est peut-être un autre exemplaire d'un titre déjà trouvé.
 - **Une touche fait deux choses à la fois avec [TrueKeys](https://github.com/FiveNine/truekeys)** : `N`, `C` et `Tab` servent aux deux mods, et le mod vous le rappelle une fois. Choisissez d'autres touches dans le menu, onglet Réglages (par exemple `F9`, `K` et `J`).
-- **Sous Linux (Proton)** : la carte et le menu du mod ne peuvent pas s'y afficher, car il y manque une partie de Windows (DirectComposition). Le suivi de la progression marche, et les repères de la mini-carte aussi : `minimap_blips=10` dans `LeonidaMap\LeonidaNativeMap.ini`, jeu fermé. Avant la 1.23, l'écran devenait blanc en ouvrant la carte.
+- **Sous Linux (Proton)** : depuis la 1.26, la carte et le menu du mod devraient s'afficher. Il y manque une partie de Windows (DirectComposition), et le mod passe alors tout seul par une copie de son image, comme ViceHook. Pas encore confirmé sous Linux : dites-nous si ça marche ([signalement 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8)). Le suivi de la progression et les repères de la mini-carte (`minimap_blips=10` dans `LeonidaMap\LeonidaNativeMap.ini`, jeu fermé) y marchent déjà.
 - **Rien ne s'affiche** : vérifiez la ligne `Initializing LeonidaNativeMap` dans `mods\ViceHook.log` et le build du jeu (`1794606036` uniquement).
 
 ### Compatibilité
@@ -319,7 +319,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 <summary><b>Updating, checking, uninstalling, VISE</b></summary>
 
 - **With VISE** (another loader): copy the same items into the `plugins` folder instead of `mods`. Reported by a user, not tested by the author.
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.25`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.26`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` and `icons` folders (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present, and any older copy of this mod kept under another `.asi` name: it would be loaded too.
 - **Your progress** is in `LeonidaMap\progress.json`, with a backup beside it (`progress.json.bak`). To start again from zero, delete both with the game closed.
@@ -409,7 +409,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 
 - **The screen turns black when opening the map**: another window (Discord, a notification…) came in front of the game. Click or Alt+Tab brings it back; closing Discord while playing fixes it. Not caused by the mod.
 - **One key does two things with [TrueKeys](https://github.com/FiveNine/truekeys)**: `N`, `C` and `Tab` are used by both mods, and the mod tells you once. Pick other keys in the menu, Settings tab (for example `F9`, `K` and `J`).
-- **On Linux (Proton)**: the mod's map and menu cannot be shown there, because a part of Windows (DirectComposition) is missing. Progress tracking works, and so do the minimap blips: `minimap_blips=10` in `LeonidaMap\LeonidaNativeMap.ini`, with the game closed. Before 1.23, the screen turned white when opening the map.
+- **On Linux (Proton)**: since 1.26 the mod's map and menu should show. A part of Windows (DirectComposition) is missing there, so the mod copies its picture to a plain window instead, as ViceHook does. Not confirmed on Linux yet: tell us whether it works ([issue 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8)). Progress tracking and the minimap blips (`minimap_blips=10` in `LeonidaMap\LeonidaNativeMap.ini`, with the game closed) already work there.
 - **Nothing shows up**: check for the `Initializing LeonidaNativeMap` line in `mods\ViceHook.log` and the game build (`1794606036` only).
 
 ### Compatibility

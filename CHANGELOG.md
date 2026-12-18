@@ -2,6 +2,15 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.26 — 18 décembre 2026
+
+- **Grande carte et menu sous Linux (Proton)** : Wine n'a pas DirectComposition, dont la fenêtre du mod avait besoin ; rien ne s'affichait. Quand elle manque, le mod dessine maintenant la même image et la copie dans une fenêtre ordinaire, comme ViceHook le fait pour Kerosene. Tout devrait s'afficher : icônes, fiche, suivi de collecte et menu `N`. Sous Windows, rien ne change. Pas encore confirmé sous Linux : une [version d'essai](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/tag/linux-test1) attend le retour de [bovetromain-boop](https://github.com/bovetromain-boop) ([signalement 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8)). `overlay_copy=1` dans `LeonidaNativeMap.ini` force ce mode sous Windows, pour l'essayer.
+- **Taille de l'interface** : nouveau réglage (Réglages > Apparence), de 80 à 150 %. Il agrandit le menu, la fiche, le suivi et les messages ; les icônes de la carte gardent leur propre taille.
+- **Une icône pour chacun des 11 objets de « Géographie des déchets »** (art urbain AHOL) : fauteuil, seau, chaise, cône, benne, frigo, matelas, palette, pneus, télé et roue, dans les trois thèmes, au lieu d'une poubelle commune.
+- Le mod est maintenant compilé et testé automatiquement sur GitHub à chaque modification.
+- L'édition « Standalone » du projet d'origine (`LeonidaMap.asi`), jamais modifiée ni livrée, est retirée du dépôt.
+- Vérifié en jeu sous VODKA (Windows) : la copie d'image forcée (carte, fiche, menu et souris), la taille de l'interface de 80 à 150 %, les nouvelles icônes dans les trois thèmes.
+
 ## 1.25 — 18 décembre 2026
 
 - **Coffres jaunes avec la source MapGenie** : ces petites boîtes donnent au hasard de l'argent, un objet ou une carte à collectionner. MapGenie ne les a pas ; les 106 de Gamersky sont ajoutés à son groupe Exploration, catégorie « Coffre jaune », avec leurs notes traduites en anglais et en français. Ils se cochent à la main : le jeu ne dit pas lesquels ont été ouverts. Signalé par [Mathieux83](https://github.com/Mathieux83) ([signalement 9](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/9)).
