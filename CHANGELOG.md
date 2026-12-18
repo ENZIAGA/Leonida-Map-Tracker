@@ -2,6 +2,12 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.27 — 18 décembre 2026
+
+- **Les icônes du mod sur la mini-carte** : nouveau réglage « Mini-carte » (Réglages > Sur la carte) : Repères du jeu (par défaut, comme avant), Icônes du mod ou Rien. Avec « Icônes du mod », les repères du jeu disparaissent et le mod dessine ses propres icônes (thème choisi, objets non trouvés des filtres actifs) là où le jeu dessinerait les siennes ; elles tournent et zooment avec la mini-carte. Elles se cachent avec le HUD du jeu : menu pause, caméra d'attente, écran noir, grande carte. La caméra de la mini-carte est lue comme le fait le fork [Leonida-Map-Tracker-3D](https://github.com/Logard0/Leonida-Map-Tracker-3D) de [Logard0](https://github.com/Logard0) (MIT). Le cadre de la mini-carte a été mesuré sur un écran 3440 × 1440 ; sur un autre format, il se règle dans `LeonidaNativeMap.ini` (`minimap_rect_x/y/w/h`, `minimap_view`).
+- **Les icônes pâlissent quand la souris s'arrête** sur la grande carte, hors d'une icône du mod : elles cachaient la fiche du jeu sur ses propres repères. Elles reviennent dès que la souris ou la carte bouge. Réglage « Pâlir les icônes à l'arrêt » : 0,5, 1 (par défaut) ou 2 s, ou désactivé.
+- Vérifié en jeu sous VODKA : la mini-carte (alignée sur les repères du jeu, en tournant et en roulant, cachée en pause et en caméra d'attente) et la pâleur des icônes.
+
 ## 1.26 — 18 décembre 2026
 
 - **Grande carte et menu sous Linux (Proton)** : Wine n'a pas DirectComposition, dont la fenêtre du mod avait besoin ; rien ne s'affichait. Quand elle manque, le mod dessine maintenant la même image et la copie dans une fenêtre ordinaire, comme ViceHook le fait pour Kerosene. Tout devrait s'afficher : icônes, fiche, suivi de collecte et menu `N`. Sous Windows, rien ne change. Pas encore confirmé sous Linux : une [version d'essai](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/tag/linux-test1) attend le retour de [bovetromain-boop](https://github.com/bovetromain-boop) ([signalement 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8)). `overlay_copy=1` dans `LeonidaNativeMap.ini` force ce mode sous Windows, pour l'essayer.

@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.26`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.27`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -77,6 +77,12 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 
 - `setup_guide.h` : pages du guide, ouvert tout seul à la première carte d'une nouvelle installation (`setup_done=0`), puis depuis les réglages. Une installation d'avant la 1.17 n'a que la question des mises à jour.
 - `update_check.*` : la version du mod est dans `kVersion`, nulle part ailleurs dans le code. Si le joueur a dit oui (`update_check=1`), une requête `HEAD` vers `releases/latest` sur GitHub, une fois par lancement ; seule l'adresse de redirection est lue. Rien n'est téléchargé.
+
+### Mini-carte et icônes qui pâlissent (1.27)
+
+- **Mini-carte** (`minimap_cam.*`, repris du fork MIT de Logard0) : parmi les contextes de vue de la carte (`0x07BC7E60`), celui qui n'est pas `pausemap` et dont la cible fait 994 × 624 ; matrice composée comme pour la grande carte. `renderMinimapIcons` projette les points non trouvés à moins de 350 m, ramène la partie de la cible montrée par le HUD (`minimap_view`) au cadre à l'écran (`minimap_rect_*`), et coupe au cadre. Mesures faites en 3440 × 1440 contre les repères du jeu (`cursor_probe=3` : cadre, joueur, repères du jeu gardés, relevés de la vue dans `minimap_probe\`).
+- **HUD caché** : la vue de la mini-carte ne change pas en pause ; le mod la cache quand la télémétrie du script ne bouge plus depuis 0,25 s (les scripts s'arrêtent en pause), quand `IS_CINEMATIC_IDLE_CAM_RENDERING` est vrai, écran noir ou grande carte ouverte.
+- **Pâleur** (`updatePinFade`) : souris immobile `pin_rest` secondes hors d'une icône du mod → icônes à 12 %, retour au moindre mouvement de la souris ou de la carte.
 
 ### Linux, taille de l'interface et icônes des déchets (1.26)
 
