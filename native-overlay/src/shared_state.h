@@ -20,6 +20,7 @@ struct PlayerTelemetry {
     float speedMs = 0.0f;
     bool inVehicle = false;
     bool screenFadedOut = false;
+    bool idleCam = false;  // the game's idle camera: its HUD, minimap included, is hidden
     uint64_t tickCount = 0;
 };
 

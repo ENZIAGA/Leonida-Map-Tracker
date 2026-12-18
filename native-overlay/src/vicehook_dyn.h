@@ -148,6 +148,8 @@ constexpr uint64_t ID_IS_WAYPOINT_ACTIVE                = 0x3954A11BDFD4E440ull;
 constexpr uint64_t ID_GET_WAYPOINT_COORDS               = 0x3C0878C4D64CF2F8ull;
 constexpr uint64_t ID_SET_WAYPOINT_OFF                  = 0xFDF2CBC60573BE17ull;
 constexpr uint64_t ID_IS_SCREEN_FADED_OUT               = 0x20D007B80AB8D37Full;
+// CAM::IS_CINEMATIC_IDLE_CAM_RENDERING() -> BOOL: the camera that circles the idle player, HUD hidden
+constexpr uint64_t ID_IS_CINEMATIC_IDLE_CAM_RENDERING   = 0xE140157F368C1995ull;
 // COLLECTABLE::_COLLECTABLE_GET_NUM_FOUND(uint itemHash) -> int, build 1794606036
 constexpr uint64_t ID_COLLECTABLE_GET_NUM_FOUND         = 0xB2C37E9607C2C225ull;
 // Research probe only: other read-only questions about a collectable (all take ids by value)
@@ -207,6 +209,7 @@ inline BOOL getGroundZAndNormal(Vector3 pos, float* outZ, Vector3* outNormal) {
 inline BOOL isWaypointActive() { return invoke<BOOL>(ID_IS_WAYPOINT_ACTIVE); }
 inline Vector3 getWaypointCoords() { return invoke<Vector3>(ID_GET_WAYPOINT_COORDS); }
 inline BOOL isScreenFadedOut() { return invoke<BOOL>(ID_IS_SCREEN_FADED_OUT); }
+inline BOOL isIdleCamRendering() { return invoke<BOOL>(ID_IS_CINEMATIC_IDLE_CAM_RENDERING); }
 }  // namespace natives
 
 }  // namespace vh

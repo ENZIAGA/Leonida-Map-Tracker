@@ -11,6 +11,7 @@
 #include "config.h"
 #include "game_progress.h"
 #include "map_data.h"
+#include "minimap_cam.h"
 #include "native_map_cam.h"
 #include "shared_state.h"
 #include "ui_strings.h"
@@ -103,7 +104,8 @@ enum ButtonId : int {
     BTN_THEME_0 = 180,  // one for each icon style
     SET_ICON_STYLE = 63,
     SET_UI_SCALE = 64,
-    SET_PIN_REST = 65,  // delay before the pins fade under a resting pointer  // size of the menu, card, tracker and messages
+    SET_PIN_REST = 65,
+    SET_MINIMAP_MODE = 66,  // game blips, the mod's icons or nothing on the minimap  // delay before the pins fade under a resting pointer  // size of the menu, card, tracker and messages
 
     // Own filter presets (MapDataStore::kMaxPresets of each)
     BTN_USER_PRESET_ADD = 70,
@@ -183,6 +185,9 @@ struct OverlayAppState {
     // The pins fade while the pointer rests on the map off them: the game's own card is read there,
     // and the pins, drawn over the game, would cover it. Back as soon as the pointer or the map moves.
     static constexpr float kPinRestAlpha = 0.12f;
+    MinimapSnapshot minimapSnap;  // the game's minimap, read while the pause map is closed
+    int minimapPinsDrawn = 0;      // icons the last picture put on the minimap
+    bool gamePaused = false;       // the game's scripts stopped (pause menu): its HUD is hidden
     float pinFade = 1.0f;        // drawn alpha of the pins, times their opacity
     double pointerStillSec = 0.0;
     float stillX = 0.0f, stillY = 0.0f, stillCx = 0.0f, stillCy = 0.0f, stillZoom = 0.0f;
@@ -432,7 +437,7 @@ struct OverlayAppState {
             const std::vector<int> sections[kSettingSections] = {
                 {SET_UI_SCALE, SET_ICON_SCALE, SET_OVERLAY_OPACITY, SET_SHOW_BANNER, SET_UI_LANGUAGE},
                 {SET_OVERLAY_ENABLED, SET_DETAIL_ON_HOVER, SET_PIN_REST, SET_HIDE_COLLECTED, SET_SHOW_TRACKER, SET_TRACKER_CORNER,
-                 SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
+                 SET_MINIMAP_MODE, SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
                 {SET_KEY_0 + static_cast<int>(KeyAction::Menu), SET_KEY_0 + static_cast<int>(KeyAction::Collect),
                  SET_KEY_0 + static_cast<int>(KeyAction::Teleport), SET_KEY_0 + static_cast<int>(KeyAction::Overlay),
                  SET_KEY_0 + static_cast<int>(KeyAction::Source), SET_KEYS_RESET},

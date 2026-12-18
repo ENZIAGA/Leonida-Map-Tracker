@@ -17,6 +17,9 @@ enum class MapSource : int {
 
 
 // What has a key of its own, chosen in the settings
+// Who draws on the minimap: the game's blips (minimap_blips), the mod's own icons, or nobody
+enum class MinimapMode : int { Game, Mod, Off };
+
 enum class KeyAction : int { Menu, Overlay, Collect, Teleport, Source, Count };
 constexpr int kKeyActions = static_cast<int>(KeyAction::Count);
 
@@ -47,7 +50,13 @@ struct Config {
     int minimapBlips       = 0;      // game blips on the nearest uncollected markers (0 = off, max 40)
     int minimapBlipRange   = 300;    // metres around the player
     std::string minimapBlipStyle = "blip_style_pickup_object";
-    int cursorProbe = 0;  // research: 1 marks the map centre and pan target on the map, 2 also logs map object changes (cursor_probe.txt)
+    MinimapMode minimapMode = MinimapMode::Game;
+    // Frame of the game's minimap on screen, 0..1 of the window (measured in game at 3440 x 1440)
+    float minimapRectX = 0.0122f, minimapRectY = 0.759f, minimapRectW = 0.1616f, minimapRectH = 0.214f;
+    float minimapIconScale = 0.78f;  // the mod's icons on the minimap
+    // Part of the radar's 994 x 624 target the HUD frame shows, 0..1 (measured in game against the game's own blips)
+    float minimapViewX0 = 0.0866f, minimapViewY0 = 0.0937f, minimapViewX1 = 0.874f, minimapViewY1 = 0.881f;
+    int cursorProbe = 0;  // research: 1 marks the map centre and pan target on the map, 2 also logs map object changes (cursor_probe.txt), 3 also the minimap (frame, player, game blips kept, minimap_probe)
     bool overlayCopy = false;  // picture copied to the window (as under Wine), to try that mode on Windows
     bool statProbe = false;  // research: read the statistics of data/stat_probe.txt once, results to stat_probe_results.txt
     bool minimapBlipCatalog = false;  // research: show the candidates of data/minimap_catalog.txt around the player once

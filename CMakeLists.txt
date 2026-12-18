@@ -16,6 +16,7 @@ add_library(LeonidaNativeMap SHARED
     native-overlay/src/dllmain.cpp
     native-overlay/src/vicehook_dyn.cpp
     native-overlay/src/native_map_cam.cpp
+    native-overlay/src/minimap_cam.cpp
     native-overlay/src/config.cpp
     native-overlay/src/map_data.cpp
     native-overlay/src/game_sync.cpp
@@ -51,6 +52,7 @@ add_executable(leonida_native_verify
     native-overlay/tests/test_verify.cpp
     native-overlay/src/vicehook_dyn.cpp
     native-overlay/src/native_map_cam.cpp
+    native-overlay/src/minimap_cam.cpp
     native-overlay/src/config.cpp
     native-overlay/src/map_data.cpp
     native-overlay/src/game_sync.cpp

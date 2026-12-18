@@ -309,6 +309,7 @@ void scriptMain() {
 
     bool hasCamRot = vh::nativeAvailable(ID_GET_GAMEPLAY_CAM_ROT);
     bool hasFade   = vh::nativeAvailable(ID_IS_SCREEN_FADED_OUT);
+    const bool hasIdleCam = vh::nativeAvailable(ID_IS_CINEMATIC_IDLE_CAM_RENDERING);
     bool hasSpeed  = vh::nativeAvailable(ID_GET_ENTITY_SPEED);
     bool hasInVeh  = vh::nativeAvailable(ID_IS_PED_SITTING_IN_ANY_VEHICLE);
 
@@ -557,6 +558,7 @@ void scriptMain() {
         lmap::PlayerTelemetry tel{};
         tel.tickCount = ticks;
         tel.screenFadedOut = hasFade ? (isScreenFadedOut() != FALSE) : false;
+        tel.idleCam = hasIdleCam && isIdleCamRendering() != FALSE;
 
         vh::Ped ped = playerPedId();
         if (ped.valid() && doesEntityExist(ped)) {

@@ -51,6 +51,8 @@ private:
         int iconStyle = 0;
         float trackerX = 0.0f, trackerY = 0.0f, iconScale = 0.0f, uiScale = 0.0f, pinFade = 0.0f, opacity = 0.0f;
         double offsetX = 0.0, offsetY = 0.0;
+        MinimapSnapshot minimap;
+        int minimapMode = 0;
         std::string language;
 
         bool operator==(const Picture& o) const {
@@ -64,7 +66,7 @@ private:
                    hideCollected == o.hideCollected && detailOnHover == o.detailOnHover && syncDelay == o.syncDelay &&
                    trackerCorner == o.trackerCorner && trackerX == o.trackerX && trackerY == o.trackerY &&
                    iconScale == o.iconScale && uiScale == o.uiScale && pinFade == o.pinFade && iconStyle == o.iconStyle && opacity == o.opacity && offsetX == o.offsetX && offsetY == o.offsetY &&
-                   language == o.language;
+                   minimap.sameView(o.minimap) && minimapMode == o.minimapMode && language == o.language;
         }
     };
 
@@ -106,6 +108,8 @@ private:
         p.offsetX = st.cfg.offsetWx;
         p.offsetY = st.cfg.offsetWy;
         p.language = st.cfg.uiLanguage;
+        p.minimap = st.minimapSnap;
+        p.minimapMode = static_cast<int>(st.cfg.minimapMode);
         return p;
     }
 

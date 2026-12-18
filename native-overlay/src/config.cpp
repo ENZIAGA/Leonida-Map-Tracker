@@ -194,6 +194,25 @@ bool Config::load(const std::filesystem::path& iniPath) {
             showMapBanner = parseBool(v, true);
         } else if (k == "show_tracker") {
             showTracker = parseBool(v, true);
+        } else if (k == "minimap_mode") {
+            const std::string l = toLower(v);
+            minimapMode = l == "mod" ? MinimapMode::Mod : l == "off" ? MinimapMode::Off : MinimapMode::Game;
+        } else if (k == "minimap_rect_x") {
+            minimapRectX = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.0f, 1.0f);
+        } else if (k == "minimap_rect_y") {
+            minimapRectY = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.0f, 1.0f);
+        } else if (k == "minimap_rect_w") {
+            minimapRectW = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.05f, 0.5f);
+        } else if (k == "minimap_rect_h") {
+            minimapRectH = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.05f, 0.5f);
+        } else if (k == "minimap_view") {
+            float v4[4] = {};
+            if (std::sscanf(v.c_str(), "%f %f %f %f", &v4[0], &v4[1], &v4[2], &v4[3]) == 4 && v4[2] > v4[0] + 0.05f &&
+                v4[3] > v4[1] + 0.05f) {
+                minimapViewX0 = v4[0]; minimapViewY0 = v4[1]; minimapViewX1 = v4[2]; minimapViewY1 = v4[3];
+            }
+        } else if (k == "minimap_icon_scale") {
+            minimapIconScale = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.4f, 2.0f);
         } else if (k == "minimap_blips") {
             minimapBlips = std::clamp(std::atoi(v.c_str()), 0, 40);
         } else if (k == "minimap_blip_range") {
@@ -201,7 +220,7 @@ bool Config::load(const std::filesystem::path& iniPath) {
         } else if (k == "minimap_blip_style") {
             if (!v.empty()) minimapBlipStyle = v;
         } else if (k == "cursor_probe") {
-            cursorProbe = std::clamp(std::atoi(v.c_str()), 0, 2);
+            cursorProbe = std::clamp(std::atoi(v.c_str()), 0, 3);
         } else if (k == "overlay_copy") {
             overlayCopy = parseBool(v, false);
         } else if (k == "stat_probe") {
@@ -291,6 +310,16 @@ bool Config::save(const std::filesystem::path& iniPath) const {
         f << "tracker_corner=" << corners[std::clamp(trackerCorner, 0, 3)] << "\n";
     }
     f << "game_sync=" << (gameSync ? 1 : 0) << "\n";
+    {
+        const char* modes[] = {"game", "mod", "off"};
+        f << "minimap_mode=" << modes[static_cast<int>(minimapMode)] << "\n";
+    }
+    f << "minimap_rect_x=" << minimapRectX << "\n";
+    f << "minimap_rect_y=" << minimapRectY << "\n";
+    f << "minimap_rect_w=" << minimapRectW << "\n";
+    f << "minimap_rect_h=" << minimapRectH << "\n";
+    f << "minimap_icon_scale=" << minimapIconScale << "\n";
+    f << "minimap_view=" << minimapViewX0 << " " << minimapViewY0 << " " << minimapViewX1 << " " << minimapViewY1 << "\n";
     f << "minimap_blips=" << minimapBlips << "\n";
     f << "minimap_blip_range=" << minimapBlipRange << "\n";
     f << "minimap_blip_style=" << minimapBlipStyle << "\n";

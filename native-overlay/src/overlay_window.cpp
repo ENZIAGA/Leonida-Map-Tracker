@@ -435,7 +435,7 @@ void OverlayWindow::syncToGameWindow() {
         setMenuMode(false);
     }
 
-    bool needDraw = m_state.nativeMap.active || m_state.menuOpen ||
+    bool needDraw = m_state.nativeMap.active || m_state.menuOpen || m_state.minimapSnap.active ||
                     m_state.cfg.showNearbyHud || m_state.toastTimer > 0.0;
     // Without its graphics the window is not see-through but white, over the whole game (Proton, #8)
     bool shouldShow = ourProcActive && needDraw && graphicsReady();
@@ -523,6 +523,7 @@ void OverlayWindow::threadMain() {
     }
     if (m_bridge) {
         m_mapCam.init(m_bridge->gameBase, m_bridge->gameVersion);
+        m_minimapCam.init(m_mapCam.base(), m_mapCam.verified());
     }
     std::string trueKeysShared;  // still to be told, once per installation
     if (trueKeysIn(possibleGameDirs())) {
@@ -586,6 +587,10 @@ void OverlayWindow::threadMain() {
     bool wasOverlayOpen = false;
     AutoSyncDelay autoSync;
     bool frameGen = false;
+    double radarProbeSec = 0.0;
+    uint64_t lastTick = 0;
+    double lastTickSec = 0.0;
+    int radarProbes = 0;
     double frameGenCheckSec = 0.0;
 
     // Less and less often, up to a minute: a system that cannot show the overlay would make a device each time for nothing
@@ -800,6 +805,33 @@ void OverlayWindow::threadMain() {
         }
 
         PlayerTelemetry tel = m_bridge ? m_bridge->readTelemetry() : PlayerTelemetry{};
+        // The game's minimap, only when the mod draws on it (not while the pause map is open)
+        // The game's scripts stop in its pause menu: no new telemetry for a while means the HUD is hidden
+        if (tel.tickCount != lastTick) {
+            lastTick = tel.tickCount;
+            lastTickSec = nowSec;
+        }
+        m_state.gamePaused = nowSec - lastTickSec > 0.25;
+        if (m_state.cfg.minimapMode == MinimapMode::Mod && m_state.cfg.overlayEnabled && !m_state.nativeMap.active &&
+            tel.valid && !tel.screenFadedOut && !tel.idleCam && !m_state.gamePaused) {
+            m_minimapCam.poll(tel.wx, tel.wy, tel.wz, m_state.minimapSnap);
+            // Research (cursor_probe=3): the radar's viewport context every second, to find what says the HUD is hidden
+            if (m_state.cfg.cursorProbe >= 3 && m_state.minimapSnap.active && nowSec >= radarProbeSec && radarProbes < 400) {
+                radarProbeSec = nowSec + 1.0;
+                static std::vector<uint8_t> bytes(0x1AC00);
+                if (m_minimapCam.dumpViewport(bytes.data(), bytes.size())) {
+                    std::error_code ec;
+                    std::filesystem::create_directories(m_state.baseDir / "minimap_probe", ec);
+                    char name[64];
+                    std::snprintf(name, sizeof(name), "%03d.bin", radarProbes++);
+                    std::ofstream(m_state.baseDir / "minimap_probe" / name, std::ios::binary)
+                        .write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+                    vh::log("Minimap probe %s", name);
+                }
+            }
+        } else {
+            m_state.minimapSnap = MinimapSnapshot{};
+        }
         if (probeOut.is_open() && probeLines < 3000 && nowSec >= probeNextSec) {
             probeNextSec = nowSec + 0.2;
             if (m_state.nativeMap.active && m_mapCam.readObjects(probeCam.data(), probeMgr.data(), kProbeBytes)) {
@@ -838,7 +870,9 @@ void OverlayWindow::threadMain() {
         if (m_bridge && nowSec >= minimapNextSec) {
             minimapNextSec = nowSec + 1.0;
             // Drawn by the game: they need neither this window nor the markers on the map
-            const bool wanted = m_state.cfg.minimapBlips > 0 && tel.valid;
+            // Research (cursor_probe=3): the game's blips stay beside the mod's icons, to line them up
+            const bool wanted = (m_state.cfg.minimapMode == MinimapMode::Game || m_state.cfg.cursorProbe >= 3) &&
+                                m_state.cfg.minimapBlips > 0 && tel.valid;
             if (wanted) {
                 m_state.data.nearestUncollected(m_state.cfg.source, tel.wx, tel.wy,
                                                 static_cast<double>(m_state.cfg.minimapBlipRange),

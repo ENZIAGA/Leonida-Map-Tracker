@@ -10,6 +10,7 @@
 #include <thread>
 #include "app_state.h"
 #include "input_controller.h"
+#include "minimap_cam.h"
 #include "native_map_cam.h"
 #include "redraw_gate.h"
 #include "shared_state.h"
@@ -92,6 +93,7 @@ private:
 
     OverlayAppState m_state;
     NativeMapCamReader m_mapCam;
+    MinimapCamReader m_minimapCam;
     IconAtlasManager m_icons;
     UiRenderer m_ui;
     InputController m_input;

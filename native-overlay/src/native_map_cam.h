@@ -237,6 +237,9 @@ public:
     // last poll (read-only, fault-safe). False when the map is not open.
     bool readObjects(void* camOut, void* mgrOut, size_t bytes) const;
 
+    uintptr_t base() const { return m_base; }
+    bool verified() const { return m_verified; }  // the build was checked: its memory can be read
+
     static Mat4Col computeFullComposite(const Mat4Col& m00, const Mat4Col& m40,
                                         const Mat4Col& m80, const Mat4Col& m200);
 

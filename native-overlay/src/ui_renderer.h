@@ -33,6 +33,9 @@ private:
     void renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons);
     void renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                           const PlayerTelemetry& tel);
+    // The mod's icons on the game's minimap (minimap_mode=mod), in its frame on screen
+    void renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
+                            const PlayerTelemetry& tel);
     void renderNearbyHud(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                          const PlayerTelemetry& tel);
     void renderCollectTracker(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons);
@@ -83,6 +86,7 @@ private:
 
     // Scratch buffer for grid query results in renderNativeMapPins (reused per frame).
     std::vector<int> m_candidatesScratch;
+    std::vector<MapDataStore::NearbyMarker> m_minimapNear;
 
     // Pre-rendered pins for the native map hot loop (point 2 of issue #3).
     // Menu, detail card and HUD icons keep the direct drawing: a handful

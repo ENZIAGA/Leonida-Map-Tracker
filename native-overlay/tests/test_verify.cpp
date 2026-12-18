@@ -24,6 +24,7 @@
 #include <sstream>
 #include "../src/app_state.h"
 #include "../src/input_controller.h"
+#include "../src/minimap_cam.h"
 #include "../src/key_conflicts.h"
 #include "../src/game_build.h"
 #include "../src/native_map_cam.h"
@@ -849,6 +850,34 @@ int main(int argc, char** argv) {
         CHECK(rest.pinFade == 1.0f);  // turned off in the settings
     }
     std::printf("[PASS] Pins fade while the pointer rests off them, back when it or the map moves\n");
+    {
+        // Minimap camera: projection across the radar's frame, and nothing read without a checked build
+        lmap::MinimapSnapshot radar;
+        radar.vpW = 994.0f;
+        radar.vpH = 624.0f;
+        radar.fullComposite.c[0][0] = 1.0f;  // world x, y -> target pixels, w = 1
+        radar.fullComposite.c[1][1] = 1.0f;
+        radar.fullComposite.c[3][3] = 1.0f;
+        float rx = 0.0f, ry = 0.0f;
+        CHECK(!radar.projectWorldToNorm(497.0, 312.0, 0.0, rx, ry));  // not active
+        radar.active = true;
+        CHECK(radar.projectWorldToNorm(497.0, 312.0, 0.0, rx, ry) && std::fabs(rx - 0.5f) < 1e-4f && std::fabs(ry - 0.5f) < 1e-4f);
+        radar.hasCrop = true;  // only the cropped part is in the HUD frame
+        radar.cropX = 247.0f;
+        radar.cropY = 112.0f;
+        radar.cropW = 500.0f;
+        radar.cropH = 400.0f;
+        CHECK(radar.projectWorldToNorm(497.0, 312.0, 0.0, rx, ry) && std::fabs(rx - 0.5f) < 1e-4f && std::fabs(ry - 0.5f) < 1e-4f);
+        CHECK(radar.projectWorldToNorm(247.0, 112.0, 0.0, rx, ry) && std::fabs(rx) < 1e-4f && std::fabs(ry) < 1e-4f);
+        radar.zScale = 0.5f;
+        CHECK(radar.projZ(10.0) == 5.0);
+        lmap::MinimapCamReader reader;
+        reader.init(0, false);
+        lmap::MinimapSnapshot read;
+        read.active = true;
+        CHECK(!reader.poll(0.0, 0.0, 0.0, read) && !read.active);
+    }
+    std::printf("[PASS] Minimap camera: projection across the radar's frame, nothing read without a checked build\n");
     {
         // Filters kept between sessions (filters.txt next to progress.json), by group and category name
         CHECK(st.data.filtersPath == assetsDir / "filters.txt");
@@ -2090,11 +2119,19 @@ int main(int argc, char** argv) {
                     written.save(ini);
                     CHECK(read.load(ini) && std::fabs(read.uiScale - size) < 0.001f);
                 }
-                { std::ofstream f(ini, std::ios::trunc); f << "[display]\nicon_style=cubist\nui_scale=9\n"; }
+                for (auto mode : {lmap::MinimapMode::Game, lmap::MinimapMode::Mod, lmap::MinimapMode::Off}) {
+                    lmap::Config written, read;
+                    written.minimapMode = mode;
+                    written.minimapRectX = 0.02f;
+                    written.save(ini);
+                    CHECK(read.load(ini) && read.minimapMode == mode && std::fabs(read.minimapRectX - 0.02f) < 1e-5f);
+                }
+                { std::ofstream f(ini, std::ios::trunc); f << "[display]\nicon_style=cubist\nui_scale=9\nminimap_mode=radar\n"; }
                 lmap::Config odd;
                 odd.load(ini);
                 CHECK(odd.iconStyle == 0);
                 CHECK(odd.uiScale == 1.5f);  // out of range: the nearest end
+                CHECK(odd.minimapMode == lmap::MinimapMode::Game);  // unknown: the game's blips
                 std::filesystem::remove(ini);
             }
 
@@ -2859,6 +2896,9 @@ int main(int argc, char** argv) {
             {"icon size", [&] { st.cfg.iconScale = 1.5f; }},
             {"interface size", [&] { st.cfg.uiScale = 1.3f; }},
             {"pins faded", [&] { st.pinFade = 0.5f; }},
+            {"minimap shown", [&] { st.minimapSnap.active = !st.minimapSnap.active; }},
+            {"minimap turned", [&] { st.minimapSnap.fullComposite.c[0][1] += 0.01f; }},
+            {"minimap mode", [&] { st.cfg.minimapMode = lmap::MinimapMode::Mod; }},
             {"icon style", [&] { st.cfg.iconStyle = 2; }},
             {"player", [&] { tel.wx += 1.0; }},
             {"fade", [&] { tel.screenFadedOut = !tel.screenFadedOut; }},
@@ -3057,7 +3097,7 @@ int main(int argc, char** argv) {
         CHECK(settings() == atFirst);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 28);  // none lost
+        CHECK(settings() == 29);  // none lost
 
         // What is written can be read in every theme
         const auto light = [](uint32_t rgb) {
@@ -3126,6 +3166,72 @@ int main(int argc, char** argv) {
         st.texts.load(assetsDir / "data" / "lang", "en");
         std::printf("[PASS] Themes: chosen in one click, kept, readable, icons and menus drawn in four languages; settings in sections\n");
     }
+
+    {
+        // The mod's icons on the minimap: drawn in its frame only in "mod" mode, never over the map, menu or a black screen
+        auto& mg = st.data.mapgenie;
+        const auto at = std::find_if(mg.markers.begin(), mg.markers.end(), [&](const auto& m) {
+            return mg.categories[m.catIndex].enabled && !m.collectedCached;
+        });
+        CHECK(at != mg.markers.end());
+        const auto oldSource = st.cfg.source;
+        const auto oldTel = tel;
+        st.cfg.source = lmap::MapSource::MapGenie;
+        st.nativeMap.active = false;
+        st.menuOpen = false;
+        st.cfg.overlayEnabled = true;
+        tel.valid = true;
+        tel.screenFadedOut = false;
+        tel.wx = at->wx + st.cfg.offsetWx;
+        tel.wy = at->wy + st.cfg.offsetWy;
+        tel.wz = 10.0;
+        auto& radar = st.minimapSnap;  // 1 target pixel per metre, the player in the middle, north up
+        radar = lmap::MinimapSnapshot{};
+        radar.active = true;
+        radar.vpW = 994.0f;
+        radar.vpH = 624.0f;
+        radar.zScale = 0.0f;
+        radar.fullComposite.c[0][0] = 1.0f;
+        radar.fullComposite.c[3][0] = 497.0f - static_cast<float>(tel.wx);
+        radar.fullComposite.c[1][1] = -1.0f;
+        radar.fullComposite.c[3][1] = 312.0f + static_cast<float>(tel.wy);
+        radar.fullComposite.c[3][3] = 1.0f;
+        auto drawn = [&] { ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f); return st.minimapPinsDrawn; };
+        st.cfg.minimapMode = lmap::MinimapMode::Mod;
+        CHECK(drawn() > 0);
+        st.cfg.minimapMode = lmap::MinimapMode::Game;
+        CHECK(drawn() == 0);
+        st.cfg.minimapMode = lmap::MinimapMode::Off;
+        CHECK(drawn() == 0);
+        st.cfg.minimapMode = lmap::MinimapMode::Mod;
+        st.cfg.overlayEnabled = false;
+        CHECK(drawn() == 0);  // key O hides them too
+        st.cfg.overlayEnabled = true;
+        tel.screenFadedOut = true;
+        CHECK(drawn() == 0);
+        tel.screenFadedOut = false;
+        tel.idleCam = true;
+        CHECK(drawn() == 0);  // the idle camera hides the game's HUD
+        tel.idleCam = false;
+        st.gamePaused = true;
+        CHECK(drawn() == 0);  // pause menu
+        st.gamePaused = false;
+        st.nativeMap.active = true;
+        CHECK(drawn() == 0);  // the pause map is open: the game has no minimap then
+        st.nativeMap.active = false;
+        st.menuOpen = true;
+        CHECK(drawn() == 0);
+        st.menuOpen = false;
+        radar.fullComposite.c[3][0] += 100000.0f;  // everything far off the frame
+        CHECK(drawn() == 0);
+        radar.fullComposite.c[3][0] -= 100000.0f;
+        radar.active = false;
+        CHECK(drawn() == 0);  // no camera read: nothing rather than something wrong
+        st.cfg.minimapMode = lmap::MinimapMode::Game;
+        st.cfg.source = oldSource;
+        tel = oldTel;
+    }
+    std::printf("[PASS] Minimap: the mod's icons in its frame in mod mode only, never over the map, menu or black screen\n");
 
     // Test optional nearby gameplay HUD
     st.nativeMap.active = false;

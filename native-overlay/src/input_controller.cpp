@@ -424,6 +424,10 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.cfg.iconStyle = (st.cfg.iconStyle + (dir >= 0 ? 1 : Config::kIconStyles - 1)) % Config::kIconStyles;
             st.saveConfig();
             break;
+        case SET_MINIMAP_MODE:
+            st.cfg.minimapMode = static_cast<MinimapMode>((static_cast<int>(st.cfg.minimapMode) + (dir >= 0 ? 1 : 2)) % 3);
+            st.saveConfig();
+            break;
         case SET_PIN_REST: {
             constexpr int n = static_cast<int>(std::size(Config::kPinRests));
             int cur = 2;

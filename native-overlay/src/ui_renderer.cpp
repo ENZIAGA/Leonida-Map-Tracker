@@ -143,6 +143,7 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
     st.viewH = viewH;
     st.buttons.clear();
     st.visiblePins.clear();
+    st.minimapPinsDrawn = 0;
     useLook(st.cfg.iconStyle);
     icons.setStyle(st.cfg.iconStyle);
     m_pinSprites.beginFrame();
@@ -177,7 +178,10 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
                 mark(st.nativeMap.camCenterX, st.nativeMap.camCenterY, 0x38E8FF, 10.0f);
                 mark(st.nativeMap.targetX, st.nativeMap.targetY, 0xFF2BD6, 6.0f);
             }
-        } else if (!st.menuOpen && st.cfg.showNearbyHud && tel.valid) {
+        } else {
+            renderMinimapIcons(dc, st, icons, tel);
+        }
+        if (!st.nativeMap.active && !st.menuOpen && st.cfg.showNearbyHud && tel.valid) {
             renderNearbyHud(dc, st, icons, tel);
         }
 
@@ -204,6 +208,58 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
     // Sprites first needed by this frame are built now, outside BeginDraw;
     // that frame drew those pins directly, the next ones use the sprites.
     m_pinSprites.buildPending();
+}
+
+void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
+                                    const PlayerTelemetry& tel) {
+    st.minimapPinsDrawn = 0;
+    const MinimapSnapshot& radar = st.minimapSnap;
+    if (st.cfg.minimapMode != MinimapMode::Mod || !st.cfg.overlayEnabled || st.nativeMap.active || st.menuOpen ||
+        !tel.valid || tel.screenFadedOut || tel.idleCam || st.gamePaused || !radar.active) {
+        return;
+    }
+    const D2D1_RECT_F frame = D2D1::RectF(st.cfg.minimapRectX * st.viewW, st.cfg.minimapRectY * st.viewH,
+                                          (st.cfg.minimapRectX + st.cfg.minimapRectW) * st.viewW,
+                                          (st.cfg.minimapRectY + st.cfg.minimapRectH) * st.viewH);
+    const float frameW = frame.right - frame.left, frameH = frame.bottom - frame.top;
+    if (frameW < 16.0f || frameH < 16.0f) return;
+    // Markers are stored without the calibration offsets; the minimap shows about 300 m around the player
+    st.data.nearestUncollected(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy, 350.0, 40, m_minimapNear);
+    if (m_minimapNear.empty()) return;
+    const double wz = radar.projZ(tel.wz);
+    // From the radar's target to the frame: the HUD shows only part of the target
+    const float viewX0 = st.cfg.minimapViewX0, viewY0 = st.cfg.minimapViewY0;
+    const float viewW = std::max(0.05f, st.cfg.minimapViewX1 - viewX0), viewH = std::max(0.05f, st.cfg.minimapViewY1 - viewY0);
+    const auto toFrame = [&](float& nx, float& ny) { nx = (nx - viewX0) / viewW; ny = (ny - viewY0) / viewH; };
+    const float radius = frameH * 0.057f * st.cfg.minimapIconScale;  // follows the minimap's size, not the menu's
+    const float alpha = std::clamp(st.cfg.overlayOpacity, 0.25f, 1.0f);
+    dc->PushAxisAlignedClip(frame, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+    // Farthest first: the nearest ones end up on top
+    for (auto it = m_minimapNear.rbegin(); it != m_minimapNear.rend(); ++it) {
+        float nx = 0.0f, ny = 0.0f;
+        if (!radar.projectWorldToNorm(it->wx + st.cfg.offsetWx, it->wy + st.cfg.offsetWy, wz, nx, ny)) continue;
+        toFrame(nx, ny);
+        if (nx < 0.0f || nx > 1.0f || ny < 0.0f || ny > 1.0f) continue;
+        const MapSource src = it->category ? it->category->source : st.cfg.source;
+        renderMarkerIcon(dc, icons, src, it->category, frame.left + nx * frameW, frame.top + ny * frameH, radius,
+                         false, false, alpha);
+        ++st.minimapPinsDrawn;
+    }
+    if (st.cfg.cursorProbe > 0) {
+        // Research: frame of the minimap and where the player projects, to set minimap_rect_*
+        float px = 0.0f, py = 0.0f;
+        if (radar.projectWorldToNorm(tel.wx, tel.wy, wz, px, py)) {
+            toFrame(px, py);
+            m_brush->SetColor(raw(0xFF2BD6, 0.95f));
+            dc->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(frame.left + px * frameW, frame.top + py * frameH), 6.0f, 6.0f),
+                            m_brush.Get(), 2.0f);
+        }
+    }
+    dc->PopAxisAlignedClip();
+    if (st.cfg.cursorProbe > 0) {
+        m_brush->SetColor(raw(0x38E8FF, 0.95f));
+        dc->DrawRectangle(frame, m_brush.Get(), 1.5f);
+    }
 }
 
 void UiRenderer::renderMarkerIcon(ID2D1DeviceContext* dc, IconAtlasManager& icons, MapSource src,
@@ -1101,6 +1157,13 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_DETAIL_ON_HOVER:
                     name = tr(st, "ui.show_detail_card_on_hover");
                     on = st.cfg.showDetailOnHover; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
+                case SET_MINIMAP_MODE: {
+                    name = tr(st, "ui.minimap_mode");
+                    const char* keys[] = {"ui.minimap_mode.game", "ui.minimap_mode.mod", "ui.minimap_mode.off"};
+                    on = st.cfg.minimapMode != MinimapMode::Off;
+                    val = tr(st, keys[static_cast<int>(st.cfg.minimapMode)]);
+                    break;
+                }
                 case SET_PIN_REST:
                     name = tr(st, "ui.pin_rest");
                     on = st.cfg.pinRestSec > 0.0f;
