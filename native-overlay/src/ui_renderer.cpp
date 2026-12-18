@@ -150,7 +150,7 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
 
     dc->BeginDraw();
     dc->SetTransform(D2D1::Matrix3x2F::Identity());
-    dc->Clear(D2D1::ColorF(0, 0, 0, 0));
+    dc->Clear(D2D1::ColorF(0, 0, 0, m_backdrop));
 
     if (!tel.screenFadedOut) {
         // 1. Direct projection overlay onto the game's NATIVE world map!

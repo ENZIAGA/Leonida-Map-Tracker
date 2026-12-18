@@ -769,15 +769,49 @@ int main(int argc, char** argv) {
                          SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             under[i] = WindowFromPoint(POINT{20, 20});
         }
-        const HWND gameWnd = game;
         DestroyWindow(overlay);
+        // Copy mode (Wine): the picture given by UpdateLayeredWindow, its backdrop black at alpha 1 with the menu open
+        HWND copied = CreateWindowExW(lmap::overlayExStyle(false, true), wc.lpszClassName, L"", WS_POPUP,
+                                      0, 0, 40, 40, nullptr, nullptr, wc.hInstance, nullptr);
+        HWND underCopied[2] = {};
+        {
+            BITMAPINFO bi{};
+            bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+            bi.bmiHeader.biWidth = 40;
+            bi.bmiHeader.biHeight = -40;
+            bi.bmiHeader.biPlanes = 1;
+            bi.bmiHeader.biBitCount = 32;
+            HDC dc = CreateCompatibleDC(nullptr);
+            void* bits = nullptr;
+            HBITMAP bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+            HGDIOBJ old = SelectObject(dc, bmp);
+            for (int i = 0; i < 2; ++i) {
+                const bool open = i == 1;
+                std::fill_n(static_cast<uint32_t*>(bits), 40 * 40, open ? 0x01000000u : 0u);
+                lmap::applyOverlayStyle(copied, open, true);
+                POINT from{0, 0};
+                SIZE size{40, 40};
+                BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+                CHECK(UpdateLayeredWindow(copied, nullptr, nullptr, &size, dc, &from, 0, &blend, ULW_ALPHA));
+                ShowWindow(copied, SW_SHOWNOACTIVATE);
+                SetWindowPos(copied, HWND_TOPMOST, 0, 0, 0, 0,
+                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+                underCopied[i] = WindowFromPoint(POINT{20, 20});
+            }
+            SelectObject(dc, old);
+            DeleteObject(bmp);
+            DeleteDC(dc);
+        }
+        DestroyWindow(copied);
+        const HWND gameWnd = game;
         PostMessageW(gameWnd, WM_APP, 0, 0);
         gameThread.join();
         CHECK(gameWnd && overlay);
         CHECK(under[1] == overlay && under[3] == overlay);  // menu open: its list scrolls
         CHECK(under[0] == gameWnd && under[2] == gameWnd);  // menu closed: the map zooms
+        CHECK(copied && underCopied[0] == gameWnd && underCopied[1] == copied);
     }
-    std::printf("[PASS] Overlay window: the mouse wheel goes to the game, to the menu while it is open\n");
+    std::printf("[PASS] Overlay window: the mouse wheel goes to the game, to the menu while it is open (copy mode too)\n");
 
     // 4. Load Gamersky + MapGenie datasets
     lmap::OverlayAppState st;

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <unordered_map>
 
@@ -121,23 +122,43 @@ bool OverlayWindow::createOverlayHwnd() {
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     wc.lpszClassName = kOverlayClassName;
 
-    m_wndClass = RegisterClassExW(&wc);
-    if (!m_wndClass && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
-        vh::log("RegisterClassExW failed: %lu", GetLastError());
-        return false;
+    if (!m_wndClass) {  // a second window (copy mode) uses the same class
+        m_wndClass = RegisterClassExW(&wc);
+        if (!m_wndClass && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
+            vh::log("RegisterClassExW failed: %lu", GetLastError());
+            return false;
+        }
     }
 
-    m_hwnd = CreateWindowExW(overlayExStyle(false), kOverlayClassName, L"LeonidaNativeMapOverlay",
+    m_hwnd = CreateWindowExW(overlayExStyle(false, m_copyMode), kOverlayClassName, L"LeonidaNativeMapOverlay",
                              WS_POPUP, 0, 0, m_width, m_height,
                              nullptr, nullptr, m_hInst, this);
-    if (m_hwnd) applyOverlayStyle(m_hwnd, false);
+    if (m_hwnd) applyOverlayStyle(m_hwnd, false, m_copyMode);
     return m_hwnd != nullptr;
 }
 
 bool OverlayWindow::initGraphics(int width, int height) {
     if (createGraphics(width, height)) return m_graphicsSeen = true;
     releaseGraphics();  // nothing half made is ever drawn with
+    if (!m_copyMode && m_compositionMissing) {
+        vh::log("Overlay: no DirectComposition here (Wine or Proton?), the picture is copied to the window instead");
+        if (switchToCopyMode() && createGraphics(width, height)) return m_graphicsSeen = true;
+        releaseGraphics();
+    }
     return false;
+}
+
+bool OverlayWindow::switchToCopyMode() {
+    releaseGraphics();
+    m_copyMode = true;
+    if (m_hwnd) {
+        m_replacingWindow = true;
+        DestroyWindow(m_hwnd);
+        m_replacingWindow = false;
+        m_hwnd = nullptr;
+    }
+    m_visible = false;
+    return createOverlayHwnd();
 }
 
 bool OverlayWindow::createGraphics(int width, int height) {
@@ -159,46 +180,52 @@ bool OverlayWindow::createGraphics(int width, int height) {
     }
 
     if (FAILED(m_d3dDevice.As(&m_dxgiDevice))) return false;
-    Microsoft::WRL::ComPtr<IDXGIAdapter> adapter;
-    Microsoft::WRL::ComPtr<IDXGIFactory2> factory;
-    if (FAILED(m_dxgiDevice->GetAdapter(&adapter))) return false;
-    if (FAILED(adapter->GetParent(IID_PPV_ARGS(&factory)))) return false;
+    m_compositionMissing = false;
+    if (!m_copyMode) {
+        Microsoft::WRL::ComPtr<IDXGIAdapter> adapter;
+        Microsoft::WRL::ComPtr<IDXGIFactory2> factory;
+        if (FAILED(m_dxgiDevice->GetAdapter(&adapter))) return false;
+        if (FAILED(adapter->GetParent(IID_PPV_ARGS(&factory)))) return false;
 
-    DXGI_SWAP_CHAIN_DESC1 scDesc{};
-    scDesc.Width = static_cast<UINT>(m_width);
-    scDesc.Height = static_cast<UINT>(m_height);
-    scDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
-    scDesc.SampleDesc.Count = 1;
-    scDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    scDesc.BufferCount = 2;
-    scDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
-    scDesc.AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED;
-    scDesc.Scaling = DXGI_SCALING_STRETCH;
-    scDesc.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+        DXGI_SWAP_CHAIN_DESC1 scDesc{};
+        scDesc.Width = static_cast<UINT>(m_width);
+        scDesc.Height = static_cast<UINT>(m_height);
+        scDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+        scDesc.SampleDesc.Count = 1;
+        scDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+        scDesc.BufferCount = 2;
+        scDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
+        scDesc.AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED;
+        scDesc.Scaling = DXGI_SCALING_STRETCH;
+        scDesc.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
 
-    m_swapChainFlags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
-    if (FAILED(factory->CreateSwapChainForComposition(m_dxgiDevice.Get(), &scDesc, nullptr, &m_swapChain))) {
-        scDesc.Flags = 0;
-        m_swapChainFlags = 0;
+        m_swapChainFlags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
         if (FAILED(factory->CreateSwapChainForComposition(m_dxgiDevice.Get(), &scDesc, nullptr, &m_swapChain))) {
-            return false;
+            scDesc.Flags = 0;
+            m_swapChainFlags = 0;
+            if (FAILED(factory->CreateSwapChainForComposition(m_dxgiDevice.Get(), &scDesc, nullptr, &m_swapChain))) {
+                m_compositionMissing = true;
+                return false;
+            }
         }
-    }
 
-    if (m_swapChainFlags & DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT) {
-        Microsoft::WRL::ComPtr<IDXGISwapChain2> sc2;
-        if (SUCCEEDED(m_swapChain.As(&sc2))) {
-            sc2->SetMaximumFrameLatency(1);
-            m_frameLatencyWaitable = sc2->GetFrameLatencyWaitableObject();
+        if (m_swapChainFlags & DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT) {
+            Microsoft::WRL::ComPtr<IDXGISwapChain2> sc2;
+            if (SUCCEEDED(m_swapChain.As(&sc2))) {
+                sc2->SetMaximumFrameLatency(1);
+                m_frameLatencyWaitable = sc2->GetFrameLatencyWaitableObject();
+            }
         }
-    }
 
-    if (FAILED(DCompositionCreateDevice(m_dxgiDevice.Get(), IID_PPV_ARGS(&m_dcompDevice)))) return false;
-    if (FAILED(m_dcompDevice->CreateTargetForHwnd(m_hwnd, TRUE, &m_dcompTarget))) return false;
-    if (FAILED(m_dcompDevice->CreateVisual(&m_dcompVisual))) return false;
-    m_dcompVisual->SetContent(m_swapChain.Get());
-    m_dcompTarget->SetRoot(m_dcompVisual.Get());
-    m_dcompDevice->Commit();
+        m_compositionMissing = true;  // until the last step of it
+        if (FAILED(DCompositionCreateDevice(m_dxgiDevice.Get(), IID_PPV_ARGS(&m_dcompDevice)))) return false;
+        if (FAILED(m_dcompDevice->CreateTargetForHwnd(m_hwnd, TRUE, &m_dcompTarget))) return false;
+        if (FAILED(m_dcompDevice->CreateVisual(&m_dcompVisual))) return false;
+        m_dcompVisual->SetContent(m_swapChain.Get());
+        m_dcompTarget->SetRoot(m_dcompVisual.Get());
+        m_dcompDevice->Commit();
+        m_compositionMissing = false;
+    }
 
     D2D1_FACTORY_OPTIONS opts{};
     if (FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, __uuidof(ID2D1Factory1),
@@ -206,13 +233,14 @@ bool OverlayWindow::createGraphics(int width, int height) {
     if (FAILED(m_d2dFactory->CreateDevice(m_dxgiDevice.Get(), &m_d2dDevice))) return false;
     if (FAILED(m_d2dDevice->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, &m_d2dCtx))) return false;
 
-    if (!resizeSwapChain(m_width, m_height)) return false;
+    if (!(m_copyMode ? createCopyTargets(m_width, m_height) : resizeSwapChain(m_width, m_height))) return false;
 
     m_icons.init(m_state.baseDir, m_d2dCtx.Get());
     return m_ui.init(m_d2dFactory.Get(), m_d2dCtx.Get());
 }
 
 bool OverlayWindow::resizeSwapChain(int width, int height) {
+    if (m_copyMode) return createCopyTargets(width, height);
     m_redraw.reset();
     if (!m_swapChain || !m_d2dCtx) return false;
     m_width = std::max(64, width);
@@ -242,6 +270,101 @@ bool OverlayWindow::resizeSwapChain(int width, int height) {
     return true;
 }
 
+namespace {
+void releaseCopyBitmap(HDC& dc, HBITMAP& bitmap, HGDIOBJ& old, void*& bits) {
+    if (dc && old) SelectObject(dc, old);
+    if (bitmap) DeleteObject(bitmap);
+    if (dc) DeleteDC(dc);
+    dc = nullptr;
+    bitmap = nullptr;
+    old = nullptr;
+    bits = nullptr;
+}
+}  // namespace
+
+bool OverlayWindow::createCopyTargets(int width, int height) {
+    m_redraw.reset();
+    if (!m_d3dDevice || !m_d2dCtx) return false;
+    m_width = std::max(64, width);
+    m_height = std::max(64, height);
+
+    m_d2dCtx->SetTarget(nullptr);
+    m_d2dTarget.Reset();
+    m_copyTexture.Reset();
+    m_copyStaging.Reset();
+    releaseCopyBitmap(m_copyDc, m_copyBitmap, m_copyOldBitmap, m_copyBits);
+
+    D3D11_TEXTURE2D_DESC td{};
+    td.Width = static_cast<UINT>(m_width);
+    td.Height = static_cast<UINT>(m_height);
+    td.MipLevels = 1;
+    td.ArraySize = 1;
+    td.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    td.SampleDesc.Count = 1;
+    td.Usage = D3D11_USAGE_DEFAULT;
+    td.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+    if (FAILED(m_d3dDevice->CreateTexture2D(&td, nullptr, &m_copyTexture))) return false;
+    td.Usage = D3D11_USAGE_STAGING;
+    td.BindFlags = 0;
+    td.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    if (FAILED(m_d3dDevice->CreateTexture2D(&td, nullptr, &m_copyStaging))) return false;
+
+    Microsoft::WRL::ComPtr<IDXGISurface> surface;
+    if (FAILED(m_copyTexture.As(&surface))) return false;
+
+    UINT dpi = GetDpiForWindow(m_hwnd);
+    if (dpi < 72 || dpi > 384) dpi = 96;
+    m_dpi = static_cast<float>(dpi);
+
+    D2D1_BITMAP_PROPERTIES1 bp = D2D1::BitmapProperties1(
+        D2D1_BITMAP_OPTIONS_TARGET | D2D1_BITMAP_OPTIONS_CANNOT_DRAW,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED),
+        m_dpi, m_dpi);
+    if (FAILED(m_d2dCtx->CreateBitmapFromDxgiSurface(surface.Get(), &bp, &m_d2dTarget))) return false;
+    m_d2dCtx->SetTarget(m_d2dTarget.Get());
+    m_d2dCtx->SetDpi(m_dpi, m_dpi);
+
+    // The window's copy: premultiplied BGRA, top row first, as UpdateLayeredWindow wants it
+    BITMAPINFO bi{};
+    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+    bi.bmiHeader.biWidth = m_width;
+    bi.bmiHeader.biHeight = -m_height;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    HDC screen = GetDC(nullptr);
+    m_copyDc = CreateCompatibleDC(screen);
+    ReleaseDC(nullptr, screen);
+    if (!m_copyDc) return false;
+    m_copyBitmap = CreateDIBSection(m_copyDc, &bi, DIB_RGB_COLORS, &m_copyBits, nullptr, 0);
+    if (!m_copyBitmap || !m_copyBits) return false;
+    m_copyOldBitmap = SelectObject(m_copyDc, m_copyBitmap);
+    return true;
+}
+
+bool OverlayWindow::presentCopy() {
+    if (!m_copyTexture || !m_copyStaging || !m_copyBits || !m_hwnd) return false;
+    m_d3dCtx->CopyResource(m_copyStaging.Get(), m_copyTexture.Get());
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    if (FAILED(m_d3dCtx->Map(m_copyStaging.Get(), 0, D3D11_MAP_READ, 0, &mapped))) return false;
+    const size_t rowBytes = static_cast<size_t>(m_width) * 4;
+    auto* dst = static_cast<uint8_t*>(m_copyBits);
+    const auto* src = static_cast<const uint8_t*>(mapped.pData);
+    for (int y = 0; y < m_height; ++y) {
+        std::memcpy(dst + static_cast<size_t>(y) * rowBytes, src + static_cast<size_t>(y) * mapped.RowPitch, rowBytes);
+    }
+    m_d3dCtx->Unmap(m_copyStaging.Get(), 0);
+
+    POINT from{0, 0};
+    SIZE size{m_width, m_height};
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    static int failures = 0;
+    if (!UpdateLayeredWindow(m_hwnd, nullptr, nullptr, &size, m_copyDc, &from, 0, &blend, ULW_ALPHA) && failures++ < 3) {
+        vh::log("Overlay: the picture could not be given to the window (%lu)", GetLastError());
+    }
+    return true;
+}
+
 void OverlayWindow::releaseGraphics() {
     m_ui.shutdown();
     m_icons.shutdown();
@@ -252,6 +375,9 @@ void OverlayWindow::releaseGraphics() {
     m_swapChainFlags = 0;
     m_latencyTokenConsumed = false;
     m_d2dTarget.Reset();
+    m_copyTexture.Reset();
+    m_copyStaging.Reset();
+    releaseCopyBitmap(m_copyDc, m_copyBitmap, m_copyOldBitmap, m_copyBits);
     m_d2dCtx.Reset();
     m_d2dDevice.Reset();
     m_d2dFactory.Reset();
@@ -280,7 +406,7 @@ void OverlayWindow::setMenuMode(bool open) {
     }
 
     if (!m_hwnd) return;
-    applyOverlayStyle(m_hwnd, open);
+    applyOverlayStyle(m_hwnd, open, m_copyMode);
     if (open) {
         ShowWindow(m_hwnd, SW_SHOW);
         SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
@@ -420,6 +546,7 @@ void OverlayWindow::threadMain() {
         return;
     }
 
+    m_copyMode = m_state.cfg.overlayCopy;  // forced by the .ini, to try that mode on Windows
     if (!createOverlayHwnd()) {
         CoUninitialize();
         return;
@@ -434,8 +561,8 @@ void OverlayWindow::threadMain() {
 
     if (!initGraphics(initW, initH)) vh::log("Overlay: the graphics could not be prepared, no map or menu from this mod until they are");
 
-    vh::log("LeonidaNativeMap overlay ready (%dx%d, DPI=%.0f, waitable=%d, syncDelay=%dms). Menu=%s, Toggle=%s",
-            m_width, m_height, m_dpi, m_frameLatencyWaitable ? 1 : 0, m_state.cfg.syncDelayMs,
+    vh::log("LeonidaNativeMap overlay ready (%dx%d, DPI=%.0f, waitable=%d, copy=%d, syncDelay=%dms). Menu=%s, Toggle=%s",
+            m_width, m_height, m_dpi, m_frameLatencyWaitable ? 1 : 0, m_copyMode ? 1 : 0, m_state.cfg.syncDelayMs,
             m_state.cfg.menuKeyName.c_str(), m_state.cfg.overlayToggleKeyName.c_str());
 
     auto lastTime = std::chrono::steady_clock::now();
@@ -773,8 +900,10 @@ void OverlayWindow::threadMain() {
             if (m_state.nativeMap.active) ++drawn;
             float viewW = static_cast<float>(m_width) * (96.0f / m_dpi);
             float viewH = static_cast<float>(m_height) * (96.0f / m_dpi);
+            // A copied window lets the mouse through where it is see-through: the open menu takes it everywhere
+            m_ui.setBackdrop(m_copyMode && m_state.menuOpen ? 1.0f / 255.0f : 0.0f);
             m_ui.render(m_d2dCtx.Get(), m_state, m_icons, tel, viewW, viewH);
-            HRESULT hr = m_swapChain->Present(1, 0);
+            HRESULT hr = m_copyMode ? (presentCopy() ? S_OK : E_FAIL) : m_swapChain->Present(1, 0);
             if (SUCCEEDED(hr)) {
                 m_latencyTokenConsumed = false;
             } else {
@@ -826,7 +955,7 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             DestroyWindow(hwnd);
             return 0;
         case WM_DESTROY:
-            PostQuitMessage(0);
+            if (!m_replacingWindow) PostQuitMessage(0);
             return 0;
         case WM_SETCURSOR:
             if (m_state.menuOpen) {

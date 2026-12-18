@@ -1,8 +1,9 @@
-// The real overlay window when its picture cannot be made, as with Proton, where DirectComposition is
-// missing (#8). The window was shown all the same, with nothing in it: a white screen over the map.
-// DirectComposition is refused here on purpose, then given back. Everything stays off the screen.
+// The real overlay window when its picture cannot be made. It was shown all the same, with nothing in it:
+// a white screen over the map (#8). No graphics device at all here first, then one without
+// DirectComposition, as with Proton: the picture is then copied to the window. Everything stays off the screen.
 //   leonida_no_graphics_verify.exe <assets folder>
 #include <windows.h>
+#include <d3d11.h>
 #include <dcomp.h>
 #include <atomic>
 #include <cstdio>
@@ -15,8 +16,9 @@
 #include "../src/vicehook_dyn.h"
 
 namespace {
-std::atomic<bool> g_composition{false};
+std::atomic<bool> g_device{false};
 std::atomic<int> g_attempts{0};
+std::atomic<int> g_compositionAsked{0};
 HWND g_game = nullptr;
 std::mutex g_mtx;
 std::string g_notified;
@@ -39,13 +41,20 @@ extern "C" {
 decltype(&GetForegroundWindow) __imp_GetForegroundWindow = fakeForeground;
 decltype(&SetForegroundWindow) __imp_SetForegroundWindow = fakeSetForeground;
 }
-STDAPI DCompositionCreateDevice(IDXGIDevice* dxgi, REFIID iid, void** out) {
-    ++g_attempts;
+STDAPI DCompositionCreateDevice(IDXGIDevice*, REFIID, void** out) {  // never there, as under Wine
+    ++g_compositionAsked;
     *out = nullptr;
-    if (!g_composition) return E_NOTIMPL;
-    const auto real = reinterpret_cast<HRESULT(WINAPI*)(IDXGIDevice*, REFIID, void**)>(
-        GetProcAddress(LoadLibraryW(L"dcomp.dll"), "DCompositionCreateDevice"));
-    return real ? real(dxgi, iid, out) : E_NOTIMPL;
+    return E_NOTIMPL;
+}
+extern "C" HRESULT WINAPI D3D11CreateDevice(IDXGIAdapter* adapter, D3D_DRIVER_TYPE type, HMODULE soft, UINT flags,
+                                            const D3D_FEATURE_LEVEL* levels, UINT count, UINT sdk,
+                                            ID3D11Device** device, D3D_FEATURE_LEVEL* level,
+                                            ID3D11DeviceContext** ctx) {
+    if (type == D3D_DRIVER_TYPE_HARDWARE) ++g_attempts;
+    if (!g_device) return E_FAIL;
+    const auto real = reinterpret_cast<decltype(&D3D11CreateDevice)>(
+        GetProcAddress(LoadLibraryW(L"d3d11.dll"), "D3D11CreateDevice"));
+    return real ? real(adapter, type, soft, flags, levels, count, sdk, device, level, ctx) : E_FAIL;
 }
 
 #define CHECK(expr) do { \
@@ -115,9 +124,11 @@ int main(int argc, char** argv) {
     pumpFor(9.0);
     CHECK(g_attempts <= 6);  // a graphics device made every two seconds for nothing would be felt
 
-    g_composition = true;
+    g_device = true;  // a device, but still no DirectComposition: Proton
     pumpFor(17.0, shown);
     CHECK(shown());  // it comes back by itself
+    CHECK(g_compositionAsked > 0);
+    CHECK(window && (GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_NOREDIRECTIONBITMAP) == 0);  // copied to it
     bridge.toggleMenuRequested = true;
     pumpFor(1.0, [&] { return bridge.menuOpen.load(); });
     CHECK(bridge.menuOpen && shown());
@@ -126,6 +137,6 @@ int main(int argc, char** argv) {
     DestroyWindow(g_game);
     std::error_code ec;
     fs::remove_all(base, ec);
-    if (failures == 0) std::printf("[PASS] No graphics: no window, no menu, blips kept, and back when they are\n");
+    if (failures == 0) std::printf("[PASS] No graphics: no window, no menu, blips kept; without DirectComposition the picture is copied\n");
     return failures ? 1 : 0;
 }

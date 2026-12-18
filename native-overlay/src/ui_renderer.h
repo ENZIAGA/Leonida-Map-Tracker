@@ -20,6 +20,8 @@ public:
 
     // The last picture still has stand-ins for some pins: it must be drawn again even if nothing moves
     bool pictureUnfinished() const { return m_pinSprites.waiting(); }
+    // Alpha of the black the picture starts from (0: see-through)
+    void setBackdrop(float alpha) { m_backdrop = alpha; }
 
 private:
     void renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
@@ -59,6 +61,7 @@ private:
     void drawThemeButtons(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, float x0, float x1, float y);
 
     UiLook m_look = UiLook::Neon;
+    float m_backdrop = 0.0f;
     static constexpr int kFonts = 10;
     std::array<Microsoft::WRL::ComPtr<IDWriteTextFormat>*, kFonts> fontSlots();
     Microsoft::WRL::ComPtr<IDWriteTextFormat> m_lookFonts[kUiLooks][kFonts];
