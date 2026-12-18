@@ -2,6 +2,11 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.25 — 18 décembre 2026
+
+- **Coffres jaunes avec la source MapGenie** : ces petites boîtes donnent au hasard de l'argent, un objet ou une carte à collectionner. MapGenie ne les a pas ; les 106 de Gamersky sont ajoutés à son groupe Exploration, catégorie « Coffre jaune », avec leurs notes traduites en anglais et en français. Ils se cochent à la main : le jeu ne dit pas lesquels ont été ouverts. Signalé par [Mathieux83](https://github.com/Mathieux83) ([signalement 9](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/9)).
+- Vérifié en jeu sous VODKA : les coffres sur la carte, dans la recherche et leur fiche en français.
+
 ## 1.24 — 17 décembre 2026
 
 - **De nouvelles icônes, dessinées pour le mod**, sur toute la grande carte : les 258 catégories de MapGenie et de Gamersky. Trois thèmes : Néon (par défaut), Arcade et Stickers. La mini-carte garde les icônes du jeu.
