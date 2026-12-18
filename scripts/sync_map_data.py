@@ -92,7 +92,7 @@ def tile01_to_world(tx: float, ty: float, cal: dict) -> tuple[float, float]:
 
 
 def sync_gamersky(out_dir: Path, cal: dict) -> dict:
-    print("[1/4] Fetching Gamersky map config & landmarks (gameMapId=261)...")
+    print("[1/2] Fetching Gamersky map config & landmarks (gameMapId=261)...")
     ref = "https://www.gamersky.com/tools/map/gta6/"
     orig = "https://www.gamersky.com"
     m = http_post_json("https://mapapi.gamersky.com/map/getMap", {"gameMapId": 261}, ref, orig)
@@ -242,7 +242,7 @@ def sync_gamersky(out_dir: Path, cal: dict) -> dict:
 
 
 def sync_mapgenie(out_dir: Path, cal: dict) -> dict:
-    print("[2/4] Fetching MapGenie Leonida mapData, atlas & locations (mapId=1100)...")
+    print("[2/2] Fetching MapGenie Leonida mapData, atlas & locations (mapId=1100)...")
     page_url = "https://mapgenie.io/grand-theft-auto-6/maps/leonida"
     page_html = http_get(page_url).decode("utf-8", "replace")
     idx = page_html.find("window.mapData = {")
@@ -340,58 +340,9 @@ def sync_mapgenie(out_dir: Path, cal: dict) -> dict:
     return out
 
 
-def stitch_base_tiles(out_dir: Path, zoom: int = 11):
-    """Stitch full Leonida base map at given zoom (z=11 -> 8x8=2048px, z=12 -> 16x16=4096px)."""
-    n = 1 << (zoom - 8)
-    x0 = 127 * n
-    y0 = 127 * n
-    tile_sz = 256
-    tiles_dir = out_dir / "tiles"
-    tiles_dir.mkdir(parents=True, exist_ok=True)
-
-    themes = [
-        ("day", "https://tiles.mapgenie.io/games/grand-theft-auto-6/leonida/day-v2/{z}/{y}/{x}.jpg", (47, 144, 176)),
-        ("night", "https://tiles.mapgenie.io/games/grand-theft-auto-6/leonida/night-v3/{z}/{y}/{x}.jpg", (39, 41, 99)),
-    ]
-
-    for idx_t, (name, tmpl, bg) in enumerate(themes):
-        print(f"[{3 + idx_t}/4] Stitching {name} base map z={zoom} ({n}x{n} tiles = {n*tile_sz}x{n*tile_sz}px)...")
-        canvas = Image.new("RGB", (n * tile_sz, n * tile_sz), bg)
-        coords = [(ix, iy) for iy in range(n) for ix in range(n)]
-
-        def fetch_tile(xy):
-            ix, iy = xy
-            url = tmpl.format(z=zoom, x=x0 + ix, y=y0 + iy)
-            try:
-                b = http_get(url, timeout=20)
-                return ix, iy, Image.open(io.BytesIO(b)).convert("RGB")
-            except Exception:
-                # Fallback to Gamersky for day tiles
-                if name == "day":
-                    try:
-                        gurl = f"https://image.gamersky.com/webimg13/db/game_map/gta6_new/{zoom}/{x0+ix}_{y0+iy}.jpg"
-                        b = http_get(gurl, referer="https://www.gamersky.com/tools/map/gta6/", timeout=20)
-                        return ix, iy, Image.open(io.BytesIO(b)).convert("RGB")
-                    except Exception:
-                        pass
-                return ix, iy, None
-
-        ok = 0
-        with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
-            for ix, iy, im in ex.map(fetch_tile, coords):
-                if im is not None:
-                    canvas.paste(im, (ix * tile_sz, iy * tile_sz))
-                    ok += 1
-
-        out_path = tiles_dir / f"{name}_base.jpg"
-        canvas.save(out_path, "JPEG", quality=88, optimize=True)
-        print(f"      Saved {out_path} ({ok}/{len(coords)} tiles, {out_path.stat().st_size // 1024} KB)")
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent.parent / "assets"))
-    ap.add_argument("--zoom", type=int, default=11, help="Base stitched zoom level (11=2048px, 12=4096px)")
     args = ap.parse_args()
 
     out_dir = Path(args.out)
@@ -405,7 +356,6 @@ def main():
     sync_gamersky(out_dir, cal)
     sync_mapgenie(out_dir, cal)
     add_yellow_boxes(out_dir / "data")  # MapGenie has none; taken from Gamersky
-    stitch_base_tiles(out_dir, zoom=args.zoom)
     print("All LeonidaMap assets synced successfully!")
 
 

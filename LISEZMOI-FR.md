@@ -6,7 +6,7 @@ Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing Le
 
 ## Environnement de test
 
-- **Édition NativeOverlay** (`LeonidaNativeMap.asi`) : les marqueurs sont projetés directement sur la carte du jeu. L'édition Standalone du projet d'origine n'a pas été modifiée ni testée.
+- **Édition NativeOverlay** (`LeonidaNativeMap.asi`) : les marqueurs sont projetés directement sur la carte du jeu. L'édition Standalone du projet d'origine (`LeonidaMap.asi`, carte dans une fenêtre à part) a été retirée du dépôt le 18 décembre 2026 : elle n'avait jamais été modifiée ni testée, et elle reste dans l'historique Git.
 - **VODKA** avec **ViceHook 0.10.0** (officiel) ou **0.3.3** (copie fournie avec Kerosene 0.11), build du jeu `1794606036` (Xbox Series 1.0.2.1). Les décalages mémoire de la caméra de carte et la synchronisation avec le jeu ne valent que pour ce build.
 - Écran ultralarge : sortie 3440 × 1440, viewport de l'interface 5160 × 2160, projection de la carte en 3840 × 2160 selon le réglage de VODKA, DPI 144 (150 %).
 - **Autres ports** : le mod ne parle qu'à ViceHook, jamais au port lui-même. Il devrait donc fonctionner partout où ViceHook tourne avec ce build du jeu ; pas testé. À regarder en premier : la ligne `verified=1` de `NativeMapCam` dans `ViceHook.log`, l'affichage par-dessus le jeu et le calage des icônes.
