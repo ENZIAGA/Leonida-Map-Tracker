@@ -241,6 +241,8 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
     }
 
     float baseR = std::clamp(7.5f + std::log2(std::max(1.0f, pxPer100m)) * 1.15f, 7.5f, 13.5f) * st.cfg.iconScale;
+    // The view is in units of the interface's size: the pins keep their own size whatever it is
+    baseR /= std::max(0.5f, st.cfg.uiScale);
     float alpha = st.cfg.overlayOpacity * (st.nativeMap.inInterior ? 0.35f : 1.0f);
 
     // Safe margin so icons don't overlap the game's very top/bottom edge HUD bars unnecessarily
@@ -1149,6 +1151,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                     on = (st.syncDelayMs() != 0);
                     minusBtnId = SET_SYNC_DELAY_MINUS; plusBtnId = SET_SYNC_DELAY_PLUS;
                     std::swprintf(vbuf, 64, L"%dms", st.syncDelayMs()); val = vbuf; break;
+                case SET_UI_SCALE:
+                    name = tr(st, "ui.ui_scale"); on = true;
+                    std::swprintf(vbuf, 64, L"%.0f%%", st.cfg.uiScale * 100.0f); val = vbuf; break;
                 case SET_ICON_SCALE:
                     name = tr(st, "ui.marker_icon_scale"); on = true;
                     std::swprintf(vbuf, 64, L"%.2fx", st.cfg.iconScale); val = vbuf; break;

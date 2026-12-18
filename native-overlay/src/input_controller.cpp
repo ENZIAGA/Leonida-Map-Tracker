@@ -424,6 +424,15 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.cfg.iconStyle = (st.cfg.iconStyle + (dir >= 0 ? 1 : Config::kIconStyles - 1)) % Config::kIconStyles;
             st.saveConfig();
             break;
+        case SET_UI_SCALE: {
+            constexpr int n = static_cast<int>(std::size(Config::kUiScales));
+            int cur = 2;
+            for (int i = 0; i < n; ++i) if (std::fabs(st.cfg.uiScale - Config::kUiScales[i]) < 0.04f) cur = i;
+            cur = (cur + (dir >= 0 ? 1 : n - 1)) % n;
+            st.cfg.uiScale = Config::kUiScales[cur];
+            st.saveConfig();
+            break;
+        }
         case SET_ICON_SCALE: {
             const float vals[] = {0.75f, 1.0f, 1.25f, 1.5f};
             int cur = 1;

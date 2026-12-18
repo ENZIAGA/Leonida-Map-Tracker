@@ -221,6 +221,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
             else trackerCorner = 1;
         } else if (k == "icon_style") {
             for (int i = 0; i < kIconStyles; ++i) if (v == iconStyleName(i)) iconStyle = i;
+        } else if (k == "ui_scale") {
+            uiScale = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.8f, 1.5f);
         } else if (k == "icon_scale") {
             iconScale = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.5f, 2.0f);
         } else if (k == "overlay_opacity") {
@@ -297,6 +299,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "tracker_x=" << trackerX << "\n";
     f << "tracker_y=" << trackerY << "\n";
     f << "icon_scale=" << iconScale << "\n";
+    f << "ui_scale=" << uiScale << "\n";
     f << "icon_style=" << iconStyleName(iconStyle) << "\n";
     f << "overlay_opacity=" << overlayOpacity << "\n";
     f << "menu_opacity=" << menuOpacity << "\n";

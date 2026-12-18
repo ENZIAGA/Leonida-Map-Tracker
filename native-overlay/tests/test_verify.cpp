@@ -2056,10 +2056,17 @@ int main(int argc, char** argv) {
                     written.save(ini);
                     CHECK(read.load(ini) && read.iconStyle == i);
                 }
-                { std::ofstream f(ini, std::ios::trunc); f << "[display]\nicon_style=cubist\n"; }
+                for (float size : lmap::Config::kUiScales) {  // size of the interface, kept
+                    lmap::Config written, read;
+                    written.uiScale = size;
+                    written.save(ini);
+                    CHECK(read.load(ini) && std::fabs(read.uiScale - size) < 0.001f);
+                }
+                { std::ofstream f(ini, std::ios::trunc); f << "[display]\nicon_style=cubist\nui_scale=9\n"; }
                 lmap::Config odd;
                 odd.load(ini);
                 CHECK(odd.iconStyle == 0);
+                CHECK(odd.uiScale == 1.5f);  // out of range: the nearest end
                 std::filesystem::remove(ini);
             }
 
@@ -2822,6 +2829,7 @@ int main(int argc, char** argv) {
             {"sync delay", [&] { st.cfg.autoSync = false; st.cfg.syncDelayMs += 5; }},
             {"language", [&] { st.cfg.uiLanguage = "xx"; }},
             {"icon size", [&] { st.cfg.iconScale = 1.5f; }},
+            {"interface size", [&] { st.cfg.uiScale = 1.3f; }},
             {"icon style", [&] { st.cfg.iconStyle = 2; }},
             {"player", [&] { tel.wx += 1.0; }},
             {"fade", [&] { tel.screenFadedOut = !tel.screenFadedOut; }},
@@ -3020,7 +3028,7 @@ int main(int argc, char** argv) {
         CHECK(settings() == atFirst);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 26);  // none lost
+        CHECK(settings() == 27);  // none lost
 
         // What is written can be read in every theme
         const auto light = [](uint32_t rgb) {

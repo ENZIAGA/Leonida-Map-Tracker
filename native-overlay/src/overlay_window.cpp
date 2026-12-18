@@ -871,7 +871,7 @@ void OverlayWindow::threadMain() {
         }
         if (m_bridge) {
             m_bridge->typingText.store(m_state.menuOpen && m_state.typingText(), std::memory_order_release);
-            m_input.updateFrame(m_state, *m_bridge, tel, m_gameHwnd, m_dpi, dt);
+            m_input.updateFrame(m_state, *m_bridge, tel, m_gameHwnd, uiDpi(), dt);
         }
 
         if (!m_visible) m_redraw.reset();
@@ -898,8 +898,10 @@ void OverlayWindow::threadMain() {
             else Sleep(4);
         } else if (ready) {
             if (m_state.nativeMap.active) ++drawn;
-            float viewW = static_cast<float>(m_width) * (96.0f / m_dpi);
-            float viewH = static_cast<float>(m_height) * (96.0f / m_dpi);
+            const float dpi = uiDpi();
+            m_d2dCtx->SetDpi(dpi, dpi);
+            float viewW = static_cast<float>(m_width) * (96.0f / dpi);
+            float viewH = static_cast<float>(m_height) * (96.0f / dpi);
             // A copied window lets the mouse through where it is see-through: the open menu takes it everywhere
             m_ui.setBackdrop(m_copyMode && m_state.menuOpen ? 1.0f / 255.0f : 0.0f);
             m_ui.render(m_d2dCtx.Get(), m_state, m_icons, tel, viewW, viewH);
@@ -944,7 +946,7 @@ LRESULT CALLBACK OverlayWindow::wndProcStatic(HWND hwnd, UINT msg, WPARAM wParam
 }
 
 LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    auto pxToDip = [this](int px) -> float { return static_cast<float>(px) * (96.0f / m_dpi); };
+    auto pxToDip = [this](int px) -> float { return static_cast<float>(px) * (96.0f / uiDpi()); };
 
     switch (msg) {
         case WM_CLOSE:
