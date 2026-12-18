@@ -114,6 +114,7 @@ ui.leonida_overlay = ОВЕРЛЕЙ LEONIDA
 ui.leonida_overlay_ls_ls_zu_d = ОВЕРЛЕЙ LEONIDA  ·  %ls  |  %ls (%zu)  |  %d/%d  |  [%ls] Меню  [%ls] Вкл/Выкл  [[/]] Синхр.(%dмс)
 ui.ls_toggle_collected_ls_teleport = [%ls] Отметить собранным   ·   [%ls] Телепорт
 ui.mark_collected_c = ○ Отметить собранным
+ui.pin_rest = Приглушать иконки, когда курсор стоит
 ui.ui_scale = Размер интерфейса
 ui.marker_icon_scale = Размер иконок меток
 ui.marker_opacity = Непрозрачность меток

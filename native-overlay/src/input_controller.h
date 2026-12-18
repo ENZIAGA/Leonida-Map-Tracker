@@ -50,6 +50,9 @@ bool windowsCursorUsableNow();
 // cannot be followed, and the game's is off the centre, where a controller leaves it.
 bool steeredMapCursor(const NativeMapSnapshot& map, bool windowsCursorOk, float viewW, float viewH, float& x, float& y);
 
+// Fades the pins while the pointer rests on the map off them (OverlayAppState::pinFade), back when it moves
+void updatePinFade(OverlayAppState& st, double dt);
+
 class InputController {
 public:
     using ToggleMenuFn = std::function<void(bool open)>;

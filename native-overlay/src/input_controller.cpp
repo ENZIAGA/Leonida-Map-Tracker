@@ -424,6 +424,15 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.cfg.iconStyle = (st.cfg.iconStyle + (dir >= 0 ? 1 : Config::kIconStyles - 1)) % Config::kIconStyles;
             st.saveConfig();
             break;
+        case SET_PIN_REST: {
+            constexpr int n = static_cast<int>(std::size(Config::kPinRests));
+            int cur = 2;
+            for (int i = 0; i < n; ++i) if (std::fabs(st.cfg.pinRestSec - Config::kPinRests[i]) < 0.1f) cur = i;
+            cur = (cur + (dir >= 0 ? 1 : n - 1)) % n;
+            st.cfg.pinRestSec = Config::kPinRests[cur];
+            st.saveConfig();
+            break;
+        }
         case SET_UI_SCALE: {
             constexpr int n = static_cast<int>(std::size(Config::kUiScales));
             int cur = 2;
@@ -534,6 +543,23 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
     }
 }
 
+void updatePinFade(OverlayAppState& st, double dt) {
+    const auto& m = st.nativeMap;
+    const bool moved = std::fabs(st.mouseX - st.stillX) + std::fabs(st.mouseY - st.stillY) > 2.0f ||
+                       std::fabs(m.camCenterX - st.stillCx) + std::fabs(m.camCenterY - st.stillCy) > 0.5f ||
+                       std::fabs(m.camZoom - st.stillZoom) > 1.0e-4f;
+    st.stillX = st.mouseX;
+    st.stillY = st.mouseY;
+    st.stillCx = m.camCenterX;
+    st.stillCy = m.camCenterY;
+    st.stillZoom = m.camZoom;
+    st.pointerStillSec = moved ? 0.0 : st.pointerStillSec + dt;
+    const bool rest = st.cfg.pinRestSec > 0.0f && st.pointerStillSec >= st.cfg.pinRestSec && !st.hoveredMarker.valid();
+    const float target = rest ? OverlayAppState::kPinRestAlpha : 1.0f;
+    const float step = static_cast<float>(dt / 0.3);  // a gentle fade out, a quicker return
+    st.pinFade = target < st.pinFade ? std::max(target, st.pinFade - step) : std::min(target, st.pinFade + step * 2.0f);
+}
+
 void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel,
                                   HWND gameHwnd, float dpi, double dt) {
     st.animTime += dt;
@@ -616,10 +642,16 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
             st.hoveredMarker = picked;
             st.detailScroll = 0.0f;
         }
+        updatePinFade(st, dt);
     } else if (!st.nativeMap.active) {
         st.hoveredMarker = {};
         m_padSelector = false;
         m_haveSelectorRef = false;
+    }
+
+    if (!(ourProcFg && st.nativeMap.active && st.cfg.overlayEnabled && !st.menuOpen && gameHwnd)) {
+        st.pinFade = 1.0f;  // menu open, map closed or game in the background: the pins as they are
+        st.pointerStillSec = 0.0;
     }
 
     // 3. Fallback keyboard edge-detection when game window is foreground and menu is closed

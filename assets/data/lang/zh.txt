@@ -70,6 +70,7 @@ ui.leonida_overlay = LEONIDA 地图覆盖层
 ui.leonida_overlay_ls_ls_zu_d = LEONIDA 覆盖层  ·  %ls  |  %ls (%zu点)  |  已收集 %d/%d  |  [%ls] 菜单  [%ls] 开关  [[/]] 同步(%dms)
 ui.ls_toggle_collected_ls_teleport = [%ls] 标记已收集   ·   [%ls] 传送
 ui.mark_collected_c = ○ 标记收集
+ui.pin_rest = 鼠标静止时淡化图标
 ui.ui_scale = 界面大小
 ui.marker_icon_scale = 地图图标尺寸
 ui.marker_opacity = 图标透明度

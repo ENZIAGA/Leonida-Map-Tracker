@@ -49,7 +49,7 @@ private:
         bool overlayEnabled = false, banner = false, tracker = false, hideCollected = false, detailOnHover = false;
         int syncDelay = 0, trackerCorner = 0;
         int iconStyle = 0;
-        float trackerX = 0.0f, trackerY = 0.0f, iconScale = 0.0f, uiScale = 0.0f, opacity = 0.0f;
+        float trackerX = 0.0f, trackerY = 0.0f, iconScale = 0.0f, uiScale = 0.0f, pinFade = 0.0f, opacity = 0.0f;
         double offsetX = 0.0, offsetY = 0.0;
         std::string language;
 
@@ -63,7 +63,7 @@ private:
                    source == o.source && overlayEnabled == o.overlayEnabled && banner == o.banner && tracker == o.tracker &&
                    hideCollected == o.hideCollected && detailOnHover == o.detailOnHover && syncDelay == o.syncDelay &&
                    trackerCorner == o.trackerCorner && trackerX == o.trackerX && trackerY == o.trackerY &&
-                   iconScale == o.iconScale && uiScale == o.uiScale && iconStyle == o.iconStyle && opacity == o.opacity && offsetX == o.offsetX && offsetY == o.offsetY &&
+                   iconScale == o.iconScale && uiScale == o.uiScale && pinFade == o.pinFade && iconStyle == o.iconStyle && opacity == o.opacity && offsetX == o.offsetX && offsetY == o.offsetY &&
                    language == o.language;
         }
     };
@@ -100,6 +100,7 @@ private:
         p.trackerY = st.cfg.trackerY;
         p.iconScale = st.cfg.iconScale;
         p.uiScale = st.cfg.uiScale;
+        p.pinFade = st.pinFade;
         p.iconStyle = st.cfg.iconStyle;
         p.opacity = st.cfg.overlayOpacity;
         p.offsetX = st.cfg.offsetWx;

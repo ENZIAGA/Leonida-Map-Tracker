@@ -113,6 +113,7 @@ const UiStringDef kUiStrings[] = {
     {"ui.ls_toggle_collected_ls_teleport", L"[%ls] Toggle Collected   ·   [%ls] Teleport"},
     {"ui.mark_collected_c", L"○ Mark Collected"},
     {"ui.ui_scale", L"Interface size"},
+    {"ui.pin_rest", L"Fade icons at rest"},
     {"ui.marker_icon_scale", L"Marker Icon Scale"},
     {"ui.marker_opacity", L"Marker Opacity"},
     {"ui.merged", L"Merged"},

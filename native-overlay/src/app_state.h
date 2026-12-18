@@ -102,7 +102,8 @@ enum ButtonId : int {
     SET_KEYS_RESET = 179,
     BTN_THEME_0 = 180,  // one for each icon style
     SET_ICON_STYLE = 63,
-    SET_UI_SCALE = 64,  // size of the menu, card, tracker and messages
+    SET_UI_SCALE = 64,
+    SET_PIN_REST = 65,  // delay before the pins fade under a resting pointer  // size of the menu, card, tracker and messages
 
     // Own filter presets (MapDataStore::kMaxPresets of each)
     BTN_USER_PRESET_ADD = 70,
@@ -179,6 +180,12 @@ struct OverlayAppState {
 
     // Marker selection: hovered on native map OR pinned from search/menu
     MarkerRef hoveredMarker{};
+    // The pins fade while the pointer rests on the map off them: the game's own card is read there,
+    // and the pins, drawn over the game, would cover it. Back as soon as the pointer or the map moves.
+    static constexpr float kPinRestAlpha = 0.12f;
+    float pinFade = 1.0f;        // drawn alpha of the pins, times their opacity
+    double pointerStillSec = 0.0;
+    float stillX = 0.0f, stillY = 0.0f, stillCx = 0.0f, stillCy = 0.0f, stillZoom = 0.0f;
     MarkerRef pinnedMarker{};
     float detailScroll = 0.0f;
 
@@ -424,7 +431,7 @@ struct OverlayAppState {
             // Settings rows, by section; the icon style has its own buttons above the list
             const std::vector<int> sections[kSettingSections] = {
                 {SET_UI_SCALE, SET_ICON_SCALE, SET_OVERLAY_OPACITY, SET_SHOW_BANNER, SET_UI_LANGUAGE},
-                {SET_OVERLAY_ENABLED, SET_DETAIL_ON_HOVER, SET_HIDE_COLLECTED, SET_SHOW_TRACKER, SET_TRACKER_CORNER,
+                {SET_OVERLAY_ENABLED, SET_DETAIL_ON_HOVER, SET_PIN_REST, SET_HIDE_COLLECTED, SET_SHOW_TRACKER, SET_TRACKER_CORNER,
                  SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
                 {SET_KEY_0 + static_cast<int>(KeyAction::Menu), SET_KEY_0 + static_cast<int>(KeyAction::Collect),
                  SET_KEY_0 + static_cast<int>(KeyAction::Teleport), SET_KEY_0 + static_cast<int>(KeyAction::Overlay),

@@ -114,6 +114,7 @@ ui.leonida_overlay = LEONIDA OVERLAY
 ui.leonida_overlay_ls_ls_zu_d = LEONIDA OVERLAY  ·  %ls  |  %ls (%zu)  |  %d/%d  |  [%ls] Menu  [%ls] Toggle  [[/]] Sync(%dms)
 ui.ls_toggle_collected_ls_teleport = [%ls] Toggle Collected   ·   [%ls] Teleport
 ui.mark_collected_c = ○ Mark Collected
+ui.pin_rest = Fade icons at rest
 ui.ui_scale = Interface size
 ui.marker_icon_scale = Marker Icon Scale
 ui.marker_opacity = Marker Opacity

@@ -15,6 +15,7 @@
 #include <tuple>
 #include <vector>
 #include <algorithm>
+#include <memory>
 #include <atomic>
 #include <thread>
 #include "../src/game_sync.h"
@@ -821,6 +822,33 @@ int main(int argc, char** argv) {
     CHECK(st.data.loadAll(assetsDir));
     CHECK(st.data.gamersky.markers.size() > 4000);
     CHECK(st.data.mapgenie.markers.size() > 4000);
+    {
+        // The pins fade while the pointer rests off them (the game's card is read there), back when it moves
+        auto restOwned = std::make_unique<lmap::OverlayAppState>();  // too large for the stack
+        auto& rest = *restOwned;
+        rest.nativeMap = snap;
+        auto run = [&](double sec) { for (double t = 0.0; t < sec; t += 0.05) lmap::updatePinFade(rest, 0.05); };
+        run(0.8);
+        CHECK(rest.pinFade == 1.0f);  // not yet: one second by default
+        run(0.8);
+        CHECK(rest.pinFade == lmap::OverlayAppState::kPinRestAlpha);
+        rest.mouseX += 40.0f;
+        run(0.2);
+        CHECK(rest.pinFade == 1.0f);  // the pointer moved
+        rest.hoveredMarker = {lmap::MapSource::MapGenie, 3};
+        run(2.0);
+        CHECK(rest.pinFade == 1.0f);  // on a pin of the mod: its own card is read
+        rest.hoveredMarker = {};
+        run(2.0);
+        CHECK(rest.pinFade < 1.0f);
+        rest.nativeMap.camZoom += 0.05f;
+        run(0.2);
+        CHECK(rest.pinFade == 1.0f);  // the map zoomed
+        rest.cfg.pinRestSec = 0.0f;
+        run(3.0);
+        CHECK(rest.pinFade == 1.0f);  // turned off in the settings
+    }
+    std::printf("[PASS] Pins fade while the pointer rests off them, back when it or the map moves\n");
     {
         // Filters kept between sessions (filters.txt next to progress.json), by group and category name
         CHECK(st.data.filtersPath == assetsDir / "filters.txt");
@@ -2830,6 +2858,7 @@ int main(int argc, char** argv) {
             {"language", [&] { st.cfg.uiLanguage = "xx"; }},
             {"icon size", [&] { st.cfg.iconScale = 1.5f; }},
             {"interface size", [&] { st.cfg.uiScale = 1.3f; }},
+            {"pins faded", [&] { st.pinFade = 0.5f; }},
             {"icon style", [&] { st.cfg.iconStyle = 2; }},
             {"player", [&] { tel.wx += 1.0; }},
             {"fade", [&] { tel.screenFadedOut = !tel.screenFadedOut; }},
@@ -3028,7 +3057,7 @@ int main(int argc, char** argv) {
         CHECK(settings() == atFirst);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 27);  // none lost
+        CHECK(settings() == 28);  // none lost
 
         // What is written can be read in every theme
         const auto light = [](uint32_t rgb) {

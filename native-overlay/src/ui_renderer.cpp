@@ -243,7 +243,7 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
     float baseR = std::clamp(7.5f + std::log2(std::max(1.0f, pxPer100m)) * 1.15f, 7.5f, 13.5f) * st.cfg.iconScale;
     // The view is in units of the interface's size: the pins keep their own size whatever it is
     baseR /= std::max(0.5f, st.cfg.uiScale);
-    float alpha = st.cfg.overlayOpacity * (st.nativeMap.inInterior ? 0.35f : 1.0f);
+    float alpha = st.cfg.overlayOpacity * (st.nativeMap.inInterior ? 0.35f : 1.0f) * st.pinFade;
 
     // Safe margin so icons don't overlap the game's very top/bottom edge HUD bars unnecessarily
     const float margin = 24.0f;
@@ -1101,6 +1101,12 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_DETAIL_ON_HOVER:
                     name = tr(st, "ui.show_detail_card_on_hover");
                     on = st.cfg.showDetailOnHover; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
+                case SET_PIN_REST:
+                    name = tr(st, "ui.pin_rest");
+                    on = st.cfg.pinRestSec > 0.0f;
+                    if (on) { std::swprintf(vbuf, 64, L"%g s", st.cfg.pinRestSec); val = vbuf; }
+                    else val = tr(st, "ui.off");
+                    break;
                 case SET_HIDE_COLLECTED:
                     name = tr(st, "ui.hide_collected_markers");
                     on = st.cfg.hideCollected; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
