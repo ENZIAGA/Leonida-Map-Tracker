@@ -811,6 +811,161 @@ dddddddddddd
 .gggggggggg.
 ..dddddddd..
 
+icon armchair
+..oooooooooo..
+.oObbbbbbbbOo.
+.obbbbbbbbbbo.
+.obbbbbbbbbbo.
+oooobbbbbbbooo
+oOOobbbbbbboOo
+oOOoooooooooOo
+oOOoOOOOOOOoOo
+oOOooooooooooo
+BBBBBBBBBBBBBB
+.B..........B.
+.B..........B.
+
+icon bucket
+...gggggggg...
+..g........g..
+.g..........g.
+uuuuuuuuuuuuuu
+.uCuuuuuuuuuU.
+.uCuuuuuuuuuU.
+..uCuuuuuuuU..
+..uCuuuuuuuU..
+..uuuuuuuuuU..
+...uuuuuuuU...
+...UUUUUUUU...
+
+icon chair
+..eeeeeeeeee..
+..eEEEEEEEEe..
+..eeeeeeeeee..
+..eEEEEEEEEe..
+..eeeeeeeeee..
+..e........e..
+.eeeeeeeeeeee.
+.EEEEEEEEEEEE.
+.e.e......e.e.
+.e.e......e.e.
+e..........e.e
+e.............
+
+icon cone
+......oo......
+......oo......
+.....oooo.....
+.....wwww.....
+....oooooo....
+....ooooOo....
+...wwwwwwww...
+...oooooOOo...
+..oooooooOOo..
+oooooooooooooo
+OOOOOOOOOOOOOO
+
+icon dumpster
+.EEEEEEEEEEEE.
+EEEEEEEEEEEEEE
+eeeeeeeeeeeeeE
+emeeeeeeeeeeeE
+emeeeeeeeeeeeE
+emeeewwwweeeeE
+eeeeeeeeeeeeeE
+eeeeeeeeeeeeeE
+EEEEEEEEEEEEEE
+.d..........d.
+dkd........dkd
+
+icon fridge
+..llllllllll..
+..lwwwwwwwwg..
+..lwgwwwrwwg..
+..lwgwwwwwwg..
+..lwwwwwwwwg..
+..gggggggggg..
+..lwwwwwwwwg..
+..lwgwwwwwwg..
+..lwgwwwwwwg..
+..lwgwwwwwwg..
+..lwwwwwwwwg..
+..lwwwwwwwwg..
+..gggggggggg..
+...d......d...
+
+icon mattress
+.qqqqqqqqqqqq.
+qqqqqqqqqqqqOq
+qqOqqqOqqqOqOq
+qqqqqqqqqqqqOq
+qqqqOqqqOqqqOq
+qqqqqqqqqqqqOq
+qqOqqqOqqqOqOq
+qqqqqqqqqqqqOq
+OOOOOOOOOOOOOO
+bbbbbbbbbbbbbb
+
+icon pallet
+bbbbbbbbbbbbbb
+BBBBBBBBBBBBBB
+BB....BB....BB
+bbbbbbbbbbbbbb
+BBBBBBBBBBBBBB
+BB....BB....BB
+bbbbbbbbbbbbbb
+BBBBBBBBBBBBBB
+OOO...OO...OOO
+OOO...OO...OOO
+bbbbbbbbbbbbbb
+BBBBBBBBBBBBBB
+
+icon tires
+..nnnnnnnnnn..
+.nddddddddddn.
+nnnnnnnnnnnnnn
+ndnndnndnndnnd
+nnnnnnnnnnnnnn
+.nddddddddddn.
+..nnnnnnnnnn..
+..nnnnnnnnnn..
+.nddddddddddn.
+nnnnnnnnnnnnnn
+ndnndnndnndnnd
+nnnnnnnnnnnnnn
+.nddddddddddn.
+..nnnnnnnnnn..
+
+icon tv
+...g......g...
+....g....g....
+.....g..g.....
+vvvvvvvvvvvvvv
+vccccccccccvVv
+vcCCcccccccvyv
+vcCccccccccvVv
+vccccccccccvyv
+vccccccccccvVv
+vccccccccccvVv
+VVVVVVVVVVVVVV
+.VV........VV.
+
+icon rim
+....nnnnnn....
+..nnnnnnnnnn..
+.nnnllllllnnn.
+.nnlllwwlllnn.
+nnlgglwwlgglnn
+nnlggllllgglnn
+nnwwlldddlwwnn
+nnwwlldddlwwnn
+nnlgglllllgnnn
+nnlgllwwllglnn
+.nnlllwwlllnn.
+.nnnllllllnnn.
+..nnnnnnnnnn..
+....nnnnnn....
+
 icon ball8
 ...nnnnnn...
 ..nwwnnnnn..
@@ -1304,17 +1459,17 @@ map gs 10370 arcade activity
 map gs 10319 golf activity
 map mg 29183 hanger find
 map mg 29144 brush find
-map mg 29154 trash find
-map mg 29156 trash find
-map mg 29157 trash find
-map mg 29158 trash find
-map mg 29159 trash find
-map mg 29160 trash find
-map mg 29161 trash find
-map mg 29162 trash find
-map mg 29163 trash find
-map mg 29164 trash find
-map mg 29165 trash find
+map mg 29154 mattress find
+map mg 29156 tires find
+map mg 29157 rim find
+map mg 29158 fridge find
+map mg 29159 armchair find
+map mg 29160 tv find
+map mg 29161 dumpster find
+map mg 29162 cone find
+map mg 29163 bucket find
+map mg 29164 pallet find
+map mg 29165 chair find
 map mg 29027 pawn crime
 map mg 29024 loan crime
 map mg 29216 lab crime
