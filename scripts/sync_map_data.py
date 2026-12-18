@@ -19,6 +19,8 @@ import urllib.request
 from pathlib import Path
 from PIL import Image
 
+from add_yellow_boxes import add_yellow_boxes
+
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 # Calibrated from 99 inlier landmarks across Leonida (median residual < 9m across 15km span).
@@ -402,6 +404,7 @@ def main():
 
     sync_gamersky(out_dir, cal)
     sync_mapgenie(out_dir, cal)
+    add_yellow_boxes(out_dir / "data")  # MapGenie has none; taken from Gamersky
     stitch_base_tiles(out_dir, zoom=args.zoom)
     print("All LeonidaMap assets synced successfully!")
 

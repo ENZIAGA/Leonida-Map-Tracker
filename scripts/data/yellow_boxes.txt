@@ -1,0 +1,110 @@
+# Yellow boxes (random loot: cash, an item or a collectible card) of the Gamersky map, category 10296,
+# added to the MapGenie source, which has none. Own translation of the Gamersky notes.
+# Read by scripts/add_yellow_boxes.py. One line per box: <gamersky id> | <English note> | <French note>
+# An empty note keeps only the place name.
+917808 | Open the safe here. The box is in the building below; the marker was moved up a little so that it does not hide other markers. | Ouvrez le coffre-fort ici. La boîte est dans le bâtiment en dessous ; le repère a été un peu remonté pour ne pas cacher d'autres repères.
+917823 | In the electrical box behind the house, at the same place as a car theft job. | Dans le boîtier électrique derrière la maison, au même endroit qu'une mission de vol de voiture.
+917840 | Climb to the roof, in a box on the stairs. | Montez sur le toit, dans une boîte sur l'escalier.
+917852 | A yellow box in the corner outside the house by the sea. It can also hold cash or junk. | Une boîte jaune dans le coin à l'extérieur de la maison, côté mer. Elle peut aussi contenir de l'argent ou des objets sans valeur.
+917854 | Downstairs, next to the aluminium ladder. | En bas, à côté de l'échelle en aluminium.
+917869 | Yellow box next to the sniper rifle at the top of the tower; it may hold a random collectible card. | Boîte jaune à côté du fusil de précision en haut de la tour ; elle peut contenir une carte à collectionner au hasard.
+917877 | Small yellow box behind the house. | Petite boîte jaune derrière la maison.
+917899 | In the small yellow box on the ground; the card you get is random. | Dans la petite boîte jaune au sol ; la carte obtenue est aléatoire.
+917947 | Climb to the roof. | Montez sur le toit.
+917954 | In the southeastern corner. | Dans le coin sud-est.
+917997 | Climb up the side of the house to the very top; in the box at the end. | Grimpez par le côté de la maison jusqu'en haut ; dans la boîte au bout.
+918000 | On the middle oil platform, in a metal box in the small hut on the second level. A parachute is at the top of the refinery tower. | Sur la plate-forme pétrolière du milieu, dans une boîte en métal de la cabane du deuxième niveau. Un parachute est en haut de la tour de la raffinerie.
+918001 | A small yellow box in the storage unit next door, opened with a code. | Une petite boîte jaune dans le box d'à côté, qui s'ouvre avec un code.
+918007 | Take the ladder of the police station up to the roof; in the yellow box. | Prenez l'échelle du commissariat jusqu'au toit ; dans la boîte jaune.
+918008 | In the yellow toolbox on the roof. | Dans la caisse à outils jaune sur le toit.
+918009 | Yellow phone box next to the motorbike at the back door; one random collectible card. | Boîte jaune du téléphone à côté de la moto, porte de derrière ; une carte à collectionner au hasard.
+918061 | Yellow box on the floor of the warehouse. | Boîte jaune au sol de l'entrepôt.
+918087 | Inside the house; no alarm if you go in through the back door. | Dans la maison ; pas d'alarme si vous entrez par la porte de derrière.
+918089 | Take the ladder up to the roof. | Prenez l'échelle jusqu'au toit.
+918090 | Force the garage door open, then open the yellow box inside. | Forcez la porte du garage, puis ouvrez la boîte jaune à l'intérieur.
+918092 | In the yellow box against the wall of the workshop. | Dans la boîte jaune contre le mur de l'atelier.
+918093 | Yellow box on the wall at the back door. | Boîte jaune au mur de la porte de derrière.
+918103 | Yellow box in a warehouse you enter during the job where Jason fetches medicine. | Boîte jaune dans un entrepôt où l'on entre pendant la mission où Jason va chercher des médicaments.
+918132 | In the garage next to the back door of the Dorado pawn shop. | Dans le garage à côté de la porte de derrière du prêteur sur gages Dorado.
+918141 | At the same place as the bat. | Au même endroit que la batte.
+918162 | Climb to the roof of the building under construction; in a box. | Montez sur le toit du bâtiment en construction ; dans une boîte.
+918182 | On top of the building, climbing the ladder on the side wall; next to two white stools. | En haut du bâtiment, par l'échelle du mur de côté ; à côté de deux tabourets blancs.
+918207 | Halfway up, a yellow metal box holds a collectible card. | À mi-hauteur, une boîte jaune en métal contient une carte à collectionner.
+918208 | On the mailbox under the bridge. | Sur la boîte aux lettres sous le pont.
+918210 | Yellow metal box in front of the house. | Boîte jaune en métal devant la maison.
+918211 | In the yellow box at the stunt jump, random loot. | Dans la boîte jaune de la cascade, contenu aléatoire.
+918384 | Yellow box on the roof of the gas station. | Boîte jaune sur le toit de la station-service.
+918393 | Yellow box on the table on the right as you enter the hangar. | Boîte jaune sur la table à droite en entrant dans le hangar.
+918397 | Yellow box inside the house. | Boîte jaune dans la maison.
+918399 | Under the stairs going up, a yellow box on top of a crate. | Sous l'escalier qui monte, une boîte jaune posée sur une caisse.
+918401 | Climb the ladder; at the very top. | Montez à l'échelle ; tout en haut.
+918417 | On the tool bench at the back of the truck. | Sur l'établi à l'arrière du camion.
+918419 | Small box on the wall behind the house. | Petite boîte au mur derrière la maison.
+918422 | Two alligators on the small island; the card is in the box in the middle of the island. | Deux alligators sur le petit îlot ; la carte est dans la boîte au milieu de l'îlot.
+918432 | In the yellow box behind the house. | Dans la boîte jaune derrière la maison.
+918440 | Behind the house. | Derrière la maison.
+918494 | A card in the box on the roof. | Une carte dans la boîte sur le toit.
+918504 | Break the door open; in the room on the right. | Enfoncez la porte ; dans la pièce de droite.
+918592 | On the table in the ground floor garage; force it open. | Sur la table du garage du rez-de-chaussée ; forcez l'entrée.
+918593 | Yellow box on the table in the garage downstairs. | Boîte jaune sur la table du garage en bas.
+918597 | In the box next to the campfire. | Dans la boîte à côté du feu de camp.
+918599 | Yellow box on the roof. | Boîte jaune sur le toit.
+918600 | On the roof of the warehouse, next to the ladder that leads into it. | Sur le toit de l'entrepôt, à côté de l'échelle qui y mène.
+918605 | Yellow box next to the roller shutter. | Boîte jaune à côté du rideau métallique.
+918606 | On the dining table under the umbrella. | Sur la table sous le parasol.
+918607 | In a common yellow metal box on the ground next to a tool bench; use your senses to spot it. | Dans une boîte jaune en métal ordinaire au sol, à côté d'un établi ; utilisez vos sens pour la repérer.
+918609 | Small yellow box next to the radio. | Petite boîte jaune à côté de la radio.
+918614 | During a bombing job: go upstairs at the green marker; in the box by the vent on the right. | Pendant une mission d'explosifs : montez à l'étage au repère vert ; dans la boîte près de la ventilation à droite.
+918616 | Climb the ladder; on the roof. | Montez à l'échelle ; sur le toit.
+918618 | Under the bridge. | Sous le pont.
+918620 | Climb the tower; with a parachute and a collectible. | Grimpez à la tour ; avec un parachute et un objet à collectionner.
+918671 | Up the stairs to the first floor; on the office desk. | Par l'escalier jusqu'au premier étage ; sur le bureau.
+918698 | Take the ladder upstairs. | Prenez l'échelle pour monter.
+918723 | At the top of the tower; it held a card. | En haut de la tour ; elle contenait une carte.
+918726 | In a box on the west wall outside the coffee shop. | Dans une boîte sur le mur ouest, à l'extérieur du café.
+918771 | Open the electrical box next to the back door of the pawn shop. | Ouvrez le boîtier électrique à côté de la porte de derrière du prêteur sur gages.
+918772 | Open the small yellow box of the phone booth by the road. | Ouvrez la petite boîte jaune de la cabine téléphonique au bord de la route.
+918774 | In a small storage room you can enter; the yellow box is on the right of the door. | Dans un petit local où l'on peut entrer ; la boîte jaune est à droite de la porte.
+918775 | Small yellow box on the wall; be careful on the way in. | Petite boîte jaune au mur ; prudence en entrant.
+918776 | Climb to the yellow box on the roof; scan the seagull on the eaves with the binoculars. | Montez à la boîte jaune sur le toit ; scannez la mouette sur l'avant-toit avec les jumelles.
+918926 | At the top of the tower. | En haut de la tour.
+919019 | Next to the beach chairs. | À côté des chaises de plage.
+919021 | Climb the billboard; yellow box on top. | Grimpez sur le panneau publicitaire ; boîte jaune en haut.
+919055 | Yellow box at the top of the radar tower. | Boîte jaune en haut de la tour radar.
+919056 | On a green crate inside the repair shop by the road. | Sur une caisse verte dans l'atelier de réparation au bord de la route.
+919089 | On the chair inside the house. | Sur la chaise dans la maison.
+919090 | In the phone box. | Dans la boîte du téléphone.
+919093 | Small yellow box. | Petite boîte jaune.
+919119 | Take the stairs behind the building; in the box. | Prenez l'escalier derrière le bâtiment ; dans la boîte.
+919146 | Climb to the roof; in the yellow box. | Montez sur le toit ; dans la boîte jaune.
+919152 | On the roof. | Sur le toit.
+919160 | Yellow box on the cliff next to the meditation spot. | Boîte jaune sur la falaise à côté du lieu de méditation.
+919170 | Small yellow box at the front door of the house. It held a card. | Petite boîte jaune à la porte d'entrée de la maison. Elle contenait une carte.
+919171 | On the dock. | Sur le quai.
+919192 | Climb the billboard. | Grimpez sur le panneau publicitaire.
+919194 | In the box under the boardwalk. | Dans la boîte sous la promenade en bois.
+919199 | Behind the roller shutter of the sneaker warehouse. | Derrière le rideau métallique de l'entrepôt de baskets.
+919202 | Force the garage door open; the card is on the cabinet behind the supercar. | Forcez la porte du garage ; la carte est sur le meuble derrière la supercar.
+919203 | First floor. | Premier étage.
+919208 |  |
+919213 | Under the pile of rocks. | Sous le tas de rochers.
+919214 | Hanging on the gate; shoot the rope to make it fall. | Accrochée au portail ; tirez sur la corde pour la faire tomber.
+919224 | In the hut of the lookout tower. | Dans la cabane de la tour de guet.
+919227 | Inside the garage. The neighbours may come and fight you. | Dans le garage. Les voisins peuvent venir vous attaquer.
+919243 | This house has cash and a box with a collectible card. | Cette maison contient de l'argent et une boîte avec une carte à collectionner.
+919245 | Out of Brian's warehouse, turn left: through a wire fence gate, on the right. | En sortant de l'entrepôt de Brian, à gauche : passez la porte grillagée, c'est à droite.
+919256 | In the box outside the door; a collectible card. | Dans la boîte devant la porte ; une carte à collectionner.
+919286 | On the roof where the explosives are set, in the corner next to the iron pipe. | Sur le toit où sont posés les explosifs, dans le coin à côté du tuyau en fer.
+919311 | Near Brian's yard there is a place to climb; a small box at the top. | Près du chantier de Brian, un endroit permet de grimper ; une petite boîte en haut.
+919313 | On the oil drum next to the hut. | Sur le bidon à côté de la cabane.
+919333 | Small yellow box. | Petite boîte jaune.
+919337 | On the cabinet next to the TV. | Sur le meuble à côté de la télé.
+919341 | After robbing the store, leave by the roller shutter: a ladder on the right leads up to a yellow toolbox. | Après le braquage du magasin, sortez par le rideau métallique : une échelle à droite mène à une caisse à outils jaune.
+920286 |  |
+920306 | On the roof terrace. | Sur la terrasse du toit.
+932988 | Random yellow box next to the flamingo. | Boîte jaune aléatoire à côté du flamant.
+932989 | At the radio mast where the explosives are set, on the vent next to the top floor door. | Au pylône où sont posés les explosifs, sur la ventilation à côté de la porte du dernier étage.
+932990 | Two yellow boxes under a boulder, west of North Kelly County: blow up the boulder (hard; the pile of oil drums nearby helps, sticky bombs and grenades too). They held jewelry, sunglasses and a card. | Deux boîtes jaunes sous un rocher, à l'ouest de North Kelly County : faites sauter le rocher (difficile ; le tas de bidons tout proche aide, les bombes collantes et les grenades aussi). Elles contenaient des bijoux, des lunettes de soleil et une carte.
+932991 | Random box on top of the oil tank. | Boîte aléatoire en haut de la cuve.
+932992 | On the roof connecting to the building next to Shrimp Saver. | Sur le toit qui rejoint le bâtiment à côté de Shrimp Saver.
+932993 | Phone box at the ladder of the tower with a flag, on the right. | Boîte du téléphone à l'échelle de la tour avec un drapeau, à droite.

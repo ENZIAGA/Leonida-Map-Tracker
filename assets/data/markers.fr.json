@@ -105,7 +105,8 @@
   "Unique Playlist": "Playlist unique",
   "Unique Weapon Variant": "Variante d’arme unique",
   "Watch": "Montre",
-  "Wheel": "Roue"
+  "Wheel": "Roue",
+  "Yellow Box": "Coffre jaune"
  },
  "groups": {
   "AHOL Street Art - Geographies of Trash": "Art urbain AHOL – Géographie des déchets",
@@ -11958,6 +11959,430 @@
   },
   "1115613": {
    "desc": "Emplacement : Sur la table dans la salle à manger de la maison fermée à Port Gellhorn"
+  },
+  "917808": {
+   "desc": "Emplacement : Ouvrez le coffre-fort ici. La boîte est dans le bâtiment en dessous ; le repère a été un peu remonté pour ne pas cacher d'autres repères.",
+   "title": "Coffre jaune – South Vice Dale County"
+  },
+  "917823": {
+   "desc": "Emplacement : Dans le boîtier électrique derrière la maison, au même endroit qu'une mission de vol de voiture.",
+   "title": "Coffre jaune – Draper Island"
+  },
+  "917840": {
+   "desc": "Emplacement : Montez sur le toit, dans une boîte sur l'escalier.",
+   "title": "Coffre jaune – Shoeless Keys"
+  },
+  "917852": {
+   "desc": "Emplacement : Une boîte jaune dans le coin à l'extérieur de la maison, côté mer. Elle peut aussi contenir de l'argent ou des objets sans valeur.",
+   "title": "Coffre jaune – Shoeless Keys"
+  },
+  "917854": {
+   "desc": "Emplacement : En bas, à côté de l'échelle en aluminium.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "917869": {
+   "desc": "Emplacement : Boîte jaune à côté du fusil de précision en haut de la tour ; elle peut contenir une carte à collectionner au hasard.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "917877": {
+   "desc": "Emplacement : Petite boîte jaune derrière la maison.",
+   "title": "Coffre jaune – Hamlet"
+  },
+  "917899": {
+   "desc": "Emplacement : Dans la petite boîte jaune au sol ; la carte obtenue est aléatoire.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "917947": {
+   "desc": "Emplacement : Montez sur le toit.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "917954": {
+   "desc": "Emplacement : Dans le coin sud-est.",
+   "title": "Coffre jaune – Hamlet"
+  },
+  "917997": {
+   "desc": "Emplacement : Grimpez par le côté de la maison jusqu'en haut ; dans la boîte au bout.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "918000": {
+   "desc": "Emplacement : Sur la plate-forme pétrolière du milieu, dans une boîte en métal de la cabane du deuxième niveau. Un parachute est en haut de la tour de la raffinerie.",
+   "title": "Coffre jaune – Mariana County"
+  },
+  "918001": {
+   "desc": "Emplacement : Une petite boîte jaune dans le box d'à côté, qui s'ouvre avec un code.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "918007": {
+   "desc": "Emplacement : Prenez l'échelle du commissariat jusqu'au toit ; dans la boîte jaune.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "918008": {
+   "desc": "Emplacement : Dans la caisse à outils jaune sur le toit.",
+   "title": "Coffre jaune – Shoeless Keys"
+  },
+  "918009": {
+   "desc": "Emplacement : Boîte jaune du téléphone à côté de la moto, porte de derrière ; une carte à collectionner au hasard.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "918061": {
+   "desc": "Emplacement : Boîte jaune au sol de l'entrepôt.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "918087": {
+   "desc": "Emplacement : Dans la maison ; pas d'alarme si vous entrez par la porte de derrière.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "918089": {
+   "desc": "Emplacement : Prenez l'échelle jusqu'au toit.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "918090": {
+   "desc": "Emplacement : Forcez la porte du garage, puis ouvrez la boîte jaune à l'intérieur.",
+   "title": "Coffre jaune – Shoeless Keys"
+  },
+  "918092": {
+   "desc": "Emplacement : Dans la boîte jaune contre le mur de l'atelier.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "918093": {
+   "desc": "Emplacement : Boîte jaune au mur de la porte de derrière.",
+   "title": "Coffre jaune – Gellhorn"
+  },
+  "918103": {
+   "desc": "Emplacement : Boîte jaune dans un entrepôt où l'on entre pendant la mission où Jason va chercher des médicaments.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "918132": {
+   "desc": "Emplacement : Dans le garage à côté de la porte de derrière du prêteur sur gages Dorado.",
+   "title": "Coffre jaune – Rockridge"
+  },
+  "918141": {
+   "desc": "Emplacement : Au même endroit que la batte.",
+   "title": "Coffre jaune – Frogswater"
+  },
+  "918162": {
+   "desc": "Emplacement : Montez sur le toit du bâtiment en construction ; dans une boîte.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "918182": {
+   "desc": "Emplacement : En haut du bâtiment, par l'échelle du mur de côté ; à côté de deux tabourets blancs.",
+   "title": "Coffre jaune – Decor District"
+  },
+  "918207": {
+   "desc": "Emplacement : À mi-hauteur, une boîte jaune en métal contient une carte à collectionner.",
+   "title": "Coffre jaune – Bluegrass"
+  },
+  "918208": {
+   "desc": "Emplacement : Sur la boîte aux lettres sous le pont.",
+   "title": "Coffre jaune – Dawson Dam"
+  },
+  "918210": {
+   "desc": "Emplacement : Boîte jaune en métal devant la maison.",
+   "title": "Coffre jaune – Capri"
+  },
+  "918211": {
+   "desc": "Emplacement : Dans la boîte jaune de la cascade, contenu aléatoire.",
+   "title": "Coffre jaune – Pelican Valley"
+  },
+  "918384": {
+   "desc": "Emplacement : Boîte jaune sur le toit de la station-service.",
+   "title": "Coffre jaune – Kelly County"
+  },
+  "918393": {
+   "desc": "Emplacement : Boîte jaune sur la table à droite en entrant dans le hangar.",
+   "title": "Coffre jaune – Wild Hog Point"
+  },
+  "918397": {
+   "desc": "Emplacement : Boîte jaune dans la maison.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "918399": {
+   "desc": "Emplacement : Sous l'escalier qui monte, une boîte jaune posée sur une caisse.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "918401": {
+   "desc": "Emplacement : Montez à l'échelle ; tout en haut.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "918417": {
+   "desc": "Emplacement : Sur l'établi à l'arrière du camion.",
+   "title": "Coffre jaune – Grayson"
+  },
+  "918419": {
+   "desc": "Emplacement : Petite boîte au mur derrière la maison.",
+   "title": "Coffre jaune – Wild Hog Point"
+  },
+  "918422": {
+   "desc": "Emplacement : Deux alligators sur le petit îlot ; la carte est dans la boîte au milieu de l'îlot.",
+   "title": "Coffre jaune – Emerald Springs"
+  },
+  "918432": {
+   "desc": "Emplacement : Dans la boîte jaune derrière la maison.",
+   "title": "Coffre jaune – Millport"
+  },
+  "918440": {
+   "desc": "Emplacement : Derrière la maison.",
+   "title": "Coffre jaune – Wild Hog Point"
+  },
+  "918494": {
+   "desc": "Emplacement : Une carte dans la boîte sur le toit.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "918504": {
+   "desc": "Emplacement : Enfoncez la porte ; dans la pièce de droite.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "918592": {
+   "desc": "Emplacement : Sur la table du garage du rez-de-chaussée ; forcez l'entrée.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "918593": {
+   "desc": "Emplacement : Boîte jaune sur la table du garage en bas.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "918597": {
+   "desc": "Emplacement : Dans la boîte à côté du feu de camp.",
+   "title": "Coffre jaune – Zephyr Islands"
+  },
+  "918599": {
+   "desc": "Emplacement : Boîte jaune sur le toit.",
+   "title": "Coffre jaune – Southwind"
+  },
+  "918600": {
+   "desc": "Emplacement : Sur le toit de l'entrepôt, à côté de l'échelle qui y mène.",
+   "title": "Coffre jaune – Draper Island"
+  },
+  "918605": {
+   "desc": "Emplacement : Boîte jaune à côté du rideau métallique.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "918606": {
+   "desc": "Emplacement : Sur la table sous le parasol.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "918607": {
+   "desc": "Emplacement : Dans une boîte jaune en métal ordinaire au sol, à côté d'un établi ; utilisez vos sens pour la repérer.",
+   "title": "Coffre jaune – Peacock Bay"
+  },
+  "918609": {
+   "desc": "Emplacement : Petite boîte jaune à côté de la radio.",
+   "title": "Coffre jaune – Mariana County"
+  },
+  "918614": {
+   "desc": "Emplacement : Pendant une mission d'explosifs : montez à l'étage au repère vert ; dans la boîte près de la ventilation à droite.",
+   "title": "Coffre jaune – Downtown"
+  },
+  "918616": {
+   "desc": "Emplacement : Montez à l'échelle ; sur le toit.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "918618": {
+   "desc": "Emplacement : Sous le pont.",
+   "title": "Coffre jaune – Abismo Key"
+  },
+  "918620": {
+   "desc": "Emplacement : Grimpez à la tour ; avec un parachute et un objet à collectionner.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "918671": {
+   "desc": "Emplacement : Par l'escalier jusqu'au premier étage ; sur le bureau.",
+   "title": "Coffre jaune – Lummox County"
+  },
+  "918698": {
+   "desc": "Emplacement : Prenez l'échelle pour monter.",
+   "title": "Coffre jaune – Gloriana Key"
+  },
+  "918723": {
+   "desc": "Emplacement : En haut de la tour ; elle contenait une carte.",
+   "title": "Coffre jaune – Downtown"
+  },
+  "918726": {
+   "desc": "Emplacement : Dans une boîte sur le mur ouest, à l'extérieur du café.",
+   "title": "Coffre jaune – Rockridge"
+  },
+  "918771": {
+   "desc": "Emplacement : Ouvrez le boîtier électrique à côté de la porte de derrière du prêteur sur gages.",
+   "title": "Coffre jaune – Southside"
+  },
+  "918772": {
+   "desc": "Emplacement : Ouvrez la petite boîte jaune de la cabine téléphonique au bord de la route.",
+   "title": "Coffre jaune – Corsair Key"
+  },
+  "918774": {
+   "desc": "Emplacement : Dans un petit local où l'on peut entrer ; la boîte jaune est à droite de la porte.",
+   "title": "Coffre jaune – Ocean Beach"
+  },
+  "918775": {
+   "desc": "Emplacement : Petite boîte jaune au mur ; prudence en entrant.",
+   "title": "Coffre jaune – Tallaloko"
+  },
+  "918776": {
+   "desc": "Emplacement : Montez à la boîte jaune sur le toit ; scannez la mouette sur l'avant-toit avec les jumelles.",
+   "title": "Coffre jaune – Shoeless Keys"
+  },
+  "918926": {
+   "desc": "Emplacement : En haut de la tour.",
+   "title": "Coffre jaune – Southwind"
+  },
+  "919019": {
+   "desc": "Emplacement : À côté des chaises de plage.",
+   "title": "Coffre jaune – Riquezas Keys"
+  },
+  "919021": {
+   "desc": "Emplacement : Grimpez sur le panneau publicitaire ; boîte jaune en haut.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "919055": {
+   "desc": "Emplacement : Boîte jaune en haut de la tour radar.",
+   "title": "Coffre jaune – Wild Hog Point"
+  },
+  "919056": {
+   "desc": "Emplacement : Sur une caisse verte dans l'atelier de réparation au bord de la route.",
+   "title": "Coffre jaune – Little Cuba"
+  },
+  "919089": {
+   "desc": "Emplacement : Sur la chaise dans la maison.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "919090": {
+   "desc": "Emplacement : Dans la boîte du téléphone.",
+   "title": "Coffre jaune – Catalan Key"
+  },
+  "919093": {
+   "desc": "Emplacement : Petite boîte jaune.",
+   "title": "Coffre jaune – Manifest Canyon"
+  },
+  "919119": {
+   "desc": "Emplacement : Prenez l'escalier derrière le bâtiment ; dans la boîte.",
+   "title": "Coffre jaune – La Perle"
+  },
+  "919146": {
+   "desc": "Emplacement : Montez sur le toit ; dans la boîte jaune.",
+   "title": "Coffre jaune – Belville"
+  },
+  "919152": {
+   "desc": "Emplacement : Sur le toit.",
+   "title": "Coffre jaune – Boone Speedway"
+  },
+  "919160": {
+   "desc": "Emplacement : Boîte jaune sur la falaise à côté du lieu de méditation.",
+   "title": "Coffre jaune – Tallaloko"
+  },
+  "919170": {
+   "desc": "Emplacement : Petite boîte jaune à la porte d'entrée de la maison. Elle contenait une carte.",
+   "title": "Coffre jaune – Moreau"
+  },
+  "919171": {
+   "desc": "Emplacement : Sur le quai.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "919192": {
+   "desc": "Emplacement : Grimpez sur le panneau publicitaire.",
+   "title": "Coffre jaune – Maroon Key"
+  },
+  "919194": {
+   "desc": "Emplacement : Dans la boîte sous la promenade en bois.",
+   "title": "Coffre jaune – Sandbars"
+  },
+  "919199": {
+   "desc": "Emplacement : Derrière le rideau métallique de l'entrepôt de baskets.",
+   "title": "Coffre jaune – Crosstown"
+  },
+  "919202": {
+   "desc": "Emplacement : Forcez la porte du garage ; la carte est sur le meuble derrière la supercar.",
+   "title": "Coffre jaune – Capri"
+  },
+  "919203": {
+   "desc": "Emplacement : Premier étage.",
+   "title": "Coffre jaune – Corsair Key"
+  },
+  "919208": {
+   "desc": "",
+   "title": "Coffre jaune – Capri"
+  },
+  "919213": {
+   "desc": "Emplacement : Sous le tas de rochers.",
+   "title": "Coffre jaune – Sharktooth Island"
+  },
+  "919214": {
+   "desc": "Emplacement : Accrochée au portail ; tirez sur la corde pour la faire tomber.",
+   "title": "Coffre jaune – North Kelly County"
+  },
+  "919224": {
+   "desc": "Emplacement : Dans la cabane de la tour de guet.",
+   "title": "Coffre jaune – Dawson Dam"
+  },
+  "919227": {
+   "desc": "Emplacement : Dans le garage. Les voisins peuvent venir vous attaquer.",
+   "title": "Coffre jaune – Dawson Dam"
+  },
+  "919243": {
+   "desc": "Emplacement : Cette maison contient de l'argent et une boîte avec une carte à collectionner.",
+   "title": "Coffre jaune – Southwind"
+  },
+  "919245": {
+   "desc": "Emplacement : En sortant de l'entrepôt de Brian, à gauche : passez la porte grillagée, c'est à droite.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "919256": {
+   "desc": "Emplacement : Dans la boîte devant la porte ; une carte à collectionner.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "919286": {
+   "desc": "Emplacement : Sur le toit où sont posés les explosifs, dans le coin à côté du tuyau en fer.",
+   "title": "Coffre jaune – Downtown"
+  },
+  "919311": {
+   "desc": "Emplacement : Près du chantier de Brian, un endroit permet de grimper ; une petite boîte en haut.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "919313": {
+   "desc": "Emplacement : Sur le bidon à côté de la cabane.",
+   "title": "Coffre jaune – Boone Speedway"
+  },
+  "919333": {
+   "desc": "Emplacement : Petite boîte jaune.",
+   "title": "Coffre jaune – Manifest Canyon"
+  },
+  "919337": {
+   "desc": "Emplacement : Sur le meuble à côté de la télé.",
+   "title": "Coffre jaune – Balsero"
+  },
+  "919341": {
+   "desc": "Emplacement : Après le braquage du magasin, sortez par le rideau métallique : une échelle à droite mène à une caisse à outils jaune.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "920286": {
+   "desc": "",
+   "title": "Coffre jaune – Manifest Canyon"
+  },
+  "920306": {
+   "desc": "Emplacement : Sur la terrasse du toit.",
+   "title": "Coffre jaune – Balsero"
+  },
+  "932988": {
+   "desc": "Emplacement : Boîte jaune aléatoire à côté du flamant.",
+   "title": "Coffre jaune – Ambrosia"
+  },
+  "932989": {
+   "desc": "Emplacement : Au pylône où sont posés les explosifs, sur la ventilation à côté de la porte du dernier étage.",
+   "title": "Coffre jaune – Downtown"
+  },
+  "932990": {
+   "desc": "Emplacement : Deux boîtes jaunes sous un rocher, à l'ouest de North Kelly County : faites sauter le rocher (difficile ; le tas de bidons tout proche aide, les bombes collantes et les grenades aussi). Elles contenaient des bijoux, des lunettes de soleil et une carte.",
+   "title": "Coffre jaune – Manifest Canyon"
+  },
+  "932991": {
+   "desc": "Emplacement : Boîte aléatoire en haut de la cuve.",
+   "title": "Coffre jaune – Port Gellhorn"
+  },
+  "932992": {
+   "desc": "Emplacement : Sur le toit qui rejoint le bâtiment à côté de Shrimp Saver.",
+   "title": "Coffre jaune – Key Lento"
+  },
+  "932993": {
+   "desc": "Emplacement : Boîte du téléphone à l'échelle de la tour avec un drapeau, à droite.",
+   "title": "Coffre jaune – Balsero"
   }
  }
 }
