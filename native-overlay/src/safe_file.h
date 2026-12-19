@@ -9,9 +9,12 @@ namespace lmap {
 // taken for "does not exist" (the next save would replace the player's file with a new one).
 enum class FileRead { Absent, Read, Locked };
 
-inline std::filesystem::path withSuffix(std::filesystem::path path, const wchar_t* suffix) {
-    path += suffix;
-    return path;
+// The suffix (ASCII) is added as the path's own characters: with GCC 11, path += L".bak" converts the
+// whole path to wide characters first, which throws for a folder name beyond ASCII
+inline std::filesystem::path withSuffix(const std::filesystem::path& path, const wchar_t* suffix) {
+    std::filesystem::path::string_type text = path.native();
+    for (const wchar_t* c = suffix; *c; ++c) text += static_cast<std::filesystem::path::value_type>(*c);
+    return std::filesystem::path(text);
 }
 
 // Another program (antivirus, backup, sync) may hold the file for a moment: tried again up to waitMs.
