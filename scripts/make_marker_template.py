@@ -5,7 +5,7 @@
 Every group, category and marker of mapgenie.json is listed with its English text, and each marker
 keeps that English under "source" (a reference, never translated). On a new run, a text that differs
 from its "source" counts as translated and is kept; one still equal to it follows the new English;
-markers no longer in the data are dropped.
+markers no longer in the data are dropped. The "gamersky" part, when there is one, is kept as it is.
 """
 
 import argparse
@@ -56,7 +56,7 @@ def main(argv=None):
             entry["source"] = source
             markers[key] = entry
 
-    write_markers_file(target, args.code, groups, categories, markers)
+    write_markers_file(target, args.code, groups, categories, markers, old.get("gamersky"))
     print(f"{target}: {len(groups)} groups, {len(categories)} categories, {len(markers)} markers")
     return 0
 

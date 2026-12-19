@@ -97,7 +97,8 @@ bool UiRenderer::init(ID2D1Factory1* d2dFactory, ID2D1DeviceContext* dc) {
         const bool pixel = look == static_cast<int>(UiLook::Arcade);
         family = pixel ? L"Consolas" : L"Segoe UI";
         scale = pixel ? 0.95f : 1.0f;  // its letters are wider
-        bold = look == static_cast<int>(UiLook::Stickers) ? DWRITE_FONT_WEIGHT_BLACK : DWRITE_FONT_WEIGHT_BOLD;
+        bold = look == static_cast<int>(UiLook::Stickers) ? DWRITE_FONT_WEIGHT_BLACK
+             : look == static_cast<int>(UiLook::Ember)    ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_BOLD;
         mkFont(15.5f, DWRITE_FONT_WEIGHT_BOLD, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontTitle);
         mkFont(13.0f, DWRITE_FONT_WEIGHT_MEDIUM, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontBody);
         mkFont(12.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false, m_fontBodyCenter);
@@ -111,10 +112,11 @@ bool UiRenderer::init(ID2D1Factory1* d2dFactory, ID2D1DeviceContext* dc) {
         const auto slots = fontSlots();
         for (int i = 0; i < kFonts; ++i) m_lookFonts[look][i] = *slots[i];
     }
-    m_look = UiLook::Stickers;  // the last one made
+    m_look = static_cast<UiLook>(kUiLooks - 1);  // the last one made
     useLook(0);
 
     dc->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 1), &m_brush);
+    initEmber(dc);          // optional: without it, its panels are plain
     m_pinSprites.init(dc);  // optional: without it, pins keep the direct drawing
     return (m_brush != nullptr);
 }
@@ -122,6 +124,9 @@ bool UiRenderer::init(ID2D1Factory1* d2dFactory, ID2D1DeviceContext* dc) {
 void UiRenderer::shutdown() {
     for (auto& fonts : m_lookFonts) for (auto& f : fonts) f.Reset();
     m_pinSprites.shutdown();
+    m_dots.Reset();
+    m_emberGlow.Reset();
+    m_emberLine.Reset();
     m_brush.Reset();
     m_fontTitle.Reset();
     m_fontBody.Reset();
@@ -145,7 +150,7 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
     st.visiblePins.clear();
     st.minimapPinsDrawn = 0;
     useLook(st.cfg.iconStyle);
-    icons.setStyle(st.cfg.iconStyle);
+    icons.setAtlas(st.cfg.iconAtlas());
     m_pinSprites.beginFrame();
     st.trackerRect = D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
 
@@ -443,9 +448,9 @@ void UiRenderer::useLook(int iconStyle) {
     for (int i = 0; i < kFonts; ++i) *slots[i] = m_lookFonts[static_cast<int>(look)][i];
 }
 
-// Square in Arcade, rounder than usual for stickers
+// Square in Arcade and Ember, rounder than usual for stickers
 D2D1_ROUNDED_RECT UiRenderer::round(const D2D1_RECT_F& r, float radius) const {
-    const float k = m_look == UiLook::Arcade ? 0.0f : m_look == UiLook::Stickers ? 1.6f : 1.0f;
+    const float k = m_look == UiLook::Arcade || m_look == UiLook::Ember ? 0.0f : m_look == UiLook::Stickers ? 1.6f : 1.0f;
     const float most = std::max(0.0f, std::min(r.right - r.left, r.bottom - r.top) * 0.5f);
     return D2D1::RoundedRect(r, std::min(radius * k, most), std::min(radius * k, most));
 }
@@ -465,6 +470,68 @@ void UiRenderer::drawBevel(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, uint32_
     m_brush->SetColor(raw(lightRgb, alpha));
     dc->FillRectangle(D2D1::RectF(r.left + 1.6f, r.top + 1.6f, r.right - 1.6f, r.top + 3.2f), m_brush.Get());
     dc->FillRectangle(D2D1::RectF(r.left + 1.6f, r.top + 1.6f, r.left + 3.2f, r.bottom - 1.6f), m_brush.Get());
+}
+
+static constexpr int kDotStep = 22, kDotTile = kDotStep * 16;  // one dot every 22 px
+
+void UiRenderer::initEmber(ID2D1DeviceContext* dc) {
+    const auto picture = [&](int w, int h, auto&& at, Microsoft::WRL::ComPtr<ID2D1Bitmap1>& out) {
+        std::vector<uint32_t> px(static_cast<size_t>(w) * h);
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const auto [rgb, alpha] = at(x, y);  // premultiplied below
+                const auto part = [&, a = alpha](uint32_t v) { return static_cast<uint32_t>((v & 0xFF) * a + 0.5f); };
+                px[static_cast<size_t>(y) * w + x] = part(0xFF) << 24 | part(rgb >> 16) << 16 | part(rgb >> 8) << 8 | part(rgb);
+            }
+        }
+        const auto props = D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_NONE,
+            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96.0f, 96.0f);
+        if (FAILED(dc->CreateBitmap(D2D1::SizeU(w, h), px.data(), w * 4, props, &out))) out.Reset();
+    };
+    using Dot = std::pair<uint32_t, float>;
+    picture(kDotTile, kDotTile, [](int x, int y) {
+        return Dot{0xFFFFFF, x % kDotStep == kDotStep / 2 && y % kDotStep == kDotStep / 2 ? 0.14f : 0.0f};
+    }, m_dots);
+    constexpr int kGlow = 96, kLine = 256;
+    picture(kGlow, kGlow, [](int x, int y) {  // brightest at the bottom left, gone at one side's length
+        const float dx = (x + 0.5f) / kGlow, dy = 1.0f - (y + 0.5f) / kGlow;
+        return Dot{0xFF6A1A, std::max(0.0f, 1.0f - std::sqrt(dx * dx + dy * dy))};
+    }, m_emberGlow);
+    picture(kLine, 1, [](int x, int) {  // nothing, orange at 35 %, pale in the middle, and back
+        const float t = 1.0f - std::fabs((x + 0.5f) / kLine * 2.0f - 1.0f);  // 0 at the ends, 1 in the middle
+        if (t < 0.7f) return Dot{0xFF6A1A, t / 0.7f};
+        const float k = (t - 0.7f) / 0.3f;
+        const auto mix = [k](int from, int to) { return static_cast<uint32_t>(from + (to - from) * k + 0.5f); };
+        return Dot{0xFF0000u | mix(0x6A, 0xD2) << 8 | mix(0x1A, 0xA6), 1.0f};
+    }, m_emberLine);
+}
+
+// Black, square, a thin line around; the large panels get the dots, a light in the corner and along the top
+void UiRenderer::drawEmberPanel(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, float alpha, uint32_t edge, float fade, bool marked) {
+    m_brush->SetColor(rgba(0x0B101C, std::max(alpha, 0.96f) * fade));
+    dc->FillRectangle(r, m_brush.Get());
+    const float w = r.right - r.left, h = r.bottom - r.top;
+    if (h > 160.0f) {
+        if (m_dots) {
+            constexpr float kTile = static_cast<float>(kDotTile);
+            for (float y = 0.0f; y < h; y += kTile) {
+                for (float x = 0.0f; x < w; x += kTile) {
+                    const float tw = std::min(kTile, w - x), th = std::min(kTile, h - y);
+                    dc->DrawBitmap(m_dots.Get(), D2D1::RectF(r.left + x, r.top + y, r.left + x + tw, r.top + y + th), fade,
+                                   D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, D2D1::RectF(0.0f, 0.0f, tw, th));
+                }
+            }
+        }
+        if (m_emberGlow) {
+            dc->DrawBitmap(m_emberGlow.Get(), D2D1::RectF(r.left, r.bottom - std::min(h * 0.4f, 320.0f), r.left + w * 0.9f, r.bottom),
+                           0.26f * fade, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+        }
+    }
+    m_brush->SetColor(marked ? raw(edge, fade) : raw(0xFFFFFF, 0.16f * fade));
+    dc->DrawRectangle(D2D1::RectF(r.left + 0.5f, r.top + 0.5f, r.right - 0.5f, r.bottom - 0.5f), m_brush.Get(), marked ? 1.5f : 1.0f);
+    if (m_emberLine && h > 60.0f) {
+        dc->DrawBitmap(m_emberLine.Get(), D2D1::RectF(r.left, r.top, r.right, r.top + 2.0f), fade, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+    }
 }
 
 void UiRenderer::drawPanel(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, float radius, float alpha, uint32_t border,
@@ -497,6 +564,10 @@ void UiRenderer::drawPanel(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, float r
         dc->DrawRoundedRectangle(rr, m_brush.Get(), 3.4f);
         return;
     }
+    if (m_look == UiLook::Ember) {
+        drawEmberPanel(dc, r, alpha, edge, fade, marked);
+        return;
+    }
     drawGlow(dc, rr, edge, fade);
     m_brush->SetColor(rgba(0x0B101C, alpha * fade));
     dc->FillRoundedRectangle(rr, m_brush.Get());
@@ -510,6 +581,7 @@ void UiRenderer::drawValue(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, const s
     uint32_t fill = 0x15112A, ink = on ? 0xAEF6FF : 0xA79FC8;
     if (m_look == UiLook::Arcade) fill = on ? 0x1C7A45 : 0x363D73, ink = on ? 0xFFFFFF : 0xD4DAF5;
     if (m_look == UiLook::Stickers) fill = on ? 0x0B72A2 : 0xEAE2D2, ink = on ? 0xFFFFFF : 0x4A4C63;
+    if (m_look == UiLook::Ember) fill = on ? 0x31190E : 0x0A0A0C, ink = on ? 0xFFB48A : 0x9D9BA2;  // orange at 16 %
     m_brush->SetColor(raw(fill));
     dc->FillRoundedRectangle(rr, m_brush.Get());
     if (m_look == UiLook::Arcade) {
@@ -517,6 +589,9 @@ void UiRenderer::drawValue(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, const s
     } else if (m_look == UiLook::Neon) {
         if (on) drawGlow(dc, rr, 0x38E8FF, 0.45f);
         m_brush->SetColor(raw(on ? 0x38E8FF : 0x3A3360, on ? 0.85f : 1.0f));
+        dc->DrawRoundedRectangle(rr, m_brush.Get(), 1.0f);
+    } else if (m_look == UiLook::Ember) {
+        m_brush->SetColor(raw(on ? 0xFF6A1A : 0x2D2D2F));
         dc->DrawRoundedRectangle(rr, m_brush.Get(), 1.0f);
     }
     m_brush->SetColor(raw(ink));
@@ -529,11 +604,15 @@ void UiRenderer::drawSection(ID2D1DeviceContext* dc, const D2D1_RECT_F& r, const
     uint32_t fill = hovered ? 0x2A1F48 : 0x1B1530, ink = 0xFFD166;
     if (m_look == UiLook::Arcade) fill = hovered ? 0x2A3060 : 0x10132B, ink = 0x7FD4FF;
     if (m_look == UiLook::Stickers) fill = hovered ? 0xFFE58F : 0xFFD95A, ink = 0x2B2D42;
+    if (m_look == UiLook::Ember) fill = hovered ? 0x1B1B1F : 0x111114, ink = 0xF2F0EC;
     m_brush->SetColor(raw(fill));
     dc->FillRoundedRectangle(rr, m_brush.Get());
     if (m_look == UiLook::Neon) {
         m_brush->SetColor(raw(ink, 0.55f));
         dc->DrawLine(D2D1::Point2F(r.left + 6.0f, r.bottom), D2D1::Point2F(r.right - 6.0f, r.bottom), m_brush.Get(), 1.0f);
+    } else if (m_look == UiLook::Ember && open) {  // as the chosen entry of a side bar
+        m_brush->SetColor(raw(0xFF6A1A));
+        dc->FillRectangle(D2D1::RectF(r.left, r.top, r.left + 2.0f, r.bottom), m_brush.Get());
     }
     const std::wstring label = (open ? L"\x25BE  " : L"\x25B8  ") + text;
     m_brush->SetColor(raw(ink));
@@ -547,29 +626,31 @@ void UiRenderer::drawThemeButtons(ID2D1DeviceContext* dc, OverlayAppState& st, I
     m_brush->SetColor(rgba(0xC8D6EA, 1.0f));
     dc->DrawText(title.c_str(), static_cast<UINT32>(title.size()), m_fontSmall.Get(), D2D1::RectF(x0 + 2.0f, y, x1, y + 18.0f), m_brush.Get());
     y += 21.0f;
-    const char* names[] = {"icon_style.neon", "icon_style.arcade", "icon_style.stickers"};
+    const char* names[] = {"icon_style.neon", "icon_style.arcade", "icon_style.stickers", "icon_style.ember"};
     const int samples[] = {29120, 29182, 29166};  // book, flamingo, weapon
-    const float w = (x1 - x0 - 12.0f) / 3.0f;
+    static_assert(std::size(names) == Config::kIconStyles);
+    const float w = (x1 - x0 - 6.0f * (Config::kIconStyles - 1)) / Config::kIconStyles;
     for (int i = 0; i < Config::kIconStyles; ++i) {
         const float left = x0 + i * (w + 6.0f);
         const D2D1_RECT_F r = D2D1::RectF(left, y, left + w, y + 62.0f);
         const bool chosen = st.cfg.iconStyle == i;
         drawPillButton(dc, st, BTN_THEME_0 + i, r, L"", chosen, ptIn(r, st.mouseX, st.mouseY), 0xFF4DA6);
-        icons.setStyle(i);
-        float sx = left + w * 0.5f - 30.0f;
+        icons.setAtlas(i);
+        constexpr float kStep = 25.0f;
+        float sx = left + w * 0.5f - kStep;
         for (int id : samples) {
             const auto it = st.data.mapgenie.catIdToIndex.find(id);
             if (it != st.data.mapgenie.catIdToIndex.end()) {
-                renderMarkerIcon(dc, icons, MapSource::MapGenie, &st.data.mapgenie.categories[it->second], sx, y + 23.0f, 11.5f, false, false);
+                renderMarkerIcon(dc, icons, MapSource::MapGenie, &st.data.mapgenie.categories[it->second], sx, y + 23.0f, 10.5f, false, false);
             }
-            sx += 30.0f;
+            sx += kStep;
         }
         const std::wstring name = tr(st, names[i]);
         m_brush->SetColor(raw(buttonInk(m_look, chosen)));
         dc->DrawText(name.c_str(), static_cast<UINT32>(name.size()), m_fontBodyCenter.Get(),
                      D2D1::RectF(left + 2.0f, y + 40.0f, left + w - 2.0f, y + 60.0f), m_brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
     }
-    icons.setStyle(st.cfg.iconStyle);
+    icons.setAtlas(st.cfg.iconAtlas());
 }
 
 void UiRenderer::renderNativeMapBanner(ID2D1DeviceContext* dc, OverlayAppState& st) {
@@ -619,6 +700,19 @@ void UiRenderer::drawPillButton(ID2D1DeviceContext* dc, OverlayAppState& st, int
         dc->FillRoundedRectangle(rr, m_brush.Get());
         m_brush->SetColor(raw(active && hovered ? 0xF9DF8E : 0xFFFFFF));
         dc->DrawRoundedRectangle(rr, m_brush.Get(), 1.8f);
+    } else if (m_look == UiLook::Ember) {
+        const bool leave = accentRgb == 0xFF5E7E;  // close, cancel, delete: always red
+        m_brush->SetColor(raw(hovered ? 0x1B1B1F : 0x0A0A0C));
+        dc->FillRectangle(r, m_brush.Get());
+        if (active) {
+            m_brush->SetColor(raw(accent, hovered ? 0.26f : 0.16f));
+            dc->FillRectangle(r, m_brush.Get());
+        }
+        m_brush->SetColor(active ? raw(accent) : leave ? raw(accent, hovered ? 0.9f : 0.45f) : raw(0xFFFFFF, hovered ? 0.32f : 0.14f));
+        dc->DrawRectangle(D2D1::RectF(r.left + 0.5f, r.top + 0.5f, r.right - 0.5f, r.bottom - 0.5f), m_brush.Get(), 1.0f);
+        m_brush->SetColor(raw(active ? paler(accent) : leave ? accent : 0xF2F0EC));
+        dc->DrawText(label.c_str(), static_cast<UINT32>(label.size()), m_fontSmallCenter.Get(), r, m_brush.Get());
+        return;
     } else {
         m_brush->SetColor(raw(hovered ? 0x2A1F48 : 0x15112A, 0.94f));
         dc->FillRoundedRectangle(rr, m_brush.Get());
@@ -772,14 +866,14 @@ void UiRenderer::renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
         drawPillButton(dc, st, BTN_SETUP_CHOICE_0 + static_cast<int>(i), r, L"", choices[i].active,
                        ptIn(r, st.mouseX, st.mouseY), 0x38E8FF);
         const D2D1_COLOR_F ink = raw(buttonInk(m_look, choices[i].active));
-        m_brush->SetColor(!choices[i].active ? rgba(0x5A6C8C, 1.0f) : m_look == UiLook::Neon ? rgba(0x38E8FF, 1.0f) : ink);
+        m_brush->SetColor(!choices[i].active ? rgba(0x5A6C8C, 1.0f) : m_look == UiLook::Neon || m_look == UiLook::Ember ? rgba(0x38E8FF, 1.0f) : ink);
         const D2D1_POINT_2F at = D2D1::Point2F(cx + (filter ? 18.0f : 23.0f), cy + kRow * 0.5f);
         if (filter) {  // a box: several can be ticked
             const D2D1_ROUNDED_RECT box = round(D2D1::RectF(at.x - 7.5f, at.y - 7.5f, at.x + 7.5f, at.y + 7.5f), 3.0f);
             dc->DrawRoundedRectangle(box, m_brush.Get(), 1.6f);
             if (choices[i].active) {
                 dc->FillRoundedRectangle(box, m_brush.Get());
-                m_brush->SetColor(m_look == UiLook::Neon ? rgba(0x0B101C, 1.0f) : rgba(0x38E8FF, 1.0f));
+                m_brush->SetColor(m_look == UiLook::Neon || m_look == UiLook::Ember ? rgba(0x0B101C, 1.0f) : rgba(0x38E8FF, 1.0f));
                 dc->DrawLine(D2D1::Point2F(at.x - 4.0f, at.y), D2D1::Point2F(at.x - 1.0f, at.y + 3.2f), m_brush.Get(), 2.2f);
                 dc->DrawLine(D2D1::Point2F(at.x - 1.0f, at.y + 3.2f), D2D1::Point2F(at.x + 4.4f, at.y - 3.6f), m_brush.Get(), 2.2f);
             }
@@ -792,7 +886,7 @@ void UiRenderer::renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
                      D2D1::RectF(cx + (filter ? 34.0f : 44.0f), cy, r.right - (filter ? 6.0f : 12.0f), r.bottom), m_brush.Get(),
                      D2D1_DRAW_TEXT_OPTIONS_CLIP);
         if (step == SetupStep::Style) {  // what each style looks like
-            icons.setStyle(static_cast<int>(i));
+            icons.setAtlas(static_cast<int>(i));
             const int samples[] = {29120, 29182, 29166, 29022, 29019, 29052, 29036};  // book, flamingo, weapon, bank, jump, food, bus
             float sx = r.right - 24.0f;
             for (int n = static_cast<int>(std::size(samples)) - 1; n >= 0; --n) {
@@ -804,7 +898,7 @@ void UiRenderer::renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
             }
         }
     }
-    icons.setStyle(st.cfg.iconStyle);
+    icons.setAtlas(st.cfg.iconAtlas());
 
     const float by = st.menuRect.bottom - 64.0f;
     const auto button = [&](int id, const D2D1_RECT_F& r, const std::wstring& label, bool main) {
@@ -844,7 +938,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
 
     // Header: Title, language selector and close button
     std::wstring titleStr = tr(st, "ui.leonida_overlay");
-    m_brush->SetColor(rgba(m_look == UiLook::Neon ? 0x38E8FF : 0xFF4DA6, 1.0f));
+    m_brush->SetColor(rgba(m_look == UiLook::Neon ? 0x38E8FF : m_look == UiLook::Ember ? 0xFFFFFF : 0xFF4DA6, 1.0f));
     dc->DrawText(titleStr.c_str(), static_cast<UINT32>(titleStr.size()), m_fontTitle.Get(),
                  D2D1::RectF(x0, y, x1 - 76.0f, y + 24.0f), m_brush.Get());
 
@@ -1046,7 +1140,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
             const auto& c = ds.categories[row.catIdx];
             D2D1_RECT_F cb = D2D1::RectF(rr.left + 16.0f, rr.top + 7.5f, rr.left + 29.0f, rr.top + 20.5f);
             if (c.enabled) {
-                m_brush->SetColor(raw(c.rgb, 0.95f));
+                m_brush->SetColor(m_look == UiLook::Ember ? raw(0xFF6A1A) : raw(c.rgb, 0.95f));
                 dc->FillRoundedRectangle(round(cb, 3.0f), m_brush.Get());
                 m_brush->SetColor(rgba(0x090D16, 1.0f));
                 dc->DrawLine(D2D1::Point2F(cb.left + 2.5f, cb.top + 6.5f), D2D1::Point2F(cb.left + 5.2f, cb.top + 9.5f), m_brush.Get(), 1.8f);
@@ -1241,6 +1335,13 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_UI_SCALE:
                     name = tr(st, "ui.ui_scale"); on = true;
                     std::swprintf(vbuf, 64, L"%.0f%%", st.cfg.uiScale * 100.0f); val = vbuf; break;
+                case SET_ICON_SET: {
+                    const char* sets[Config::kIconSets] = {"icon_set.theme", "icon_set.game", "icon_set.dots", "icon_set.dark"};
+                    name = tr(st, "ui.icon_set");
+                    on = st.cfg.iconSet != 0;
+                    val = tr(st, sets[std::clamp(st.cfg.iconSet, 0, Config::kIconSets - 1)]);
+                    break;
+                }
                 case SET_ICON_SCALE:
                     name = tr(st, "ui.marker_icon_scale"); on = true;
                     std::swprintf(vbuf, 64, L"%.2fx", st.cfg.iconScale); val = vbuf; break;
@@ -1339,7 +1440,7 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
     if (cat && cat->totalCount > 0) {
         catLine += L"  ·  " + std::to_wstring(cat->collectedCount) + L"/" + std::to_wstring(cat->totalCount);
     }
-    m_brush->SetColor(raw(inkOn(m_look, cat ? cat->rgb : 0x38E8FF)));
+    m_brush->SetColor(raw(m_look == UiLook::Ember ? 0xFFB48A : inkOn(m_look, cat ? cat->rgb : 0x38E8FF)));
     dc->DrawText(catLine.c_str(), static_cast<UINT32>(catLine.size()), m_fontSmall.Get(),
                  D2D1::RectF(x0 + 34.0f, y, x1 - 28.0f, y + 16.0f), m_brush.Get());
 

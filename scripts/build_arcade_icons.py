@@ -2,7 +2,8 @@
 
 Each icon is drawn on a 16 x 16 grid (14 x 14 for the object, then a dark outline), over a plate of its family's
 colour: 20 x 20 cells. The table gives, per map category, its place in the atlas. The other two icon styles
-(neon_atlas.png, stickers_atlas.png, made by docs/icones-arcade/rendre.sh) share that table and layout.
+(neon_atlas.png, stickers_atlas.png, made by docs/icones-arcade/rendre.sh) share that table and layout;
+ember_atlas.png, game_atlas.png and dots_atlas.png are made by build_icon_packs.py.
 
 With --png <folder>, also writes one picture per icon and family (<style>/<icon>-<family>.png), and the
 "collected" check alone (collected.png), to be drawn over any of them: for a renderer that cannot cut pieces

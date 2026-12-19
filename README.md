@@ -4,13 +4,15 @@
 
 <p align="center">
   <b>Les objets à collectionner et votre progression, sur la carte du jeu elle-même.</b><br>
-  <i>Collectibles and your progress, on the game's own map.</i>
+  <i>Collectibles and your progress, on the game's own map.</i><br>
+  <i>Sammelobjekte und dein Fortschritt, direkt auf der Karte des Spiels.</i>
 </p>
 
 <p align="center">
   <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest"><b>⬇️ Télécharger / Download</b></a> ·
   <a href="#français">Français</a> ·
   <a href="#english">English</a> ·
+  <a href="README-DE.md">Deutsch</a> ·
   <a href="CHANGELOG.md">Journal des versions</a>
 </p>
 
@@ -35,7 +37,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 - 💯 **Onglet 100 %** : ce que le jeu compte, ligne par ligne, et ce qu'il vous reste à faire.
 - 📍 **Mini-carte** : les objets manquants les plus proches, avec les repères du jeu ou les icônes du mod (à activer).
 - 🔎 **Filtres, recherche, préréglages** et téléportation, depuis un menu dans le jeu.
-- 🌍 **Français, anglais, russe, chinois**, et [votre langue](TRADUIRE.md) si vous voulez l'ajouter.
+- 🌍 **Français, anglais, allemand, russe, chinois**, et [votre langue](TRADUIRE.md) si vous voulez l'ajouter.
 
 **Aller à** : [Installation](#installation) · [Raccourcis](#raccourcis) · [Fonctionnalités](#fonctionnalités) · [Ce qui se coche tout seul](#ce-qui-se-coche-tout-seul) · [Problèmes connus](#problèmes-connus)
 
@@ -94,19 +96,20 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 ### Fonctionnalités
 
 #### 🗺️ Sur la grande carte
-- **Des icônes dessinées pour le mod**, une par famille d'objets, en **trois thèmes** : Néon, Arcade et Stickers. Le menu, les fiches et le suivi de collecte prennent le même style. Le thème se change d'un clic, en haut des réglages.
+- **Des icônes dessinées pour le mod**, une par famille d'objets, en **quatre thèmes** : Néon, Arcade, Stickers et Braise. Le menu, les fiches et le suivi de collecte prennent le même style. Le thème se change d'un clic, en haut des réglages.
+- **Icônes au choix**, séparément du thème : réglage « Icônes » : celles du thème, « Style jeu » (comme les lieux du jeu), « Pastilles » (rondes, en couleur) ou « Sombres ».
 - **Plus de 4 000 marqueurs MapGenie** (et ceux de Gamersky, dont ses 106 coffres jaunes, ajoutés aussi à MapGenie) posés au bon endroit sur la carte du jeu, y compris sur écran ultralarge, sans clignotement pendant les déplacements.
 - **Fiche détaillée** au survol d'une icône : titre, emplacement expliqué en français (3 155 descriptions traduites), distance, et si l'objet est déjà collecté.
 - **À la souris comme à la manette** : la fiche s'ouvre aussi quand le sélecteur de la manette passe sur une icône.
 - **Guide de configuration** à la première ouverture de la carte : langue, marqueurs, premier filtre, mini-carte, son… Il se rouvre depuis les réglages.
-- **Menu** (touche `N`) : filtres par catégorie, recherche, réglages, langue (français, anglais, russe, chinois). Vos filtres sont **gardés d'une partie à l'autre**.
+- **Menu** (touche `N`) : filtres par catégorie, recherche, réglages, langue (français, anglais, allemand, russe, chinois). Vos filtres sont **gardés d'une partie à l'autre**.
 - **Vos préréglages de filtres** : enregistrez jusqu'à 8 sélections sous un nom (« Cartes », « Braquages »…) avec `+` dans l'onglet Filtres, et passez de l'une à l'autre d'un clic.
 - **Traductions ouvertes** : chaque langue est un simple fichier texte. Vous pouvez ajouter la vôtre, avec l'aide d'une IA, et la proposer : voir [TRADUIRE.md](TRADUIRE.md).
 - **Téléportation** vers un point (touche `G`), au sol ou à la surface de l'eau, avec retour au départ si aucun sol n'est trouvé, et **marquage manuel** (touche `C`).
 
 <p align="center">
-  <img src="docs/images/themes.webp" alt="Le menu du mod dans ses trois thèmes : Néon, Arcade et Stickers" width="100%">
-  <br><sub>Le menu dans ses trois thèmes : Néon, Arcade et Stickers (dessiné par le mod hors du jeu).</sub>
+  <img src="docs/images/themes.webp" alt="Le menu du mod dans ses quatre thèmes : Néon, Arcade, Stickers et Braise" width="100%">
+  <br><sub>Le menu dans ses quatre thèmes : Néon, Arcade, Stickers et Braise (dessiné par le mod hors du jeu).</sub>
 </p>
 
 #### 💯 Votre progression vers les 100 %
@@ -234,7 +237,8 @@ Tout se règle dans le menu (`N`, onglet Réglages). Les réglages sont enregist
 | Réglage du menu | Clé du fichier | Valeurs |
 |---|---|---|
 | Langue de l'interface | `ui_language` | `fr`, `en`, `ru`, `zh` |
-| Thème des icônes et du menu | `icon_style` | `neon` (par défaut), `arcade`, `stickers` |
+| Thème des icônes et du menu | `icon_style` | `neon` (par défaut), `arcade`, `stickers`, `ember` |
+| Icônes | `icon_set` | `theme` (par défaut), `game`, `dots`, `dark` |
 | Suivi de collecte sur la carte | `show_tracker` | `1` / `0` |
 | Synchronisation avec le jeu | `game_sync` | `1` (par défaut) / `0` |
 | Son quand un point est collecté | `collect_sound` | `1` (par défaut) / `0` |
@@ -301,7 +305,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 - 💯 **100% tab**: what the game counts, line by line, and what you have left to do.
 - 📍 **Minimap**: the nearest missing items, shown with the game's own blips or the mod's icons (turn it on in the menu).
 - 🔎 **Filters, search, presets** and teleport, from a menu inside the game.
-- 🌍 **English, French, Russian, Chinese**, and [your language](TRADUIRE.md#translating-leonida-map-tracker) if you want to add it: each one is a plain text file.
+- 🌍 **English, French, German, Russian, Chinese**, and [your language](TRADUIRE.md#translating-leonida-map-tracker) if you want to add it: each one is a plain text file.
 
 **Jump to**: [Installation](#installation-1) · [Keys](#keys) · [Features](#features) · [What gets ticked automatically](#what-gets-ticked-automatically) · [Known issues](#known-issues)
 
@@ -353,12 +357,13 @@ If the icons lag behind or run ahead while the map moves, try **Automatic Sync D
 
 ### Features
 
-- **Icons drawn for the mod**, one per family of items, in **three themes**: Neon, Arcade and Stickers. The menu, the cards and the collection tracker take the same look. Change the theme with one click, at the top of the settings.
+- **Icons drawn for the mod**, one per family of items, in **four themes**: Neon, Arcade, Stickers and Ember. The menu, the cards and the collection tracker take the same look. Change the theme with one click, at the top of the settings.
+- **Pick the icons apart from the theme**: the "Icons" setting has the theme's own, "As the game" (like the places of the game), "Dots" (round, in full colour) or "Dark".
 - **Setup guide** the first time you open the map: language, markers, your first filter, minimap, sound… It can be opened again from the settings.
 - **On the pause map**: 4,000+ MapGenie markers (plus Gamersky's, whose 106 yellow boxes are added to MapGenie too) at the right place, ultrawide included, no flicker while panning. A detailed card on hover (title, location, distance, collected or not), **with the mouse or the controller's map selector**. Menu (`N`) with filters (**kept from one session to the next**), **your own filter presets** (up to 8 named selections, one click to switch), search and settings; teleport (`G`) and manual marking (`C`).
 <p align="center">
-  <img src="docs/images/themes.webp" alt="The mod's menu in its three themes: Neon, Arcade and Stickers" width="100%">
-  <br><sub>The menu in its three themes: Neon, Arcade and Stickers (drawn by the mod outside the game).</sub>
+  <img src="docs/images/themes.webp" alt="The mod's menu in its four themes: Neon, Arcade, Stickers and Ember" width="100%">
+  <br><sub>The menu in its four themes: Neon, Arcade, Stickers and Ember (drawn by the mod outside the game).</sub>
 </p>
 
 - **Your way to 100%**: the menu's **100%** tab shows the total given by the game and its **35 lines** (story, robberies, flamingos, stunts, animals…), next to the number of markers ticked on the map, **in orange when the game has more**. Click a line to see only what is left of it, click it again to get your filters back. The **100%** button of the Filters tab shows only the categories that count. Some lines have no marker on the map (money, animals, scanned vehicles, challenges…).
@@ -461,10 +466,10 @@ Leonida-Map-Tracker is an **unofficial derivative** of **LeonidaInteractiveMap 1
 - **Game categories, minimap icons and the controller's selector**: own research of Leonida-Map-Tracker, read from the game while it runs.
 - **List of the 100% checklist** (lines, goals, weights and codes): [SumoNoir Achievements](https://github.com/Sumo1433/SumoNoir-Achievements), © 2026 SumoNoir, MIT, see [licenses/SumoNoir-Achievements-MIT.txt](licenses/SumoNoir-Achievements-MIT.txt). The mod asks the game itself for the figures.
 - **Positions of doubloons and basketball hoops**: map data from [jeanropke's interactive map](https://jeanropke.github.io/GTAVIMap/).
-- **Map icons and the three themes**: drawn for Leonida-Map-Tracker, MIT like the code.
+- **Map icons and the four themes**: drawn for Leonida-Map-Tracker, MIT like the code. The flat packs ("As the game", "Dots", "Dark") use glyphs from [Material Design Icons](https://pictogrammers.com/library/mdi/), © Pictogrammers, Apache-2.0, see [licenses/Material-Design-Icons-Apache-2.0.txt](licenses/Material-Design-Icons-Apache-2.0.txt).
 - **Map data and the original icons**: [MapGenie](https://mapgenie.io/grand-theft-auto-6/maps/leonida) and [Gamersky](https://www.gamersky.com/tools/map/gta6/), as shipped by the original project. French texts are translations of MapGenie's descriptions.
 - **Idea of syncing with the game's own collectible ids, and the list of still-unnamed collectible ids**: [LootGoblinTracker](https://github.com/Matotoru/LootGoblinTracker) by Matotoru. None of its code is included.
 - **Runtime**: [ViceHook](https://github.com/0x000NULL/vicehook), [VODKA](https://github.com/skuza-oss/vodka).
 - **PengVIn build** (`native-overlay/pengvin`): its interface header `sdk/pengvin_mod.h` comes from PengVIn, **GPL-3.0-or-later** ([licenses/GPL-3.0.txt](licenses/GPL-3.0.txt)), so the Linux library built with it is distributed under GPL-3.0-or-later as a whole; the Windows `.asi` does not use it. `third_party/stb_image.h` and `third_party/stb_truetype.h`: Sean Barrett, MIT or public domain. `fonts/` (Noto Sans, Noto Sans Symbols 2): the Noto Project Authors, SIL Open Font License 1.1.
 
-All map data, icons and artwork belong to their respective owners (MapGenie, Gamersky, Rockstar Games). Screenshots are from the author's own game, except the 100% tab and the three themes, drawn by the mod outside the game. This project contains no game files. It is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, MapGenie or Gamersky. Use at your own risk.
+All map data, icons and artwork belong to their respective owners (MapGenie, Gamersky, Rockstar Games). Screenshots are from the author's own game, except the 100% tab and the four themes, drawn by the mod outside the game. This project contains no game files. It is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, MapGenie or Gamersky. Use at your own risk.

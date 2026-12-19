@@ -80,6 +80,22 @@ def parse_language_file(path):
     return name, entries, problems
 
 
+def check_marker_texts(findings, path, data, known_ids, source):
+    """The names and texts of one source (mapgenie.json or gamersky.json) in a markers.<code>.json."""
+    for part in ("groups", "categories"):
+        if not isinstance(data.get(part, {}), dict):
+            findings.append(("ERROR", str(path), f"\"{part}\" must be an object"))
+    markers = data.get("markers", {})
+    if not isinstance(markers, dict):
+        findings.append(("ERROR", str(path), "\"markers\" must be an object"))
+        return
+    for marker_id, entry in markers.items():
+        if known_ids is not None and marker_id not in known_ids:
+            findings.append(("ERROR", str(path), f"unknown marker {marker_id} (not in {source})"))
+        if not isinstance(entry, dict):
+            findings.append(("ERROR", str(path), f"marker {marker_id}: must be an object"))
+
+
 def check(data_dir):
     """List of (level, file, message), level "ERROR" or "INFO"."""
     data_dir = Path(data_dir)
@@ -117,7 +133,13 @@ def check(data_dir):
             findings.append(("INFO", str(path), f"{len(missing)} keys missing, English shown"))
 
     marker_files = sorted(data_dir.glob("markers.*.json"))
-    known_ids = None
+    known_ids = gamersky_ids = None
+    if marker_files and (data_dir / "gamersky.json").exists():
+        try:
+            dataset = json.loads((data_dir / "gamersky.json").read_text(encoding="utf-8-sig"))
+            gamersky_ids = {str(m["id"]) for m in dataset.get("markers", [])}
+        except (OSError, ValueError) as error:
+            findings.append(("ERROR", str(data_dir / "gamersky.json"), f"cannot read the marker data: {error}"))
     if marker_files:
         try:
             dataset = json.loads((data_dir / "mapgenie.json").read_text(encoding="utf-8-sig"))
@@ -133,18 +155,12 @@ def check(data_dir):
         if not isinstance(data, dict):
             findings.append(("ERROR", str(path), "invalid JSON: the file must be one object"))
             continue
-        for part in ("groups", "categories"):
-            if not isinstance(data.get(part, {}), dict):
-                findings.append(("ERROR", str(path), f"\"{part}\" must be an object"))
-        markers = data.get("markers", {})
-        if not isinstance(markers, dict):
-            findings.append(("ERROR", str(path), "\"markers\" must be an object"))
-            continue
-        for marker_id, entry in markers.items():
-            if known_ids is not None and marker_id not in known_ids:
-                findings.append(("ERROR", str(path), f"unknown marker {marker_id} (not in mapgenie.json)"))
-            if not isinstance(entry, dict):
-                findings.append(("ERROR", str(path), f"marker {marker_id}: must be an object"))
+        check_marker_texts(findings, path, data, known_ids, "mapgenie.json")
+        if "gamersky" in data:
+            if isinstance(data["gamersky"], dict):
+                check_marker_texts(findings, path, data["gamersky"], gamersky_ids, "gamersky.json")
+            else:
+                findings.append(("ERROR", str(path), "\"gamersky\" must be an object"))
     return findings
 
 

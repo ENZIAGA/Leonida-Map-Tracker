@@ -143,8 +143,17 @@ void Config::resolveLanguage(const std::filesystem::path& langDir) {
 }
 
 const char* Config::iconStyleName(int style) {
-    constexpr const char* names[kIconStyles] = {"neon", "arcade", "stickers"};
+    constexpr const char* names[kIconStyles] = {"neon", "arcade", "stickers", "ember"};
     return names[std::clamp(style, 0, kIconStyles - 1)];
+}
+
+const char* Config::iconSetName(int set) {
+    constexpr const char* names[kIconSets] = {"theme", "game", "dots", "dark"};
+    return names[std::clamp(set, 0, kIconSets - 1)];
+}
+
+const char* Config::iconAtlasName(int atlas) {
+    return atlas < kIconStyles ? iconStyleName(atlas) : atlas == kIconStyles ? "game" : "dots";
 }
 
 bool Config::load(const std::filesystem::path& iniPath) {
@@ -255,6 +264,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
             else trackerCorner = 1;
         } else if (k == "icon_style") {
             for (int i = 0; i < kIconStyles; ++i) if (v == iconStyleName(i)) iconStyle = i;
+        } else if (k == "icon_set") {
+            for (int i = 0; i < kIconSets; ++i) if (v == iconSetName(i)) iconSet = i;
         } else if (k == "pin_rest") {
             pinRestSec = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.0f, 5.0f);
         } else if (k == "ui_scale") {
@@ -384,6 +395,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "ui_scale=" << uiScale << "\n";
     f << "pin_rest=" << pinRestSec << "\n";
     f << "icon_style=" << iconStyleName(iconStyle) << "\n";
+    f << "icon_set=" << iconSetName(iconSet) << "\n";
     f << "overlay_opacity=" << overlayOpacity << "\n";
     f << "menu_opacity=" << menuOpacity << "\n";
     f << "sync_delay_ms=" << syncDelayMs << "\n";

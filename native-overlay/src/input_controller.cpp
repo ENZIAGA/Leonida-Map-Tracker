@@ -424,6 +424,10 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.cfg.iconStyle = (st.cfg.iconStyle + (dir >= 0 ? 1 : Config::kIconStyles - 1)) % Config::kIconStyles;
             st.saveConfig();
             break;
+        case SET_ICON_SET:
+            st.cfg.iconSet = (st.cfg.iconSet + (dir >= 0 ? 1 : Config::kIconSets - 1)) % Config::kIconSets;
+            st.saveConfig();
+            break;
         case SET_MINIMAP_SIZE:
             st.cfg.minimapSize = st.cfg.minimapSize == MinimapSize::Large ? MinimapSize::Normal : MinimapSize::Large;
             st.saveConfig();

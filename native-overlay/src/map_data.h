@@ -155,7 +155,8 @@ public:
     bool applyPreset(int idx);
     bool removePreset(int idx);
     bool presetShown(int idx) const;  // the current filters are exactly this preset
-    // Texts of MapGenie in another language, from dataDir/markers.<code>.json (Gamersky untouched).
+    // Texts of the markers in another language, from dataDir/markers.<code>.json: MapGenie's, and
+    // Gamersky's under "gamersky" when the file has them.
     // Clears the previous language first; false when the file is missing or unreadable.
     bool applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code);
     bool toggleCollected(const MarkerRef& ref);

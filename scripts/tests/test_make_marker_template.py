@@ -43,13 +43,15 @@ class MakeTemplateTest(unittest.TestCase):
     def test_existing_translations_are_kept(self):
         (self.dir / "markers.es.json").write_text(json.dumps({
             "language": "es", "categories": {"Watch": "Reloj"},
-            "markers": {"5": {"title": "Reloj de oro"}, "999": {"title": "gone"}}}), encoding="utf-8")
+            "markers": {"5": {"title": "Reloj de oro"}, "999": {"title": "gone"}},
+            "gamersky": {"markers": {"900": {"title": "Huevo"}}}}), encoding="utf-8")
         self.assertEqual(make_marker_template.main(["es", "--data", str(self.dir)]), 0)
         data = self.read("es")
         self.assertEqual(data["categories"], {"Watch": "Reloj"})
         self.assertEqual(data["markers"]["5"]["title"], "Reloj de oro")
         self.assertEqual(data["markers"]["5"]["desc"], "On the table")
         self.assertNotIn("999", data["markers"])  # marker no longer in the data
+        self.assertEqual(data["gamersky"], {"markers": {"900": {"title": "Huevo"}}})
 
     def test_untranslated_copy_follows_new_english(self):
         # A text still equal to its English source was never translated: a new English replaces it

@@ -80,9 +80,16 @@ struct Config {
     static constexpr float kUiScales[] = {0.8f, 0.9f, 1.0f, 1.15f, 1.3f, 1.5f};
     float pinRestSec       = 1.0f;   // the pins fade after the pointer rests this long off them on the map; 0 = never
     static constexpr float kPinRests[] = {0.0f, 0.5f, 1.0f, 2.0f};
-    static constexpr int kIconStyles = 3;
-    static const char* iconStyleName(int style);  // "neon", "arcade", "stickers": in the .ini and icons/<name>_atlas.png
-    int iconStyle          = 0;      // the mod's own icons: 0 neon, 1 arcade, 2 stickers
+    static constexpr int kIconStyles = 4;
+    static const char* iconStyleName(int style);  // "neon", "arcade", "stickers", "ember": in the .ini
+    int iconStyle          = 0;      // the theme, menu and icons: 0 neon, 1 arcade, 2 stickers, 3 ember
+    // The icons can be chosen apart from the theme
+    static constexpr int kIconSets = 4;
+    static constexpr int kIconAtlases = kIconStyles + 2;  // one per theme, then "game" and "dots"
+    static const char* iconSetName(int set);      // "theme", "game", "dots", "dark": in the .ini
+    static const char* iconAtlasName(int atlas);  // icons/<name>_atlas.png
+    int iconSet            = 0;      // 0 the theme's own, 1 as the game's, 2 round dots, 3 dark (Ember's)
+    int iconAtlas() const { return iconSet == 1 ? kIconStyles : iconSet == 2 ? kIconStyles + 1 : iconSet == 3 ? 3 : iconStyle; }
     float overlayOpacity   = 0.94f;
     float menuOpacity      = 0.94f;
     int minimapDelayMs     = 40;     // the same for the player's move on the minimap (0..150, '[' / ']' while playing)

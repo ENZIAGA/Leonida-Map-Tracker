@@ -14,8 +14,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def write_markers_file(path, language, groups, categories, markers):
+def write_markers_file(path, language, groups, categories, markers, gamersky=None):
     data = {"language": language, "groups": groups, "categories": categories, "markers": markers}
+    if gamersky:  # the same three parts, for the texts of gamersky.json
+        data["gamersky"] = gamersky
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write("\n")

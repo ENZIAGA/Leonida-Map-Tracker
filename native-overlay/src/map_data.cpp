@@ -550,12 +550,36 @@ bool MapDataStore::presetShown(int idx) const {
     return presets[idx].gamersky == shownCategories(gamersky) && presets[idx].mapgenie == shownCategories(mapgenie);
 }
 
+// Names and texts of one source, as a language file gives them
+static void applyTexts(Dataset& ds, const Json& from) {
+    if (const Json* names = from.get("groups"); names && names->isObject()) {
+        for (auto& g : ds.groups) {
+            if (const Json* t = names->get(g.name); t && t->isString()) g.wnameLocal = MapDataStore::utf8ToWide(t->str);
+        }
+    }
+    if (const Json* names = from.get("categories"); names && names->isObject()) {
+        for (auto& c : ds.categories) {
+            if (const Json* t = names->get(c.name); t && t->isString()) c.wnameLocal = MapDataStore::utf8ToWide(t->str);
+        }
+    }
+    if (const Json* texts = from.get("markers"); texts && texts->isObject()) {
+        for (auto& m : ds.markers) {
+            const Json* entry = texts->get(std::to_string(m.id));
+            if (!entry || !entry->isObject()) continue;
+            m.wtitleLocal = MapDataStore::utf8ToWide(entry->getString("title"));
+            m.wdescLocal = MapDataStore::utf8ToWide(entry->getString("desc"));
+        }
+    }
+}
+
 bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code) {
-    for (auto& g : mapgenie.groups) g.wnameLocal.clear();
-    for (auto& c : mapgenie.categories) c.wnameLocal.clear();
-    for (auto& m : mapgenie.markers) {
-        m.wtitleLocal.clear();
-        m.wdescLocal.clear();
+    for (auto* ds : {&mapgenie, &gamersky}) {
+        for (auto& g : ds->groups) g.wnameLocal.clear();
+        for (auto& c : ds->categories) c.wnameLocal.clear();
+        for (auto& m : ds->markers) {
+            m.wtitleLocal.clear();
+            m.wdescLocal.clear();
+        }
     }
     if (code.empty()) return false;
     std::ifstream f(dataDir / ("markers." + code + ".json"), std::ios::binary);
@@ -567,24 +591,9 @@ bool MapDataStore::applyMarkerLanguage(const std::filesystem::path& dataDir, con
         vh::log("Failed to parse JSON: markers.%s.json", code.c_str());
         return false;
     }
-    if (const Json* names = root.get("groups"); names && names->isObject()) {
-        for (auto& g : mapgenie.groups) {
-            if (const Json* t = names->get(g.name); t && t->isString()) g.wnameLocal = utf8ToWide(t->str);
-        }
-    }
-    if (const Json* names = root.get("categories"); names && names->isObject()) {
-        for (auto& c : mapgenie.categories) {
-            if (const Json* t = names->get(c.name); t && t->isString()) c.wnameLocal = utf8ToWide(t->str);
-        }
-    }
-    if (const Json* texts = root.get("markers"); texts && texts->isObject()) {
-        for (auto& m : mapgenie.markers) {
-            const Json* entry = texts->get(std::to_string(m.id));
-            if (!entry || !entry->isObject()) continue;
-            m.wtitleLocal = utf8ToWide(entry->getString("title"));
-            m.wdescLocal = utf8ToWide(entry->getString("desc"));
-        }
-    }
+    applyTexts(mapgenie, root);
+    // Some ids exist in both sources: Gamersky has its own part of the file
+    if (const Json* part = root.get("gamersky"); part && part->isObject()) applyTexts(gamersky, *part);
     return true;
 }
 

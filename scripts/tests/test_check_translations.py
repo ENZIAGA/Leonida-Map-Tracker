@@ -110,6 +110,16 @@ class CheckTranslationsTest(unittest.TestCase):
         _, errors = self.run_check()
         self.assertEqual(errors, [])
 
+    def test_gamersky_part_has_its_own_ids(self):
+        self.write("gamersky.json", json.dumps({"markers": [{"id": 900, "title": "彩蛋"}]}))
+        self.write("markers.es.json", json.dumps({"language": "es", "gamersky": {"markers": {"900": {"title": "x"}}}}))
+        _, errors = self.run_check()
+        self.assertEqual(errors, [])
+        self.write("markers.es.json", json.dumps({"language": "es", "gamersky": {"markers": {"5": {"title": "x"}}}}))
+        self.assert_error("unknown marker 5 (not in gamersky.json)")
+        self.write("markers.es.json", json.dumps({"language": "es", "gamersky": []}))
+        self.assert_error('"gamersky" must be an object')
+
 
 if __name__ == "__main__":
     unittest.main()

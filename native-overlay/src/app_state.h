@@ -103,6 +103,7 @@ enum ButtonId : int {
     SET_KEYS_RESET = 179,
     BTN_THEME_0 = 180,  // one for each icon style
     SET_ICON_STYLE = 63,
+    SET_ICON_SET = 68,      // the icons, apart from the theme
     SET_UI_SCALE = 64,
     SET_PIN_REST = 65,
     SET_MINIMAP_SIZE = 67,  // the game's minimap size, for the mod's icons on it
@@ -437,7 +438,7 @@ struct OverlayAppState {
         } else {
             // Settings rows, by section; the icon style has its own buttons above the list
             const std::vector<int> sections[kSettingSections] = {
-                {SET_UI_SCALE, SET_ICON_SCALE, SET_OVERLAY_OPACITY, SET_SHOW_BANNER, SET_UI_LANGUAGE},
+                {SET_ICON_SET, SET_UI_SCALE, SET_ICON_SCALE, SET_OVERLAY_OPACITY, SET_SHOW_BANNER, SET_UI_LANGUAGE},
                 {SET_OVERLAY_ENABLED, SET_DETAIL_ON_HOVER, SET_PIN_REST, SET_HIDE_COLLECTED, SET_SHOW_TRACKER, SET_TRACKER_CORNER,
                  SET_MINIMAP_MODE, SET_MINIMAP_SIZE, SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
                 {SET_KEY_0 + static_cast<int>(KeyAction::Menu), SET_KEY_0 + static_cast<int>(KeyAction::Collect),

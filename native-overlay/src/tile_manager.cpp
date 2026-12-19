@@ -18,11 +18,11 @@ bool IconAtlasManager::init(const std::filesystem::path& baseDir, ID2D1DeviceCon
     m_gsAtlas = loadBitmapFromFile(dc, baseDir / "icons" / "gamersky_atlas.png");
     m_mgAtlas = loadBitmapFromFile(dc, baseDir / "icons" / "mapgenie_atlas.png");
     int own = 0;
-    for (int i = 0; i < Config::kIconStyles; ++i) {
-        m_ownAtlas[i] = loadBitmapFromFile(dc, baseDir / "icons" / (std::string(Config::iconStyleName(i)) + "_atlas.png"));
+    for (int i = 0; i < Config::kIconAtlases; ++i) {
+        m_ownAtlas[i] = loadBitmapFromFile(dc, baseDir / "icons" / (std::string(Config::iconAtlasName(i)) + "_atlas.png"));
         if (m_ownAtlas[i]) ++own;
     }
-    vh::log("IconAtlasManager: gsAtlas=%d mgAtlas=%d own styles=%d", m_gsAtlas ? 1 : 0, m_mgAtlas ? 1 : 0, own);
+    vh::log("IconAtlasManager: gsAtlas=%d mgAtlas=%d own atlases=%d", m_gsAtlas ? 1 : 0, m_mgAtlas ? 1 : 0, own);
     return (m_gsAtlas || m_mgAtlas || own > 0);
 }
 

@@ -29,9 +29,9 @@ public:
 
     ID2D1Bitmap* gamerskyAtlas() const { return m_gsAtlas.Get(); }
     ID2D1Bitmap* mapgenieAtlas() const { return m_mgAtlas.Get(); }
-    void setStyle(int style) { m_style = std::clamp(style, 0, Config::kIconStyles - 1); }
-    // The atlas of the chosen style; every style has the same layout (data/arcade_icons.txt).
-    ID2D1Bitmap* ownAtlas() const { return m_ownAtlas[m_style].Get(); }
+    void setAtlas(int atlas) { m_atlas = std::clamp(atlas, 0, Config::kIconAtlases - 1); }
+    // The chosen atlas; they all have the same layout (data/arcade_icons.txt).
+    ID2D1Bitmap* ownAtlas() const { return m_ownAtlas[m_atlas].Get(); }
     // The mod's own icon when the category has one that fits in its atlas, its source's otherwise.
     IconArt art(MapSource src, const Category* cat) const;
 
@@ -41,8 +41,8 @@ private:
     Microsoft::WRL::ComPtr<IWICImagingFactory> m_wic;
     Microsoft::WRL::ComPtr<ID2D1Bitmap> m_gsAtlas;
     Microsoft::WRL::ComPtr<ID2D1Bitmap> m_mgAtlas;
-    Microsoft::WRL::ComPtr<ID2D1Bitmap> m_ownAtlas[Config::kIconStyles];
-    int m_style = 0;
+    Microsoft::WRL::ComPtr<ID2D1Bitmap> m_ownAtlas[Config::kIconAtlases];
+    int m_atlas = 0;
 };
 
 }  // namespace lmap

@@ -75,6 +75,7 @@ Return the whole file, nothing else.
    Return valid JSON only.
    ```
 3. Chaque marqueur garde son texte anglais sous `source` : c'est une référence, à ne pas traduire. Relancer la commande de l'étape 1 après une mise à jour des données ajoute les nouveaux marqueurs sans perdre vos traductions, et met à jour les textes pas encore traduits.
+4. Les marqueurs de Gamersky (en chinois) se traduisent dans le même fichier, sous `"gamersky"`, avec les trois mêmes parties (`groups`, `categories`, `markers`) et les numéros de `gamersky.json`. Facultatif : ce qui manque reste en chinois.
 
 ## 3. Tester en jeu
 
@@ -118,7 +119,7 @@ Rules: translate only after the `=`; keep the quotes of quoted texts (they keep 
 
 ## 2. The markers (optional)
 
-Run `python scripts\make_marker_template.py <code>` (or ask for the template in a GitHub issue), have `assets/data/markers.<code>.json` translated in chunks with the JSON prompt above, and run the command again after a data update: new markers are added, your translations are kept.
+Run `python scripts\make_marker_template.py <code>` (or ask for the template in a GitHub issue), have `assets/data/markers.<code>.json` translated in chunks with the JSON prompt above, and run the command again after a data update: new markers are added, your translations are kept. The markers of Gamersky (in Chinese) go in the same file, under `"gamersky"`, with the same three parts (`groups`, `categories`, `markers`) and the ids of `gamersky.json`; what is missing stays in Chinese.
 
 ## 3. Test in game, check, propose
 

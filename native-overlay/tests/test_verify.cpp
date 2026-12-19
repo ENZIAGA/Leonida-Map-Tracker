@@ -1175,6 +1175,24 @@ int main(int argc, char** argv) {
         CHECK(st.data.applyMarkerLanguage(dataDir, "ru"));
         CHECK(otis->displayTitle() == L"Otis Adams - Teal");
         for (const auto& g : st.data.mapgenie.groups) CHECK(!g.wnameLocal.empty());
+        // Gamersky's texts come from their own part of the file: an id of both sources is never mixed up
+        {
+            const auto dir = std::filesystem::temp_directory_path() / "leonida_marker_texts";
+            std::filesystem::create_directories(dir);
+            auto& gs = st.data.gamersky;
+            CHECK(!gs.markers.empty() && !gs.categories.empty() && !gs.groups.empty());
+            const std::string first = std::to_string(gs.markers.front().id);
+            { std::ofstream f(dir / "markers.xx.json", std::ios::binary);
+              f << "{\"gamersky\":{\"groups\":{\"" << gs.groups.front().name << "\":\"Group\"},\"categories\":{\""
+                << gs.categories.front().name << "\":\"Category\"},\"markers\":{\"" << first << "\":{\"title\":\"Title\",\"desc\":\"Text\"}}}}"; }
+            CHECK(st.data.applyMarkerLanguage(dir, "xx"));
+            CHECK(gs.markers.front().displayTitle() == L"Title" && gs.markers.front().displayDescription() == L"Text");
+            CHECK(gs.groups.front().displayName() == L"Group" && gs.categories.front().displayName() == L"Category");
+            for (const auto& marker : st.data.mapgenie.markers) CHECK(marker.wtitleLocal.empty());
+            CHECK(!st.data.applyMarkerLanguage(dir, "en"));
+            CHECK(gs.markers.front().wtitleLocal.empty() && gs.groups.front().wnameLocal.empty() && gs.categories.front().wnameLocal.empty());
+            std::filesystem::remove_all(dir);
+        }
         // Every id of every markers.<code>.json exists in mapgenie.json
         {
             std::unordered_set<std::string> ids;
@@ -2174,17 +2192,18 @@ int main(int argc, char** argv) {
             CHECK(!none.init(std::filesystem::temp_directory_path() / "leonida_no_such_folder", d2dCtx.Get()));
             CHECK(!none.art(lmap::MapSource::MapGenie, books).own && none.art(lmap::MapSource::MapGenie, books).atlas == nullptr);
 
-            // Three styles, one layout; the choice is kept in the .ini, an unknown one changes nothing
-            ID2D1Bitmap* styles[lmap::Config::kIconStyles] = {};
-            for (int i = 0; i < lmap::Config::kIconStyles; ++i) {
-                icons.setStyle(i);
+            // Every style has the same layout; the choice is kept in the .ini, an unknown one changes nothing
+            ID2D1Bitmap* styles[lmap::Config::kIconAtlases] = {};
+            for (int i = 0; i < lmap::Config::kIconAtlases; ++i) {
+                icons.setAtlas(i);
                 styles[i] = icons.ownAtlas();
                 CHECK(styles[i] != nullptr && styles[i]->GetPixelSize().width == atlasSize.width &&
                       styles[i]->GetPixelSize().height == atlasSize.height);
                 CHECK(icons.art(lmap::MapSource::MapGenie, books).atlas == styles[i]);
             }
-            CHECK(styles[0] != styles[1] && styles[1] != styles[2] && styles[0] != styles[2]);
-            icons.setStyle(0);
+            CHECK(styles[0] != styles[1] && styles[1] != styles[2] && styles[0] != styles[2] && styles[3] != styles[0]);
+            CHECK(styles[4] != styles[5] && styles[4] != styles[3] && styles[5] != styles[3]);
+            icons.setAtlas(0);
             {
                 const auto ini = std::filesystem::temp_directory_path() / "leonida_icon_style.ini";
                 for (int i = 0; i < lmap::Config::kIconStyles; ++i) {
@@ -2192,6 +2211,14 @@ int main(int argc, char** argv) {
                     written.iconStyle = i;
                     written.save(ini);
                     CHECK(read.load(ini) && read.iconStyle == i);
+                }
+                const int atlases[lmap::Config::kIconSets] = {2, 4, 5, 3};  // with the Stickers theme
+                for (int i = 0; i < lmap::Config::kIconSets; ++i) {  // the icons, apart from the theme
+                    lmap::Config written, read;
+                    written.iconStyle = 2;
+                    written.iconSet = i;
+                    written.save(ini);
+                    CHECK(read.load(ini) && read.iconSet == i && read.iconStyle == 2 && read.iconAtlas() == atlases[i]);
                 }
                 for (float size : lmap::Config::kUiScales) {  // size of the interface, kept
                     lmap::Config written, read;
@@ -2222,10 +2249,10 @@ int main(int argc, char** argv) {
                     lmap::Config read;
                     CHECK(read.load(ini) && !read.minimapRectCustom() && read.minimapSize == lmap::MinimapSize::Normal);
                 }
-                { std::ofstream f(ini, std::ios::trunc); f << "[display]\nicon_style=cubist\nui_scale=9\nminimap_mode=radar\n"; }
+                { std::ofstream f(ini, std::ios::trunc); f << "[display]\nicon_style=cubist\nicon_set=cubist\nui_scale=9\nminimap_mode=radar\n"; }
                 lmap::Config odd;
                 odd.load(ini);
-                CHECK(odd.iconStyle == 0);
+                CHECK(odd.iconStyle == 0 && odd.iconSet == 0);
                 CHECK(odd.uiScale == 1.5f);  // out of range: the nearest end
                 CHECK(odd.minimapMode == lmap::MinimapMode::Game);  // unknown: the game's blips
                 std::filesystem::remove(ini);
@@ -2496,7 +2523,7 @@ int main(int argc, char** argv) {
 
         input.onKeyDown(st, bridge, tel, VK_RETURN);
         CHECK(page() == Step::Style && lmap::setupPageIndex(st) == 2);  // no Filter page unless wanted
-        CHECK(lmap::setupChoices(st).size() == 3 && lmap::setupChoices(st)[0].active);
+        CHECK(lmap::setupChoices(st).size() == lmap::Config::kIconStyles && lmap::setupChoices(st)[0].active);
         CHECK(click(C0 + 2) && st.cfg.iconStyle == 2);
         input.onKeyDown(st, bridge, tel, VK_UP);
         CHECK(st.cfg.iconStyle == 1);
@@ -3026,6 +3053,7 @@ int main(int argc, char** argv) {
             {"minimap turned", [&] { st.minimapSnap.fullComposite.c[0][1] += 0.01f; }},
             {"minimap mode", [&] { st.cfg.minimapMode = lmap::MinimapMode::Mod; }},
             {"icon style", [&] { st.cfg.iconStyle = 2; }},
+            {"icon set", [&] { st.cfg.iconSet = 1; }},
             {"player", [&] { tel.wx += 1.0; }},
             {"fade", [&] { tel.screenFadedOut = !tel.screenFadedOut; }},
             {"interior", [&] { st.nativeMap.inInterior = !st.nativeMap.inInterior; }},
@@ -3247,7 +3275,7 @@ int main(int argc, char** argv) {
         CHECK(settings() == atFirst);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 30);  // none lost
+        CHECK(settings() == 31);  // none lost
 
         // What is written can be read in every theme
         const auto light = [](uint32_t rgb) {
@@ -3280,7 +3308,7 @@ int main(int argc, char** argv) {
             CHECK(theme(style));
             CHECK(!st.visiblePins.empty());
             const std::string n = std::to_string(style);
-            for (const std::string lang : {"fr", "en", "ru", "zh"}) {
+            for (const std::string lang : {"fr", "en", "ru", "zh", "de"}) {
                 st.texts.load(assetsDir / "data" / "lang", lang);
                 draw();
                 saveShot(d2dCtx.Get(), rt.Get(), "theme-" + n + "-reglages-" + lang);
@@ -3306,8 +3334,23 @@ int main(int argc, char** argv) {
             st.setupOpen = false;
             CHECK(lmap::shownInAll(st) == filters);
         }
+        // The icons apart from the theme: first line of the settings, each click the next set
+        st.activeTab = lmap::MenuTab::Settings;
+        st.listScroll = 0.0f;
+        draw();
+        for (int i = 1; i <= lmap::Config::kIconSets; ++i) {
+            const auto row = std::find_if(st.menuRows.begin(), st.menuRows.end(), [](const auto& r) { return r.settingId == lmap::SET_ICON_SET; });
+            CHECK(row != st.menuRows.end());
+            click(st.listRect.left + 60.0f, st.listRect.top + (row - st.menuRows.begin()) * 31.0f - st.listScroll + 15.0f);
+            CHECK(st.cfg.iconSet == i % lmap::Config::kIconSets && st.cfg.iconStyle == lmap::Config::kIconStyles - 1);
+            for (const std::string lang : {"de", "en", "fr"}) {
+                st.texts.load(assetsDir / "data" / "lang", lang);
+                draw();
+                saveShot(d2dCtx.Get(), rt.Get(), "icons-" + std::to_string(st.cfg.iconSet) + "-" + lang);
+            }
+        }
         lmap::Config kept;
-        CHECK(kept.load(st.iniPath) && kept.iconStyle == 2);
+        CHECK(kept.load(st.iniPath) && kept.iconStyle == lmap::Config::kIconStyles - 1 && kept.iconSet == 0);
         std::filesystem::remove(st.iniPath);
         st.iniPath = oldIni;
         st.baseDir = oldBase;
