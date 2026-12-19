@@ -215,6 +215,9 @@ public:
         } else {
             const double dt = std::clamp(nowSec - m_lastSec, 0.0, 0.1);
             m_look += (look - m_look) * static_cast<float>(dt / (kSmoothSec + dt));
+            // Arrived: left to itself the glide never ends, and every step of it, far too small to be seen,
+            // had the whole overlay drawn again for some ten seconds after each move of the camera
+            if (std::fabs(look - m_look) < kArrived) m_look = look;
         }
         m_lastSec = nowSec;
         outX = ampX * m_look;
@@ -223,6 +226,7 @@ public:
 
 private:
     static constexpr double kSmoothSec = 0.10;  // the HUD glides there (measured: 0.1 s fits best)
+    static constexpr float kArrived = 0.001f;   // of a full turn: 0.03 px at most on a 1440 px high screen
     bool m_has = false;
     double m_lastSec = 0.0;
     float m_look = 0.0f;

@@ -840,6 +840,7 @@ void OverlayWindow::threadMain() {
             MinimapSnapshot fresh;
             m_minimapCam.poll(tel.wx, tel.wy, tel.wz, fresh);
             if (fresh.active) {
+                m_state.refreshMinimapNear(nowSec, tel.wx, tel.wy);
                 m_minimapDelay.push(nowSec, fresh, tel.wx, tel.wy);
                 m_minimapDelay.sample(nowSec, m_state.cfg.minimapTurnDelayMs, m_state.minimapSnap);
                 m_minimapDelay.playerShift(nowSec, m_state.cfg.minimapDelayMs, m_state.minimapSnap.shiftWx,

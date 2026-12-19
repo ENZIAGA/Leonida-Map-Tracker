@@ -232,7 +232,7 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
     const float frameW = frame.right - frame.left, frameH = frame.bottom - frame.top;
     if (frameW < 16.0f || frameH < 16.0f) return;
     // Markers are stored without the calibration offsets; the minimap shows about 300 m around the player
-    st.data.nearestUncollected(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy, 350.0, 40, m_minimapNear);
+    st.data.nearestUncollected(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy, OverlayAppState::kMinimapIconRange, 40, m_minimapNear);
     if (m_minimapNear.empty()) return;
     const double wz = radar.projZ(tel.wz);
     // From the radar's target to the frame: the HUD shows only part of the target, around the player's arrow

@@ -952,6 +952,17 @@ int main(int argc, char** argv) {
         CHECK(hx < -0.009f && hx > -0.0188f);  // eased, not jumping
         for (int i = 0; i < 30; ++i, t += 1.0 / 60.0) sway.update(t, -0.5f, -0.0188f, 0.007f, hx, hy);
         CHECK(std::fabs(hx - 0.0094f) < 5e-4f && hy < 0.0f);  // half a turn left
+        // The camera let go: back to rest within a second and a half, exactly, and still from then on (each
+        // step of a glide that never ends had the overlay drawn again)
+        for (int i = 0; i < 90; ++i, t += 1.0 / 60.0) sway.update(t, 0.0f, -0.0188f, 0.007f, hx, hy);
+        CHECK(hx == 0.0f && hy == 0.0f);
+        for (int i = 0; i < 60; ++i, t += 1.0 / 60.0) sway.update(t, 1.0f, -0.0188f, 0.007f, hx, hy);
+        const float fullX = hx, fullY = hy;
+        CHECK(fullX == -0.0188f && fullY == 0.007f);  // a turn held: arrived too
+        for (int i = 0; i < 10; ++i, t += 1.0 / 60.0) {
+            sway.update(t, 1.0f, -0.0188f, 0.007f, hx, hy);
+            CHECK(hx == fullX && hy == fullY);
+        }
         sway.update(t, std::nanf(""), -0.0188f, 0.007f, hx, hy);
         CHECK(std::isfinite(hx));
         sway.update(t, 1.0f, 0.0f, 0.0f, hx, hy);
@@ -3133,6 +3144,62 @@ int main(int argc, char** argv) {
         CHECK(ask() && !ask());
         tel.idleCam = false;
         st.gamePaused = false;
+
+        // No marker near enough for the minimap, and no list of what is near: the mod draws nothing while
+        // playing, so a player who moves or turns the camera does not have the overlay drawn again
+        CHECK(st.minimapSnap.active && st.minimapNear);
+        st.cfg.showNearbyHud = false;
+        ask();
+        st.minimapNear = false;
+        CHECK(ask() && !ask());  // once, to take the last icons away
+        for (int i = 0; i < 5; ++i) {
+            tel.wx += 3.0;
+            tel.wz += 0.5;
+            st.minimapSnap.fullComposite.c[3][1] += 0.5f;
+            st.minimapSnap.hudX += 0.001f;
+            CHECK(!ask());
+        }
+        st.cfg.showNearbyHud = true;  // the list of what is near follows the player
+        CHECK(ask() && !ask());
+        tel.wx += 3.0;
+        CHECK(ask() && !ask());
+        st.cfg.showNearbyHud = false;
+        CHECK(ask() && !ask());
+        st.minimapNear = true;  // a marker comes near: drawn again, and at every move from then on
+        CHECK(ask() && !ask());
+        tel.wx += 3.0;
+        CHECK(ask() && !ask());
+        st.minimapSnap.hudX += 0.001f;
+        CHECK(ask() && !ask());
+        st.nativeMap.active = true;  // on the map the player's place is on the cards, whatever the minimap has
+        st.minimapNear = false;
+        ask();
+        tel.wx += 3.0;
+        CHECK(ask() && !ask());
+        st.nativeMap.active = false;
+
+        // Whether one is near: looked up where the player is, a little farther than the icons go, four times a second
+        {
+            const auto& m0 = st.data.mapgenie.markers[0];
+            const bool wasCollected = m0.collectedCached;
+            const bool wasEnabled = st.data.mapgenie.categories[m0.catIndex].enabled;
+            st.data.mapgenie.markers[0].collectedCached = false;
+            st.data.mapgenie.categories[m0.catIndex].enabled = true;
+            st.cfg.source = lmap::MapSource::MapGenie;
+            st.minimapNearSec = -1.0;
+            st.refreshMinimapNear(50.0, m0.wx + st.cfg.offsetWx + 380.0, m0.wy + st.cfg.offsetWy);
+            CHECK(st.minimapNear);
+            st.refreshMinimapNear(50.1, 9.0e6, 9.0e6);  // too soon: what it knew
+            CHECK(st.minimapNear);
+            st.refreshMinimapNear(50.3, 9.0e6, 9.0e6);
+            CHECK(!st.minimapNear);
+            st.refreshMinimapNear(50.6, m0.wx + st.cfg.offsetWx, m0.wy + st.cfg.offsetWy);
+            CHECK(st.minimapNear);
+            st.data.mapgenie.markers[0].collectedCached = wasCollected;
+            st.data.mapgenie.categories[m0.catIndex].enabled = wasEnabled;
+            st.minimapNear = true;
+            st.minimapNearSec = -1.0;
+        }
 
         st.cfg = oldCfg;
         st.nativeMap = oldMap;

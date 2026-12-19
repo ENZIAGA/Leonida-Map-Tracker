@@ -53,7 +53,7 @@ private:
         double offsetX = 0.0, offsetY = 0.0;
         MinimapSnapshot minimap;
         int minimapMode = 0, minimapSize = 0;
-        bool mapActive = false, idleCam = false, paused = false, nearbyHud = false;
+        bool mapActive = false, idleCam = false, paused = false, nearbyHud = false, minimapDraws = false;
         double playerZ = 0.0;  // the minimap's icons are projected at the player's height
         std::string language;
 
@@ -70,7 +70,7 @@ private:
                    iconScale == o.iconScale && uiScale == o.uiScale && pinFade == o.pinFade && iconStyle == o.iconStyle && iconSet == o.iconSet && opacity == o.opacity && offsetX == o.offsetX && offsetY == o.offsetY &&
                    minimap.sameView(o.minimap) && minimapMode == o.minimapMode && minimapSize == o.minimapSize &&
                    mapActive == o.mapActive && playerZ == o.playerZ && idleCam == o.idleCam && paused == o.paused &&
-                   nearbyHud == o.nearbyHud && language == o.language;
+                   nearbyHud == o.nearbyHud && minimapDraws == o.minimapDraws && language == o.language;
         }
     };
 
@@ -113,7 +113,10 @@ private:
         p.offsetX = st.cfg.offsetWx;
         p.offsetY = st.cfg.offsetWy;
         p.language = st.cfg.uiLanguage;
-        p.minimap = st.minimapSnap;
+        // The minimap's icons draw nothing without a marker near enough: its camera, read anew at every
+        // frame, is then no part of the picture
+        p.minimapDraws = st.minimapSnap.active && st.minimapNear;
+        if (p.minimapDraws) p.minimap = st.minimapSnap;
         p.minimapMode = static_cast<int>(st.cfg.minimapMode);
         p.minimapSize = static_cast<int>(st.cfg.minimapSize);
         p.mapActive = st.nativeMap.active;
@@ -121,6 +124,9 @@ private:
         p.idleCam = tel.idleCam;
         p.paused = st.gamePaused;
         p.nearbyHud = st.cfg.showNearbyHud;
+        // Where the player is shows on the map (distance on a card), in the list of nearby markers and on the
+        // minimap. With none of them a player on the move changes nothing of the picture
+        if (!p.mapActive && !p.nearbyHud && !p.minimapDraws) p.playerX = p.playerY = p.playerZ = 0.0;
         return p;
     }
 

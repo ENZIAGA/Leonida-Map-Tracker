@@ -191,6 +191,20 @@ struct OverlayAppState {
     static constexpr float kPinRestAlpha = 0.12f;
     MinimapSnapshot minimapSnap;  // the game's minimap, read while the pause map is closed
     int minimapPinsDrawn = 0;      // icons the last picture put on the minimap
+    // The minimap shows about 300 m around the player: markers farther than this are not looked at
+    static constexpr double kMinimapIconRange = 350.0;
+    // Whether a marker to find is near enough for the minimap. Without one the mod's icons draw nothing, and
+    // a player on the move need not have the overlay drawn again at every frame. Looked up four times a
+    // second, a little farther than the icons go: what the player can cover meanwhile.
+    bool minimapNear = true;
+    double minimapNearSec = -1.0;
+    void refreshMinimapNear(double nowSec, double playerWx, double playerWy) {
+        if (minimapNearSec >= 0.0 && nowSec >= minimapNearSec && nowSec < minimapNearSec + 0.25) return;
+        minimapNearSec = nowSec;
+        data.nearestUncollected(cfg.source, playerWx - cfg.offsetWx, playerWy - cfg.offsetWy, kMinimapIconRange + 50.0, 1, m_minimapNearProbe);
+        minimapNear = !m_minimapNearProbe.empty();
+    }
+    std::vector<MapDataStore::NearbyMarker> m_minimapNearProbe;
     bool gamePaused = false;       // the game's scripts stopped (pause menu): its HUD is hidden
     float pinFade = 1.0f;        // drawn alpha of the pins, times their opacity
     double pointerStillSec = 0.0;
