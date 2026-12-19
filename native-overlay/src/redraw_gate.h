@@ -15,8 +15,8 @@ public:
     static constexpr double kSafetySec = 5.0;
 
     bool needed(double nowSec, const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
-        const bool live = !st.nativeMap.active || st.menuOpen || st.pinnedMarker.valid() || st.toastTimer > 0.0 ||
-                          st.cfg.cursorProbe > 0;
+        // While playing too only what changes is drawn: the minimap keeps the window shown (#10)
+        const bool live = st.menuOpen || st.pinnedMarker.valid() || st.toastTimer > 0.0 || st.cfg.cursorProbe > 0;
         Picture now = live ? Picture{} : picture(st, tel, viewW, viewH);
         // The picture below lists everything the still map draws (pins, banner,
         // tracker, detail card): while it is unchanged the screen already shows
@@ -52,7 +52,9 @@ private:
         float trackerX = 0.0f, trackerY = 0.0f, iconScale = 0.0f, uiScale = 0.0f, pinFade = 0.0f, opacity = 0.0f;
         double offsetX = 0.0, offsetY = 0.0;
         MinimapSnapshot minimap;
-        int minimapMode = 0;
+        int minimapMode = 0, minimapSize = 0;
+        bool mapActive = false, idleCam = false, paused = false, nearbyHud = false;
+        double playerZ = 0.0;  // the minimap's icons are projected at the player's height
         std::string language;
 
         bool operator==(const Picture& o) const {
@@ -66,7 +68,9 @@ private:
                    hideCollected == o.hideCollected && detailOnHover == o.detailOnHover && syncDelay == o.syncDelay &&
                    trackerCorner == o.trackerCorner && trackerX == o.trackerX && trackerY == o.trackerY &&
                    iconScale == o.iconScale && uiScale == o.uiScale && pinFade == o.pinFade && iconStyle == o.iconStyle && opacity == o.opacity && offsetX == o.offsetX && offsetY == o.offsetY &&
-                   minimap.sameView(o.minimap) && minimapMode == o.minimapMode && language == o.language;
+                   minimap.sameView(o.minimap) && minimapMode == o.minimapMode && minimapSize == o.minimapSize &&
+                   mapActive == o.mapActive && playerZ == o.playerZ && idleCam == o.idleCam && paused == o.paused &&
+                   nearbyHud == o.nearbyHud && language == o.language;
         }
     };
 
@@ -110,6 +114,12 @@ private:
         p.language = st.cfg.uiLanguage;
         p.minimap = st.minimapSnap;
         p.minimapMode = static_cast<int>(st.cfg.minimapMode);
+        p.minimapSize = static_cast<int>(st.cfg.minimapSize);
+        p.mapActive = st.nativeMap.active;
+        p.playerZ = tel.wz;
+        p.idleCam = tel.idleCam;
+        p.paused = st.gamePaused;
+        p.nearbyHud = st.cfg.showNearbyHud;
         return p;
     }
 

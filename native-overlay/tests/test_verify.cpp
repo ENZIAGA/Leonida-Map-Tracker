@@ -2122,9 +2122,25 @@ int main(int argc, char** argv) {
                 for (auto mode : {lmap::MinimapMode::Game, lmap::MinimapMode::Mod, lmap::MinimapMode::Off}) {
                     lmap::Config written, read;
                     written.minimapMode = mode;
-                    written.minimapRectX = 0.02f;
+                    written.minimapRectX = 0.02f;  // set by hand: kept, and used instead of the size
                     written.save(ini);
                     CHECK(read.load(ini) && read.minimapMode == mode && std::fabs(read.minimapRectX - 0.02f) < 1e-5f);
+                    CHECK(read.minimapRectCustom());
+                }
+                for (auto size : {lmap::MinimapSize::Normal, lmap::MinimapSize::Large}) {
+                    lmap::Config written, read;
+                    written.minimapSize = size;
+                    written.save(ini);
+                    CHECK(read.load(ini) && read.minimapSize == size && !read.minimapRectCustom());
+                    std::ifstream in(ini);
+                    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+                    CHECK(text.find("minimap_rect_x") == std::string::npos);  // the frame follows the size
+                }
+                {  // a 1.27 .ini wrote its default frame: not a frame set by hand
+                    { std::ofstream f(ini, std::ios::trunc);
+                      f << "[overlay]\nminimap_rect_x=0.0122\nminimap_rect_y=0.759\nminimap_rect_w=0.1616\nminimap_rect_h=0.214\n"; }
+                    lmap::Config read;
+                    CHECK(read.load(ini) && !read.minimapRectCustom() && read.minimapSize == lmap::MinimapSize::Normal);
                 }
                 { std::ofstream f(ini, std::ios::trunc); f << "[display]\nicon_style=cubist\nui_scale=9\nminimap_mode=radar\n"; }
                 lmap::Config odd;
@@ -2934,8 +2950,32 @@ int main(int argc, char** argv) {
         CHECK(ask() && ask());
         st.menuOpen = false;
         CHECK(ask() && !ask());
-        st.nativeMap.active = false;  // the list of what is near, while playing
+        // While playing (minimap icons, the list of what is near): drawn when something changes, not at every
+        // refresh of the screen (165 a second on a 165 Hz screen, #10)
+        st.nativeMap.active = false;
+        CHECK(ask() && !ask() && !ask());
+        const std::pair<const char*, std::function<void()>> playing[] = {
+            {"player moved", [&] { tel.wy += 1.0; }},
+            {"player climbed", [&] { tel.wz += 1.0; }},
+            {"minimap moved", [&] { st.minimapSnap.fullComposite.c[3][1] += 0.5f; }},
+            {"idle camera", [&] { tel.idleCam = !tel.idleCam; }},
+            {"paused", [&] { st.gamePaused = !st.gamePaused; }},
+            {"minimap size", [&] { st.cfg.minimapSize = lmap::MinimapSize::Large; }},
+            {"map opened", [&] { st.nativeMap.active = true; }},
+            {"map closed", [&] { st.nativeMap.active = false; }},
+        };
+        for (const auto& [what, change] : playing) {
+            change();
+            const bool first = ask(), second = ask();
+            if (!first || second) std::fprintf(stderr, "redraw while playing: %s\n", what);
+            CHECK(first && !second);
+        }
+        st.toastTimer = 1.0;  // a message fades: every time
         CHECK(ask() && ask());
+        st.toastTimer = 0.0;
+        CHECK(ask() && !ask());
+        tel.idleCam = false;
+        st.gamePaused = false;
 
         st.cfg = oldCfg;
         st.nativeMap = oldMap;
@@ -3097,7 +3137,7 @@ int main(int argc, char** argv) {
         CHECK(settings() == atFirst);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 29);  // none lost
+        CHECK(settings() == 30);  // none lost
 
         // What is written can be read in every theme
         const auto light = [](uint32_t rgb) {
@@ -3230,6 +3270,27 @@ int main(int argc, char** argv) {
         st.cfg.minimapMode = lmap::MinimapMode::Game;
         st.cfg.source = oldSource;
         tel = oldTel;
+    }
+    {
+        // The minimap's frame follows the game's "Minimap size" and the height of the screen (#12):
+        // measured in game at 3440 x 1440 in both sizes; the normal one matches Logard0's 16:9 values
+        lmap::Config c;
+        float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+        const auto within = [](float a, float b, float tol) { return std::fabs(a - b) <= tol; };
+        c.minimapSize = lmap::MinimapSize::Large;
+        c.minimapFrame(3440.0f, 1440.0f, x, y, w, h);
+        CHECK(within(x, 42.0f, 3.0f) && within(y, 1093.0f, 3.0f) && within(w, 556.0f, 3.0f) && within(h, 308.0f, 3.0f));
+        c.minimapSize = lmap::MinimapSize::Normal;
+        c.minimapFrame(3440.0f, 1440.0f, x, y, w, h);
+        CHECK(within(x, 44.0f, 3.0f) && within(y + h, 1401.0f, 3.0f) && within(w, 399.0f, 3.0f) && within(h, 222.0f, 3.0f));
+        c.minimapFrame(1920.0f, 1080.0f, x, y, w, h);  // Logard0's 16:9 frame
+        CHECK(within(x / 1920.0f, 0.0175f, 0.002f) && within(y / 1080.0f, 0.822f, 0.006f) &&
+              within(w / 1920.0f, 0.1551f, 0.003f) && within(h / 1080.0f, 0.1564f, 0.004f));
+        c.minimapFrame(1600.0f, 1200.0f, x, y, w, h);  // narrower than 16:9: it still fits the screen
+        CHECK(x > 0.0f && x + w < 800.0f && y > 900.0f && y + h < 1200.0f);
+        c.minimapRectX = 0.02f;  // a frame set by hand wins
+        c.minimapFrame(1000.0f, 500.0f, x, y, w, h);
+        CHECK(within(x, 20.0f, 0.01f) && within(y, c.minimapRectY * 500.0f, 0.01f) && within(w, c.minimapRectW * 1000.0f, 0.01f));
     }
     std::printf("[PASS] Minimap: the mod's icons in its frame in mod mode only, never over the map, menu or black screen\n");
 

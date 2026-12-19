@@ -17,6 +17,9 @@ enum class MapSource : int {
 
 
 // What has a key of its own, chosen in the settings
+// The game's "Minimap size" (Settings > Interface): default or large
+enum class MinimapSize { Normal, Large };
+
 // Who draws on the minimap: the game's blips (minimap_blips), the mod's own icons, or nobody
 enum class MinimapMode : int { Game, Mod, Off };
 
@@ -51,8 +54,13 @@ struct Config {
     int minimapBlipRange   = 300;    // metres around the player
     std::string minimapBlipStyle = "blip_style_pickup_object";
     MinimapMode minimapMode = MinimapMode::Game;
-    // Frame of the game's minimap on screen, 0..1 of the window (measured in game at 3440 x 1440)
+    MinimapSize minimapSize = MinimapSize::Normal;  // the game's own "Minimap size" setting (#12)
+    // Frame set by hand (minimap_rect_*), 0..1 of the window. Left at these values (those 1.27 wrote),
+    // the frame follows minimapSize and the screen's height instead
     float minimapRectX = 0.0122f, minimapRectY = 0.759f, minimapRectW = 0.1616f, minimapRectH = 0.214f;
+    bool minimapRectCustom() const;
+    // The game's minimap on a view of viewW x viewH (any unit), set by hand or from its size
+    void minimapFrame(float viewW, float viewH, float& x, float& y, float& w, float& h) const;
     float minimapIconScale = 0.78f;  // the mod's icons on the minimap
     // Part of the radar's 994 x 624 target the HUD frame shows, 0..1 (measured in game against the game's own blips)
     float minimapViewX0 = 0.0866f, minimapViewY0 = 0.0937f, minimapViewX1 = 0.874f, minimapViewY1 = 0.881f;

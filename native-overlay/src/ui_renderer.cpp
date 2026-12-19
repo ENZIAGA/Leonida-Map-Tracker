@@ -218,9 +218,9 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
         !tel.valid || tel.screenFadedOut || tel.idleCam || st.gamePaused || !radar.active) {
         return;
     }
-    const D2D1_RECT_F frame = D2D1::RectF(st.cfg.minimapRectX * st.viewW, st.cfg.minimapRectY * st.viewH,
-                                          (st.cfg.minimapRectX + st.cfg.minimapRectW) * st.viewW,
-                                          (st.cfg.minimapRectY + st.cfg.minimapRectH) * st.viewH);
+    float fx = 0.0f, fy = 0.0f, fw = 0.0f, fh = 0.0f;
+    st.cfg.minimapFrame(st.viewW, st.viewH, fx, fy, fw, fh);
+    const D2D1_RECT_F frame = D2D1::RectF(fx, fy, fx + fw, fy + fh);
     const float frameW = frame.right - frame.left, frameH = frame.bottom - frame.top;
     if (frameW < 16.0f || frameH < 16.0f) return;
     // Markers are stored without the calibration offsets; the minimap shows about 300 m around the player
@@ -1164,6 +1164,11 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                     val = tr(st, keys[static_cast<int>(st.cfg.minimapMode)]);
                     break;
                 }
+                case SET_MINIMAP_SIZE:
+                    name = tr(st, "ui.minimap_size");
+                    on = st.cfg.minimapSize == MinimapSize::Large;
+                    val = tr(st, on ? "ui.minimap_size.large" : "ui.minimap_size.normal");
+                    break;
                 case SET_PIN_REST:
                     name = tr(st, "ui.pin_rest");
                     on = st.cfg.pinRestSec > 0.0f;

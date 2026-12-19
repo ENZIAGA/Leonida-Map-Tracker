@@ -105,6 +105,7 @@ enum ButtonId : int {
     SET_ICON_STYLE = 63,
     SET_UI_SCALE = 64,
     SET_PIN_REST = 65,
+    SET_MINIMAP_SIZE = 67,  // the game's minimap size, for the mod's icons on it
     SET_MINIMAP_MODE = 66,  // game blips, the mod's icons or nothing on the minimap  // delay before the pins fade under a resting pointer  // size of the menu, card, tracker and messages
 
     // Own filter presets (MapDataStore::kMaxPresets of each)
@@ -437,7 +438,7 @@ struct OverlayAppState {
             const std::vector<int> sections[kSettingSections] = {
                 {SET_UI_SCALE, SET_ICON_SCALE, SET_OVERLAY_OPACITY, SET_SHOW_BANNER, SET_UI_LANGUAGE},
                 {SET_OVERLAY_ENABLED, SET_DETAIL_ON_HOVER, SET_PIN_REST, SET_HIDE_COLLECTED, SET_SHOW_TRACKER, SET_TRACKER_CORNER,
-                 SET_MINIMAP_MODE, SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
+                 SET_MINIMAP_MODE, SET_MINIMAP_SIZE, SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
                 {SET_KEY_0 + static_cast<int>(KeyAction::Menu), SET_KEY_0 + static_cast<int>(KeyAction::Collect),
                  SET_KEY_0 + static_cast<int>(KeyAction::Teleport), SET_KEY_0 + static_cast<int>(KeyAction::Overlay),
                  SET_KEY_0 + static_cast<int>(KeyAction::Source), SET_KEYS_RESET},

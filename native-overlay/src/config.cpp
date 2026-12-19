@@ -4,6 +4,7 @@
 #include "safe_file.h"
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -197,6 +198,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
         } else if (k == "minimap_mode") {
             const std::string l = toLower(v);
             minimapMode = l == "mod" ? MinimapMode::Mod : l == "off" ? MinimapMode::Off : MinimapMode::Game;
+        } else if (k == "minimap_size") {
+            minimapSize = toLower(v) == "large" ? MinimapSize::Large : MinimapSize::Normal;
         } else if (k == "minimap_rect_x") {
             minimapRectX = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.0f, 1.0f);
         } else if (k == "minimap_rect_y") {
@@ -282,6 +285,31 @@ bool Config::load(const std::filesystem::path& iniPath) {
     return true;
 }
 
+bool Config::minimapRectCustom() const {
+    const Config def;
+    const auto differs = [](float a, float b) { return std::fabs(a - b) > 1e-4f; };
+    return differs(minimapRectX, def.minimapRectX) || differs(minimapRectY, def.minimapRectY) ||
+           differs(minimapRectW, def.minimapRectW) || differs(minimapRectH, def.minimapRectH);
+}
+
+void Config::minimapFrame(float viewW, float viewH, float& x, float& y, float& w, float& h) const {
+    if (minimapRectCustom()) {
+        x = minimapRectX * viewW;
+        y = minimapRectY * viewH;
+        w = minimapRectW * viewW;
+        h = minimapRectH * viewH;
+        return;
+    }
+    // The game's HUD is sized by the screen's height and set in its bottom left corner, whatever the
+    // width (measured at 3440 x 1440, and Logard0's 16:9 frame agrees). Narrower than 16:9, the width rules.
+    const float unit = std::min(viewH, viewW * 9.0f / 16.0f);
+    const bool large = minimapSize == MinimapSize::Large;
+    x = (large ? 0.0292f : 0.0306f) * unit;
+    w = (large ? 0.3861f : 0.2771f) * unit;
+    h = (large ? 0.2139f : 0.1542f) * unit;
+    y = viewH - 0.0271f * unit - h;
+}
+
 bool Config::save(const std::filesystem::path& iniPath) const {
     if (unread) return false;
     std::ostringstream f;
@@ -314,10 +342,13 @@ bool Config::save(const std::filesystem::path& iniPath) const {
         const char* modes[] = {"game", "mod", "off"};
         f << "minimap_mode=" << modes[static_cast<int>(minimapMode)] << "\n";
     }
-    f << "minimap_rect_x=" << minimapRectX << "\n";
-    f << "minimap_rect_y=" << minimapRectY << "\n";
-    f << "minimap_rect_w=" << minimapRectW << "\n";
-    f << "minimap_rect_h=" << minimapRectH << "\n";
+    f << "minimap_size=" << (minimapSize == MinimapSize::Large ? "large" : "normal") << "\n";
+    if (minimapRectCustom()) {
+        f << "minimap_rect_x=" << minimapRectX << "\n";
+        f << "minimap_rect_y=" << minimapRectY << "\n";
+        f << "minimap_rect_w=" << minimapRectW << "\n";
+        f << "minimap_rect_h=" << minimapRectH << "\n";
+    }
     f << "minimap_icon_scale=" << minimapIconScale << "\n";
     f << "minimap_view=" << minimapViewX0 << " " << minimapViewY0 << " " << minimapViewX1 << " " << minimapViewY1 << "\n";
     f << "minimap_blips=" << minimapBlips << "\n";
