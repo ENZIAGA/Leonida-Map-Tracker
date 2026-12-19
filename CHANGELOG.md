@@ -2,6 +2,15 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## 1.29 — 19 décembre 2026
+
+- **Mini-carte : les icônes du mod restent sur la carte quand on tourne la caméra** : le jeu déplace toute sa mini-carte sur le côté quand on tourne (jusqu'à une trentaine de pixels sur un écran de 1440 px de haut), et les icônes du mod restaient à la place de repos. Le mod suit maintenant ce mouvement : il lit la commande « regarder à gauche / à droite » du jeu (souris ou manette) et décale ses icônes de la même façon (`minimap_sway`, mesuré en jeu ; `0 0` le coupe). L'écart pendant une rotation passe d'environ 21 à 9 px.
+- **Mini-carte : icônes calées sur la flèche du joueur** : depuis VODKA 0.8, la partie de l'image de la mini-carte montrée par le jeu a changé et les icônes étaient décalées d'une quinzaine de pixels. Elles sont maintenant placées autour de la flèche, qui reste au même endroit du cadre (`minimap_anchor`), ce qui résiste aux prochaines mises à jour.
+- **Les icônes du mod sur la mini-carte sont marquées « expérimental »** : si elles se décalent trop chez vous, repassez « Mini-carte » sur « Repères du jeu ». Un message le rappelle quand on les choisit.
+- **Guide d'accueil : la mini-carte** : la page « Mini-carte » demande maintenant quoi afficher (icônes du mod, repères du jeu ou rien), puis la taille de la mini-carte du jeu ou le nombre de repères. Ceux qui avaient déjà le mod voient ces pages une fois, à la première ouverture de la carte.
+- **Délai de rotation de la mini-carte** réglable en jeu avec Maj+`[` et Maj+`]` (`minimap_turn_delay_ms`, de -100 à 150 ms ; négatif : le mod anticipe la rotation).
+- Vérifié en jeu sous VODKA 0.8.1 : les pages du guide, la flèche et le « N » du jeu contre le cadre du mod, et le mouvement de la mini-carte mesuré sur des captures d'écran pendant des rotations.
+
 ## 1.28 — 19 décembre 2026
 
 - **Mini-carte : la taille du jeu** : nouveau réglage « Taille de la mini-carte du jeu » (Réglages > Sur la carte), Par défaut ou Grande, comme l'option du jeu (Paramètres > Interface > Taille de la mini-carte). La 1.27 n'était juste qu'avec la grande : avec celle par défaut, les icônes du mod sortaient de la mini-carte. Le cadre suit maintenant la hauteur de l'écran, quel que soit son format (mesuré en 21:9, il retrouve les valeurs 16:9 de Logard0). Un cadre réglé à la main (`minimap_rect_*`) reste prioritaire. Signalé par [hbrar0066](https://github.com/hbrar0066) ([signalement 12](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/12)).

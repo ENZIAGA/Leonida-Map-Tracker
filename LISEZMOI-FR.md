@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.28`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.29`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -77,6 +77,12 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 
 - `setup_guide.h` : pages du guide, ouvert tout seul à la première carte d'une nouvelle installation (`setup_done=0`), puis depuis les réglages. Une installation d'avant la 1.17 n'a que la question des mises à jour.
 - `update_check.*` : la version du mod est dans `kVersion`, nulle part ailleurs dans le code. Si le joueur a dit oui (`update_check=1`), une requête `HEAD` vers `releases/latest` sur GitHub, une fois par lancement ; seule l'adresse de redirection est lue. Rien n'est téléchargé.
+
+### Mouvement de la mini-carte et flèche (1.29)
+
+- **Mouvement du HUD** (`MinimapHudSway`) : le jeu décale sa mini-carte selon la commande `PAD::GET_CONTROL_NORMAL(0, joaat("INPUT_LOOK_LR"))` (id `0xACD84A9C13C36472`), lue à chaque image du script (`PlayerTelemetry::lookLR`). Mesuré sur des captures d'écran pendant des rotations (16 images/s, flèche du jeu repérée par analyse d'image) : -27 px en x et +10 px en y à fond sur 1440 px de haut, glissé en 0,1 s. Ce décalage n'est pas dans le contexte de vue de la mini-carte (relevés à 10 Hz comparés).
+- **Calage sur la flèche** (`MinimapSnapshot::projectToFrame`) : position du joueur au moment de la rotation (`MinimapDelayBuffer::playerAt`), placée en `minimap_anchor` du cadre ; `minimap_view` ne sert plus que pour l'échelle. Délai de rotation négatif : prolongement du dernier changement de caméra (au plus 0,15 s).
+- **Guide** : pages `Minimap`, `MinimapSize`, `MinimapBlips` (les deux dernières selon la réponse) ; `minimap_asked` absent → ces pages seules, une fois (`startSetupMinimap`).
 
 ### Taille de la mini-carte et redessin (1.28)
 
