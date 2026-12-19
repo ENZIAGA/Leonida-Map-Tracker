@@ -252,6 +252,14 @@ Tout se règle dans le menu (`N`, onglet Réglages). Les réglages sont enregist
 | *(fichier seulement)* cadre de la mini-carte réglé à la main | `minimap_rect_x`, `_y`, `_w`, `_h` | de 0 à 1 de la fenêtre ; absent : calculé d'après `minimap_size` et la hauteur de l'écran |
 | Pâlir les icônes à l'arrêt | `pin_rest` | secondes : `0` (jamais), `0.5`, `1` (par défaut), `2` |
 | *(fichier seulement)* rayon des repères | `minimap_blip_range` | en mètres, `300` par défaut |
+| Taille de l'interface | `ui_scale` | de `0.8` à `1.5`, `1` par défaut |
+| Taille des icônes | `icon_scale` | de `0.5` à `2`, `1` par défaut |
+| Opacité des icônes | `overlay_opacity` | de `0.3` à `1`, `0.94` par défaut |
+| *(fichier seulement)* opacité du menu | `menu_opacity` | de `0.4` à `1`, `0.94` par défaut |
+| *(fichier seulement)* taille des icônes du mod sur la mini-carte | `minimap_icon_scale` | de `0.4` à `2`, `0.78` par défaut |
+| Délai de synchronisation automatique, délai fixe | `auto_sync`, `sync_delay_ms` | `1` / `0` ; ms de -50 à 150, `40` par défaut ; sur la carte `[` `]` |
+| Touches | `menu_key`, `overlay_toggle_key`, `quick_collect_key`, `quick_teleport_key`, `quick_source_key` | `N`, `O`, `C`, `G`, `TAB` par défaut ; `none` pour aucune |
+| *(fichier seulement)* image copiée dans la fenêtre, comme sous Wine | `overlay_copy` | `1` / `0` (par défaut) |
 
 Les icônes de la mini-carte se changent dans `LeonidaMap\data\minimap_icons.txt`, une ligne par famille.
 

@@ -2,6 +2,17 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## Prochaine version
+
+- **Réglages mieux protégés** : si le fichier de réglages est tenu par un autre programme au lancement (antivirus, synchronisation), un message le dit et le guide ne repose plus ses questions. Un fichier de réglages illisible est gardé à côté (`LeonidaNativeMap.ini.unreadable`) avant que les valeurs par défaut soient écrites, et chaque enregistrement garde les réglages d'avant dans `LeonidaNativeMap.ini.bak`. Un fichier réenregistré par le Bloc-notes (UTF-16 ou marque UTF-8) est lu normalement.
+- **Filtres gardés** : si un fichier de données est tenu au lancement, le mod l'attend 2 secondes, et les lignes de `filters.txt` des catégories qui n'ont pas pu être chargées ne sont plus effacées.
+- **Synchronisation** : les pauses et le trajet du joueur sont comptés en secondes, plus en images ; à 120 images par seconde, le trajet regardé pour cocher un objet à compteur ne durait que 15 secondes au lieu de 60.
+- **Erreurs rattrapées** : une erreur inattendue arrête la partie du mod concernée, avec une ligne dans le journal, au lieu de faire tomber le jeu.
+- **Journal** : il n'écrit plus le chemin complet du dossier du mod, qui contenait le nom d'utilisateur Windows.
+- **Chinois complet** : les 122 textes qui manquaient (guide, onglet 100 %, touches, messages) sont traduits ; corrections bienvenues.
+- **Version PengVIn** : sans la protection des lectures mémoire de PengVIn, la mémoire du jeu n'est plus lue du tout (avant : lue sans protection) ; plus d'appel au jeu pendant l'arrêt ; aucune erreur ne sort vers PengVIn ; la police chinoise n'est cherchée qu'au premier caractère chinois ; un glyphe n'est plus placé deux fois ; compilée sur un système plus ancien avec sa bibliothèque C++, et livrée avec ses licences.
+- **Dépôt** : pas d'artefact compilé pour les pull requests, vérification de version entre `mod.toml` et le code, scripts d'import qui écrivent par fichier temporaire, icônes de Gamersky téléchargées en HTTPS seulement.
+
 ## 1.30 — 19 décembre 2026
 
 - **Allemand** : interface complète, catégories et descriptions de MapGenie ; pour Gamersky, les catégories, les 204 événements aléatoires et les 83 easter eggs. Les noms sont ceux du jeu en allemand quand il en a un. README en allemand : [README-DE.md](README-DE.md). Par [corgan2222](https://github.com/corgan2222) ([pull request 14](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/14)), comme les trois entrées suivantes.

@@ -92,6 +92,7 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 - **Mouvement du HUD** (`MinimapHudSway`) : le jeu décale sa mini-carte selon la commande `PAD::GET_CONTROL_NORMAL(0, joaat("INPUT_LOOK_LR"))` (id `0xACD84A9C13C36472`), lue à chaque image du script (`PlayerTelemetry::lookLR`). Mesuré sur des captures d'écran pendant des rotations (16 images/s, flèche du jeu repérée par analyse d'image) : -27 px en x et +10 px en y à fond sur 1440 px de haut, glissé en 0,1 s. Ce décalage n'est pas dans le contexte de vue de la mini-carte (relevés à 10 Hz comparés).
 - **Calage sur la flèche** (`MinimapSnapshot::projectToFrame`) : position du joueur au moment de la rotation (`MinimapDelayBuffer::playerAt`), placée en `minimap_anchor` du cadre ; `minimap_view` ne sert plus que pour l'échelle. Délai de rotation négatif : prolongement du dernier changement de caméra (au plus 0,15 s).
 - **Guide** : pages `Minimap`, `MinimapSize`, `MinimapBlips` (les deux dernières selon la réponse) ; `minimap_asked` absent → ces pages seules, une fois (`startSetupMinimap`).
+- **Réglages du fichier seulement** : `minimap_sway` (décalage pour une rotation à fond, en hauteurs d'écran, `-0.0188 0.007` ; `0 0` le coupe), `minimap_anchor` (place de la flèche dans le cadre, `0.5 0.755`), `minimap_icon_scale` (taille des icônes du mod sur la mini-carte, 0,4 à 2, `0.78`), `menu_opacity` (opacité du menu, 0,4 à 1, `0.94`).
 
 ### Taille de la mini-carte et redessin (1.28)
 

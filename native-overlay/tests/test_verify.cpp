@@ -171,6 +171,23 @@ int main(int argc, char** argv) {
         }
     }
     {
+        // The minimap's file-only settings: bounds, a malformed value, and the round trip
+        {
+            std::ofstream f(tmpIni, std::ios::binary);
+            f << "minimap_sway=0.02 -0.01\nminimap_anchor=0.4 0.8\nminimap_turn_delay_ms=-200\nminimap_icon_scale=9\n";
+        }
+        lmap::Config mm;
+        CHECK(mm.load(tmpIni) && mm.minimapTurnDelayMs == -100 && mm.minimapIconScale == 2.0f);
+        CHECK(std::fabs(mm.minimapSwayX - 0.02f) < 1e-6f && std::fabs(mm.minimapSwayY + 0.01f) < 1e-6f);
+        CHECK(std::fabs(mm.minimapAnchorX - 0.4f) < 1e-6f && std::fabs(mm.minimapAnchorY - 0.8f) < 1e-6f);
+        CHECK(mm.save(tmpIni));
+        lmap::Config mmAgain;
+        CHECK(mmAgain.load(tmpIni) && mmAgain.minimapTurnDelayMs == -100 && std::fabs(mmAgain.minimapSwayX - 0.02f) < 1e-5f &&
+              std::fabs(mmAgain.minimapAnchorY - 0.8f) < 1e-5f);
+        { std::ofstream f(tmpIni, std::ios::binary); f << "minimap_sway=left\nminimap_anchor=nan nan\n"; }
+        const lmap::Config defaults;
+        lmap::Config bad;
+        CHECK(bad.load(tmpIni) && bad.minimapSwayX == defaults.minimapSwayX && bad.minimapAnchorX == defaults.minimapAnchorX);
         // Notepad's UTF-8 mark and UTF-16 are read; "nan" is ignored; a file with nothing known in it is kept
         // beside it before the defaults are written; the previous settings stay in the .bak
         CHECK(lmap::Config::textAsUtf8("\xEF\xBB\xBFsync_delay_ms=70\n") == "sync_delay_ms=70\n");
