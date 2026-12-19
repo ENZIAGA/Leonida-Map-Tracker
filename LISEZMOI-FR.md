@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.27`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.28`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -77,6 +77,12 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 
 - `setup_guide.h` : pages du guide, ouvert tout seul à la première carte d'une nouvelle installation (`setup_done=0`), puis depuis les réglages. Une installation d'avant la 1.17 n'a que la question des mises à jour.
 - `update_check.*` : la version du mod est dans `kVersion`, nulle part ailleurs dans le code. Si le joueur a dit oui (`update_check=1`), une requête `HEAD` vers `releases/latest` sur GitHub, une fois par lancement ; seule l'adresse de redirection est lue. Rien n'est téléchargé.
+
+### Taille de la mini-carte et redessin (1.28)
+
+- **Cadre** (`Config::minimapFrame`) : en unités de hauteur d'écran (`min(H, W × 9/16)`), ancré en bas à gauche. Par défaut : gauche 0,0306, largeur 0,2771, hauteur 0,1542 ; grande : 0,0292, 0,3861, 0,2139 ; marge du bas 0,0271. Mesuré en jeu en 3440 × 1440 dans les deux tailles. `minimap_rect_*` n'est écrit dans le `.ini` que s'il diffère des valeurs de la 1.27, qui valaient pour la grande taille.
+- **Redessin** (`RedrawGate`) : hors de la grande carte, l'image n'est plus « vivante » ; elle compare aussi la carte ouverte, la hauteur du joueur, la caméra d'attente, la pause, la taille de la mini-carte et la liste des objets proches.
+- **Proton** : sous Wine (`wine_get_version` dans ntdll), la fenêtre copiée a pour propriétaire celle du jeu ; menu fermé, `WM_MOUSEACTIVATE` répond `MA_NOACTIVATE` et une activation rend le focus au jeu.
 
 ### Mini-carte et icônes qui pâlissent (1.27)
 

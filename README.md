@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <sub>Version 1.27 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook · par / by <b>Dimouch-Mod</b><br>
+  <sub>Version 1.28 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook · par / by <b>Dimouch-Mod</b><br>
   Version dérivée, non officielle, de LeonidaInteractiveMap 1.0.0 (<a href="#licences-and-credits">crédits</a>) · <i>Unofficial derivative, not maintained by the original authors</i></sub>
 </p>
 
@@ -70,7 +70,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 <summary><b>Mise à jour, vérification, désinstallation, VISE</b></summary>
 
 - **Avec VISE** (un autre chargeur) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Signalé par un utilisateur, pas testé par l'auteur.
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.27`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.28`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et les dossiers `data` et `icons` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer. Même chose pour une ancienne copie du mod gardée sous un autre nom en `.asi` : elle serait lancée aussi.
 - **Votre progression** est dans `LeonidaMap\progress.json`, avec une copie de secours à côté (`progress.json.bak`). Pour repartir de zéro, supprimer les deux, jeu fermé.
@@ -136,7 +136,7 @@ Le mod demande au jeu lui-même ce que vous avez trouvé, sans autre plugin. Ce 
 - Un objet ramassé ou coché perd son repère, et le suivant le plus proche en reçoit un.
 - Sur la grande carte, la **fiche du jeu** donne le **nom de l'arme** pour les variantes d'armes (par exemple « 1922 L'argenté »), « Pick-up » pour le reste.
 - Réglage « Repères sur la mini-carte » dans le menu, **désactivé par défaut**.
-- **Ou les icônes du mod** (1.27) : réglage « Mini-carte » sur « Icônes du mod ». Les repères du jeu disparaissent et le mod dessine ses propres icônes, dans le thème choisi, qui tournent et zooment avec la mini-carte. Cadre mesuré en 3440 × 1440 : sur un autre écran, voir `minimap_rect_*` plus bas.
+- **Ou les icônes du mod** (1.27) : réglage « Mini-carte » sur « Icônes du mod ». Les repères du jeu disparaissent et le mod dessine ses propres icônes, dans le thème choisi, qui tournent et zooment avec la mini-carte. Réglez aussi « Taille de la mini-carte du jeu » comme dans le jeu (Paramètres > Interface > Taille de la mini-carte) : Par défaut ou Grande.
 
 <br clear="right">
 
@@ -241,7 +241,8 @@ Tout se règle dans le menu (`N`, onglet Réglages). Les réglages sont enregist
 | Prévenir des nouvelles versions | `update_check` | `1` / `0` (par défaut : non, tant que vous n'avez pas accepté) |
 | Mini-carte | `minimap_mode` | `game` (repères du jeu, par défaut), `mod` (icônes du mod), `off` |
 | Repères sur la mini-carte | `minimap_blips` | `0` (par défaut), `5`, `10`, `20` |
-| *(fichier seulement)* cadre de la mini-carte à l'écran | `minimap_rect_x`, `_y`, `_w`, `_h` | de 0 à 1 de la fenêtre ; `0.0122`, `0.759`, `0.1616`, `0.214` mesurés en 3440 × 1440 |
+| Taille de la mini-carte du jeu | `minimap_size` | `normal` (par défaut), `large` |
+| *(fichier seulement)* cadre de la mini-carte réglé à la main | `minimap_rect_x`, `_y`, `_w`, `_h` | de 0 à 1 de la fenêtre ; absent : calculé d'après `minimap_size` et la hauteur de l'écran |
 | Pâlir les icônes à l'arrêt | `pin_rest` | secondes : `0` (jamais), `0.5`, `1` (par défaut), `2` |
 | *(fichier seulement)* rayon des repères | `minimap_blip_range` | en mètres, `300` par défaut |
 
@@ -323,7 +324,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 <summary><b>Updating, checking, uninstalling, VISE</b></summary>
 
 - **With VISE** (another loader): copy the same items into the `plugins` folder instead of `mods`. Reported by a user, not tested by the author.
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.27`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.28`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` and `icons` folders (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present, and any older copy of this mod kept under another `.asi` name: it would be loaded too.
 - **Your progress** is in `LeonidaMap\progress.json`, with a backup beside it (`progress.json.bak`). To start again from zero, delete both with the game closed.
@@ -360,7 +361,7 @@ If the icons lag behind or run ahead while the map moves, try **Automatic Sync D
 - **Collection tracker**: a panel showing what is left, group by group, with progress bars. Drag it with the mouse while the menu is open.
 - **Game sync**: the mod asks the game itself what you have found, with no other plugin. What the game reports as found is ticked, with a short sound while you play (can be switched off); the mod never unticks anything.
 - **Minimap blips**: the game itself shows the **5, 10 or 20 nearest uncollected items** on its minimap (within 300 m), with **one icon per family** taken from the game's own icons (pistol for weapons, cash for robberies, padlock for safes, plane for drones and base jumps, diamond for jewelry stores, star for cards, fire for meteorites, camera for WAiNK spots, eyes for street art, heart for flamingos, sunglasses for the Style family (watches, clothes, magazine looks), skull for illegal operations, and more). On the pause map, the game's card shows the **weapon's name** for weapon variants and "Pick-up" for the rest. "Minimap blips" setting in the menu, **off by default**.
-- **Or the mod's own icons** (1.27): set "Minimap" to "Mod icons". The game's blips go and the mod draws its own icons, in your theme, turning and zooming with the minimap. The frame was measured at 3440 × 1440; on another screen, set `minimap_rect_x/y/w/h` in `LeonidaNativeMap.ini`.
+- **Or the mod's own icons** (1.27): set "Minimap" to "Mod icons". The game's blips go and the mod draws its own icons, in your theme, turning and zooming with the minimap. Also set "Game's minimap size" as in the game (Settings > Interface > Minimap size): Default or Large.
 
 <p align="center">
   <img src="docs/images/onglet-100-en.webp" alt="The mod's menu: 100% tab, a line chosen, and the 100% filter" width="100%">
