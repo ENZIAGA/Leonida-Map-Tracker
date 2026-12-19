@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include <atomic>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -46,7 +47,12 @@ void copyAssets(const std::filesystem::path& from, const std::filesystem::path& 
             if (!it->is_regular_file(fileEc)) continue;
             const fs::path target = to / dir / it->path().lexically_relative(from / dir);
             const fs::file_time_type changed = fs::last_write_time(target, fileEc);
-            if (!fileEc && copiedBefore && changed > lastCopy) continue;
+            if (!fileEc && copiedBefore && changed > lastCopy) {
+                // Said, or a player who once edited a shipped file never knows it is no longer updated
+                lmap_pv::log(PENGVIN_LOG_INFO, "[LeonidaMap] kept your changed " + (std::string(dir) + "/" +
+                             it->path().lexically_relative(from / dir).generic_string()) + " (not updated)");
+                continue;
+            }
             fs::create_directories(target.parent_path(), fileEc);
             if (!fs::copy_file(it->path(), target, fs::copy_options::overwrite_existing, fileEc) && !failed) failed = fileEc;
         }
@@ -57,19 +63,41 @@ void copyAssets(const std::filesystem::path& from, const std::filesystem::path& 
     fs::last_write_time(stamp, fs::file_time_type::clock::now(), ec);
 }
 
-void onTick(uintptr_t, uint32_t, double, bool) {
-    lmap_pv::startScript();
-    lmap_pv::onTick();
+// PengVIn's SDK asks that no exception leave a callback: one that would (a path, memory) is logged and
+// the callback does nothing more, rather than taking the game down
+template <typename R, typename F>
+R guarded(const char* where, R otherwise, F&& body) {
+    try {
+        return body();
+    } catch (const std::exception& e) {
+        lmap_pv::log(PENGVIN_LOG_ERROR, std::string("[LeonidaMap] error in ") + where + ": " + e.what());
+    } catch (...) {
+        lmap_pv::log(PENGVIN_LOG_ERROR, std::string("[LeonidaMap] unknown error in ") + where);
+    }
+    return otherwise;
 }
 
-void onOverlay(uintptr_t, const pengvin_overlay_t* surface) { lmap_pv::drawOverlay(surface); }
+void onTick(uintptr_t, uint32_t, double, bool) {
+    guarded("tick", true, [] {
+        lmap_pv::startScript();
+        lmap_pv::onTick();
+        return true;
+    });
+}
+
+void onOverlay(uintptr_t, const pengvin_overlay_t* surface) {
+    guarded("overlay", true, [surface] {
+        lmap_pv::drawOverlay(surface);
+        return true;
+    });
+}
 
 bool onKey(uintptr_t, uint8_t vk, bool down, uint16_t repeats, uint8_t modifiers) {
-    return lmap_pv::onKey(vk, down, repeats, modifiers);
+    return guarded("key", false, [=] { return lmap_pv::onKey(vk, down, repeats, modifiers); });
 }
 
 bool onMouse(uintptr_t, uint8_t buttons, int32_t dx, int32_t dy, int32_t wheel) {
-    return lmap_pv::onMouse(buttons, dx, dy, wheel);
+    return guarded("mouse", false, [=] { return lmap_pv::onMouse(buttons, dx, dy, wheel); });
 }
 
 void onShutdown(uintptr_t) {
@@ -112,6 +140,9 @@ extern "C" __attribute__((visibility("default"))) bool LMAP_ENTRY_NAME(const pen
         return false;
     }
     lmap_pv::setHost(host);
+    if (host->size < offsetof(pengvin_host_api_t, memory_ext) + sizeof(host->memory_ext) || !host->memory_ext.run_guarded) {
+        lmap_pv::log(PENGVIN_LOG_WARN, "[LeonidaMap] this PengVIn has no guarded memory read: the game's map and minimap are not read (no icons on them)");
+    }
 
     const std::filesystem::path dataDir = pathOf(host->data_dir);
     std::error_code ec;

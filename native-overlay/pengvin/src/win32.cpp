@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include <cerrno>
+#include <cstddef>
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
@@ -138,12 +139,13 @@ const auto g_frameEvent = std::make_shared<Event>(false, false);
 
 }  // namespace
 
-// Faults in `fn` (a read of the game's memory that went wrong) end it, as __except does on Windows
+// Faults in `fn` (a read of the game's memory that went wrong) end it, as __except does on Windows.
+// Without PengVIn's guard the read is not made at all (false, as after a fault): unguarded, a bad pointer
+// during a load would take the game down.
 bool lmap_seh::runGuarded(void (*fn)(void*), void* arg) {
     const pengvin_host_api_t* api = lmap_pv::host();
-    if (!api || !api->memory_ext.run_guarded) {
-        fn(arg);
-        return true;
+    if (!api || api->size < offsetof(pengvin_host_api_t, memory_ext) + sizeof(api->memory_ext) || !api->memory_ext.run_guarded) {
+        return false;
     }
     struct Call {
         void (*fn)(void*);

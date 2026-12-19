@@ -88,6 +88,13 @@ const Pick& pick(char32_t cp, bool bold) {
     if (!ignorable(cp)) {
         const uint8_t primary = bold && g_faces[kBold].ok ? kBold : kRegular;
         for (const uint8_t id : {primary, static_cast<uint8_t>(kSymbols), static_cast<uint8_t>(kCjk)}) {
+            // The Chinese font is looked for the first time a character needs it: a whole CJK font read, and
+            // fc-match run, at every launch for players who never show Chinese, slowed the game's start
+            static bool cjkLooked = false;
+            if (id == kCjk && !cjkLooked) {
+                cjkLooked = true;
+                findCjkFont();
+            }
             if (!g_faces[id].ok) continue;
             const int glyph = stbtt_FindGlyphIndex(&g_faces[id].info, static_cast<int>(cp));
             if (glyph != 0) {
@@ -210,11 +217,15 @@ const Glyph& glyphOf(const Pick& p, int q, int phase, bool& cleared) {
     const uint32_t w = static_cast<uint32_t>(std::max(0, x1 - x0)), h = static_cast<uint32_t>(std::max(0, y1 - y0));
     if (w > 0 && h > 0) {
         if (g_atlas.empty()) clearAtlas();
-        if (!place(w, h, g)) {
+        // Placed once: "cleared" may come true from an earlier glyph of the frame, and is no reason to place
+        // this one again
+        bool placed = place(w, h, g);
+        if (!placed) {
             clearAtlas();
             cleared = true;
+            placed = place(w, h, g);
         }
-        if (cleared && !place(w, h, g)) return g_glyphs.emplace(key, g).first->second;  // larger than the atlas: not drawn
+        if (!placed) return g_glyphs.emplace(key, g).first->second;  // larger than the atlas: not drawn
         g.w = static_cast<uint16_t>(w);
         g.h = static_cast<uint16_t>(h);
         g_bitmap.assign(static_cast<size_t>(w) * h, 0);
@@ -266,8 +277,7 @@ bool loadFonts(const fs::path& dir) {
     if (!openFace(g_faces[kRegular], dir / "NotoSans-Regular.ttf", 0)) return false;
     if (!openFace(g_faces[kBold], dir / "NotoSans-Bold.ttf", 0)) log(PENGVIN_LOG_WARN, "[LeonidaMap] NotoSans-Bold.ttf missing");
     if (!openFace(g_faces[kSymbols], dir / "NotoSansSymbols2-Regular.ttf", 0)) log(PENGVIN_LOG_WARN, "[LeonidaMap] NotoSansSymbols2-Regular.ttf missing");
-    findCjkFont();
-    g_loaded = true;
+    g_loaded = true;  // the Chinese font later, when a character needs it (pick)
     return true;
 }
 

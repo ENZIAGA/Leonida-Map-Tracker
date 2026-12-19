@@ -27,6 +27,9 @@ void (*g_unload)() = nullptr;
 std::atomic<uint64_t> g_fiber{0};
 std::atomic<bool> g_started{false};  // once: the script returns only when the mod stops
 std::atomic<bool> g_inFiber{false};
+// At shutdown: the calls are built in buffers of the script's alone, and the shutdown may come on another
+// thread, so the game is no longer asked anything (the blips go with the process)
+std::atomic<bool> g_noNatives{false};
 
 std::mutex g_keyMtx;
 std::vector<KeyboardHandler> g_keyHandlers;
@@ -74,6 +77,7 @@ void nativePush64(uint64_t cell) {
 uint64_t* nativeCall() {
     std::memset(g_nativeResults, 0, sizeof(g_nativeResults));
     const auto* h = lmap_pv::host();
+    if (g_noNatives.load()) return g_nativeResults;
     if (h && h->natives.invoke && g_nativeHash) h->natives.invoke(g_nativeHash, g_nativeArgs, g_nativeArgc, g_nativeResults, 16);
     return g_nativeResults;
 }
@@ -223,6 +227,7 @@ void startScript() {
 }
 
 void runUnloadHandler() {
+    g_noNatives.store(true);
     if (auto fn = std::exchange(g_unload, nullptr)) fn();
 }
 
