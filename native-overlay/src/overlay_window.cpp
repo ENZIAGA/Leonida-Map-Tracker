@@ -85,7 +85,16 @@ void OverlayWindow::start(HINSTANCE hInst, const std::filesystem::path& baseDir,
     m_state.texts.load(m_state.langDir(), m_state.cfg.uiLanguage);
 
     m_cleanupDone.store(false, std::memory_order_release);
-    m_thread = std::thread([this]() { threadMain(); });
+    m_thread = std::thread([this]() {
+        // An error that escapes (a file, memory) stops the overlay, not the game: uncaught, it would end the process
+        try {
+            threadMain();
+        } catch (const std::exception& e) {
+            vh::log("Overlay stopped by an error: %s", e.what());
+        } catch (...) {
+            vh::log("Overlay stopped by an unknown error");
+        }
+    });
 }
 
 void OverlayWindow::stop(bool insideDllMain) {
@@ -919,6 +928,7 @@ void OverlayWindow::threadMain() {
 #endif
         } else {
             m_minimapDelay.clear();
+            m_minimapSway.reset();  // or the minimap would jump when it comes back
             m_state.minimapSnap = MinimapSnapshot{};
         }
         if (m_bridge) {
@@ -1085,6 +1095,11 @@ LRESULT OverlayWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             DestroyWindow(hwnd);
             return 0;
         case WM_DESTROY:
+            // Not asked for (under Wine the game's window owns this one, and goes with it): said in the log, or
+            // the map and menu would stop without a trace
+            if (!m_replacingWindow && m_running.load() && (!m_bridge || !m_bridge->shutdownRequested.load())) {
+                vh::log("Overlay: its window was closed from outside (the game's window recreated?), map and menu stop until the game restarts");
+            }
             if (!m_replacingWindow) PostQuitMessage(0);
             return 0;
         case WM_MOUSEACTIVATE:

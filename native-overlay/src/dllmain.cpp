@@ -293,7 +293,7 @@ void leaveGame() {
     g_catalogBlips.clear();
 }
 
-void scriptMain() {
+void scriptLoop() {
     using namespace vh::natives;
     uint64_t ticks = 0;
 
@@ -307,7 +307,7 @@ void scriptMain() {
     // This code stays in memory until the game ends: its overlay thread may outlive an unload
     HMODULE pinned = nullptr;
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
-                       reinterpret_cast<LPCWSTR>(&scriptMain), &pinned);
+                       reinterpret_cast<LPCWSTR>(&scriptLoop), &pinned);
 
     g_bridge.gameBase = vh::api().getGameBase ? vh::api().getGameBase() : nullptr;
     g_bridge.gameVersion = vh::api().getGameVersion ? vh::api().getGameVersion() : 0u;
@@ -431,18 +431,18 @@ void scriptMain() {
     const bool progressOk = g_bridge.gameVersion == kSyncBuild && vh::nativeAvailable(ID_STAT_ID_GET_FLOAT);
     if (!progressOk) vh::log("100%% checklist: not available with this version of the game");
     size_t progressCursor = 0;
-    uint64_t progressResumeTick = 0;
+    uint64_t progressResumeMs = 0;
     lmap::GameProgress progressRead;
     float progressLogged = -1.0f;
     size_t statCursor = 0;
     bool statBaselineDone = false;
-    uint64_t statResumeTick = 0;
+    uint64_t statResumeMs = 0;
     size_t statLastLogged = static_cast<size_t>(-1);
     std::vector<std::pair<double, double>> recentPath;  // one point a second, about two minutes
-    uint64_t pathNextTick = 0;
+    uint64_t pathNextMs = 0;
     const bool hasCharacterInventory = vh::nativeAvailable(ID_INVENTORY_GET_CHARACTER_ID);
     size_t opCursor = 0, kitCursor = 0;
-    uint64_t extraResumeTick = 0;
+    uint64_t extraResumeMs = 0;
     bool extraSummaryLogged = false;
     size_t extraLastTotal = 0;
     uint32_t inventoryIds[4] = {0, 0, 0, 0};
@@ -483,7 +483,7 @@ void scriptMain() {
     // the player is and went (a race starts far from its end).
     lmap::StatWatch statWatch;
     size_t watchCursor = 0;
-    uint64_t watchResumeTick = 0;
+    uint64_t watchResumeMs = 0;
     bool watchStarted = false;
     std::vector<std::string> watchChanges;
     std::vector<std::pair<double, double>> watchPath;
@@ -527,7 +527,7 @@ void scriptMain() {
     vh::log("Minimap blips: game natives %s", hasBlips ? "available" : "not available on this build");
     size_t scanCursor = 0;
     bool scanBaselineDone = false;  // first full pass: what was already found before this session
-    uint64_t scanResumeTick = 0;
+    uint64_t scanResumeMs = 0;
     uint64_t pedValidTicks = 0;
     ActiveTeleport& teleport = g_teleport;
     lmap::SaveWatch saveWatch;
@@ -549,6 +549,9 @@ void scriptMain() {
 
     while (!g_bridge.shutdownRequested.load(std::memory_order_relaxed)) {
         ++ticks;
+        // The pauses and the path are counted in time: in frames they shrank as the frame rate rose (a path of
+        // "60 seconds" was 15 at 120 frames a second)
+        const uint64_t nowMs = GetTickCount64();
 
         // 1. While Control Menu is open, block keyboard input to the game (controller untouched)
         if (g_bridge.menuOpen.load(std::memory_order_acquire)) {
@@ -617,7 +620,7 @@ void scriptMain() {
 
         // 4. Ask the game which collectibles are found (once a save is running)
         pedValidTicks = tel.valid ? pedValidTicks + 1 : 0;
-        if (!scanHashes.empty() && pedValidTicks > 120 && ticks >= scanResumeTick &&
+        if (!scanHashes.empty() && pedValidTicks > 120 && nowMs >= scanResumeMs &&
             g_bridge.gameSyncEnabled.load(std::memory_order_relaxed)) {
             for (int n = 0; n < 12 && scanCursor < scanHashes.size(); ++n, ++scanCursor) {
                 if (!counters.empty() && !scanBaselineDone) {
@@ -686,13 +689,13 @@ void scriptMain() {
                 }
                 scanCursor = 0;
                 scanBaselineDone = true;
-                scanResumeTick = ticks + 90;  // short pause: a pickup must be seen while the player is still there
+                scanResumeMs = nowMs + 3000;  // short pause: a pickup must be seen while the player is still there
             }
         }
 
         // 4b. Gang locations cleared and weapon kits owned
         if ((!opHashes.empty() || !kitHashes.empty()) && scanBaselineDone && pedValidTicks > 120 &&
-            ticks >= extraResumeTick && g_bridge.gameSyncEnabled.load(std::memory_order_relaxed)) {
+            nowMs >= extraResumeMs && g_bridge.gameSyncEnabled.load(std::memory_order_relaxed)) {
             if (opCursor == 0 && kitCursor == 0) {
                 // Inventories to look into, refreshed at the start of every pass
                 inventoryCount = 0;
@@ -765,17 +768,17 @@ void scriptMain() {
                     }
                 }
                 opCursor = kitCursor = 0;
-                extraResumeTick = ticks + 300;
+                extraResumeMs = nowMs + 10000;
             }
         }
 
         // 4c. Stunts and meditation spots (game stats)
-        if (tel.valid && ticks >= pathNextTick) {
-            pathNextTick = ticks + 30;
+        if (tel.valid && nowMs >= pathNextMs) {
+            pathNextMs = nowMs + 1000;
             recentPath.emplace_back(tel.wx, tel.wy);
             if (recentPath.size() > 120) recentPath.erase(recentPath.begin());
         }
-        if (!statItems.empty() && scanBaselineDone && pedValidTicks > 120 && ticks >= statResumeTick &&
+        if (!statItems.empty() && scanBaselineDone && pedValidTicks > 120 && nowMs >= statResumeMs &&
             g_bridge.gameSyncEnabled.load(std::memory_order_relaxed)) {
             for (int n = 0; n < 24 && statCursor < statItems.size(); ++n, ++statCursor) {
                 StatItem& item = statItems[statCursor];
@@ -827,7 +830,7 @@ void scriptMain() {
                 }
                 statCursor = 0;
                 statBaselineDone = true;
-                statResumeTick = ticks + 90;  // a stunt must be seen while the player is still near
+                statResumeMs = nowMs + 3000;  // a stunt must be seen while the player is still near
             }
         }
 
@@ -866,7 +869,7 @@ void scriptMain() {
         }
 
         // 4d. The 100% checklist
-        if (progressOk && pedValidTicks > 120 && ticks >= progressResumeTick) {
+        if (progressOk && pedValidTicks > 120 && nowMs >= progressResumeMs) {
             const auto& lines = lmap::progressLines();
             for (int n = 0; n < 6 && progressCursor <= lines.size(); ++n, ++progressCursor) {
                 const bool whole = progressCursor == lines.size();
@@ -880,7 +883,7 @@ void scriptMain() {
             }
             if (progressCursor > lines.size()) {
                 progressCursor = 0;
-                progressResumeTick = ticks + 300;
+                progressResumeMs = nowMs + 10000;
                 g_bridge.setGameProgress(progressRead);
                 if (saveWatch.completion(progressRead.total) == lmap::SaveWatch::Sign::Progress) restartSync(false);
                 if (progressRead.total != progressLogged) {
@@ -945,7 +948,7 @@ void scriptMain() {
                 vh::log("Stat probe: done (stat_probe_results.txt)");
             }
         }
-        if (!statProbeResults.empty() && statProbeCursor >= statProbes.size() && tel.valid && ticks >= watchResumeTick) {
+        if (!statProbeResults.empty() && statProbeCursor >= statProbes.size() && tel.valid && nowMs >= watchResumeMs) {
             const uint32_t story000 = joaat("story000");
             for (int n = 0; n < 24 && watchCursor < statProbes.size(); ++watchCursor) {
                 const auto& e = statProbes[watchCursor];
@@ -959,7 +962,7 @@ void scriptMain() {
             }
             if (watchCursor >= statProbes.size()) {
                 watchCursor = 0;
-                watchResumeTick = ticks + 200;
+                watchResumeMs = nowMs + 6667;
                 watchPath.emplace_back(tel.wx, tel.wy);
                 if (watchPath.size() > 240) watchPath.erase(watchPath.begin());
                 if (!watchStarted || !watchChanges.empty()) {
@@ -1112,6 +1115,20 @@ void scriptMain() {
     }
 
     leaveGame();
+}
+
+// An error that escapes the script (a file, memory) stops the mod's part of it, not the game: uncaught, it
+// would end the process. The script then only waits, as ViceHook expects it to.
+void scriptMain() {
+    try {
+        scriptLoop();
+        return;
+    } catch (const std::exception& e) {
+        vh::log("Game script stopped by an error: %s", e.what());
+    } catch (...) {
+        vh::log("Game script stopped by an unknown error");
+    }
+    while (!g_bridge.shutdownRequested.load(std::memory_order_relaxed)) vh::wait(1000);
 }
 
 }  // namespace

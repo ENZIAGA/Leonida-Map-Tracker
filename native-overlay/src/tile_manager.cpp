@@ -47,7 +47,8 @@ void IconAtlasManager::shutdown() {
 
 Microsoft::WRL::ComPtr<ID2D1Bitmap> IconAtlasManager::loadBitmapFromFile(
     ID2D1DeviceContext* dc, const std::filesystem::path& path) {
-    if (!m_wic || !dc || !std::filesystem::exists(path)) return nullptr;
+    std::error_code ec;  // a folder that cannot be looked at is a missing file, not an exception
+    if (!m_wic || !dc || !std::filesystem::exists(path, ec)) return nullptr;
     Microsoft::WRL::ComPtr<IWICBitmapDecoder> decoder;
     if (FAILED(m_wic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ,
                                                 WICDecodeMetadataCacheOnLoad, &decoder))) {
