@@ -78,6 +78,15 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 - `setup_guide.h` : pages du guide, ouvert tout seul à la première carte d'une nouvelle installation (`setup_done=0`), puis depuis les réglages. Une installation d'avant la 1.17 n'a que la question des mises à jour.
 - `update_check.*` : la version du mod est dans `kVersion`, nulle part ailleurs dans le code. Si le joueur a dit oui (`update_check=1`), une requête `HEAD` vers `releases/latest` sur GitHub, une fois par lancement ; seule l'adresse de redirection est lue. Rien n'est téléchargé.
 
+### Allemand, thème Braise et jeux d'icônes (1.30, par corgan2222)
+
+- **Allemand** : `assets/data/lang/de.txt` et `assets/data/markers.de.json` (MapGenie, plus pour Gamersky les groupes, les catégories, les 204 événements aléatoires et les 83 easter eggs). Les noms sont ceux du jeu en allemand quand il en a un. README en allemand : `README-DE.md`.
+- **Textes de Gamersky traduisibles** : partie `"gamersky"` d'un `markers.<code>.json`, avec les mêmes parties `groups`, `categories`, `markers` et les numéros de `gamersky.json`. `applyTexts` (`map_data.cpp`) applique la partie principale à MapGenie et celle-ci à Gamersky ; `applyMarkerLanguage` remet les deux jeux de données à zéro avant. `check_translations.py`, `make_marker_template.py` et `split_marker_texts.py` gardent et vérifient cette partie.
+- **Thème Braise** (`ember`, quatrième `UiLook`) : une colonne de plus dans `ui_theme.h` (avec `paler()`), angles droits, un seul accent orange (`0xFF6A1A`). `UiRenderer::initEmber` prépare trois images (`m_dots`, `m_emberGlow`, `m_emberLine`) que `drawEmberPanel` pose sous les grands panneaux ; ce sont des images et non des pinceaux pour que la version PengVIn les dessine aussi. Les cases des catégories cochées sont orange, pas de la couleur de la catégorie.
+- **Jeux d'icônes** : réglage « Icônes » (`icon_set` : `theme`, `game`, `dots`, `dark`), séparé du thème. `Config::iconAtlas()` choisit la planche : celle du thème, `game_atlas.png`, `dots_atlas.png`, ou `ember_atlas.png` pour « Sombres ». Six planches en tout (`kIconAtlases`), toutes à la même grille que `arcade_icons.txt`. `IconAtlasManager::setStyle` devient `setAtlas`.
+- **Planches plates** : `scripts/build_icon_packs.py` les dessine depuis `scripts/data/icon_glyphs.json` (un glyphe par icône, surtout de Material Design Icons, Apache-2.0, voir `licenses/`) avec un Chrome ou un Edge sans fenêtre ; outil de préparation seulement, le mod n'en a pas besoin.
+- **Tests** : 31 réglages au lieu de 30, aller-retour de `icon_set` dans le `.ini`, « Icônes » dans les réglages qui redessinent, l'allemand dans les images des thèmes.
+
 ### Mouvement de la mini-carte et flèche (1.29)
 
 - **Mouvement du HUD** (`MinimapHudSway`) : le jeu décale sa mini-carte selon la commande `PAD::GET_CONTROL_NORMAL(0, joaat("INPUT_LOOK_LR"))` (id `0xACD84A9C13C36472`), lue à chaque image du script (`PlayerTelemetry::lookLR`). Mesuré sur des captures d'écran pendant des rotations (16 images/s, flèche du jeu repérée par analyse d'image) : -27 px en x et +10 px en y à fond sur 1440 px de haut, glissé en 0,1 s. Ce décalage n'est pas dans le contexte de vue de la mini-carte (relevés à 10 Hz comparés).
@@ -337,6 +346,7 @@ Désactivés par défaut, à activer dans `LeonidaNativeMap.ini` le temps d'une 
 - [Mathieux83](https://github.com/Mathieux83) (Star_Lore) : affichage plus rapide de la grande carte ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4), [pull request 6](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/6)), départ de la carte plus doux et zoom sans à-coups ([signalement 5](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/5)) et installation avec VISE ([signalement 2](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/2)).
 - [Logard0](https://github.com/Logard0) : téléportation plus sûre, délai de synchronisation automatique, interface en russe et lecture de la caméra de la mini-carte (1.27), repris de [Leonida-Map-Tracker-3D](https://github.com/Logard0/Leonida-Map-Tracker-3D).
 - [mario-ttide](https://github.com/mario-ttide) : la version PengVIn, le mod en mod Linux natif ([pull request 13](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/13)).
+- [corgan2222](https://github.com/corgan2222) : la traduction allemande, le thème Braise et les trois jeux d'icônes ([pull request 14](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/14)).
 
 ## Non versionné
 

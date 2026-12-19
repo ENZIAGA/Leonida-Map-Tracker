@@ -4,7 +4,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 
 ## Prochaine version
 
-- **Allemand** : interface complète, catégories et descriptions de MapGenie ; pour Gamersky, les catégories, les 204 événements aléatoires et les 83 easter eggs. Les noms sont ceux du jeu en allemand quand il en a un. README en allemand : [README-DE.md](README-DE.md).
+- **Allemand** : interface complète, catégories et descriptions de MapGenie ; pour Gamersky, les catégories, les 204 événements aléatoires et les 83 easter eggs. Les noms sont ceux du jeu en allemand quand il en a un. README en allemand : [README-DE.md](README-DE.md). Par [corgan2222](https://github.com/corgan2222) ([pull request 14](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/14)), comme les trois entrées suivantes.
 - **Les textes de Gamersky peuvent être traduits** : partie `"gamersky"` des fichiers `markers.<code>.json`, vérifiée par `check_translations.py`.
 - **Thème Braise (Ember)** : presque noir, angles droits, un seul accent orange.
 - **Trois jeux d'icônes**, au choix avec n'importe quel thème : réglage « Icônes » (`icon_set`) : celles du thème, « Style jeu » (comme les lieux du jeu), « Pastilles » ou « Sombres ». Le réglage par défaut ne change rien pour les autres thèmes. La plupart des dessins viennent de Material Design Icons (Apache-2.0).
