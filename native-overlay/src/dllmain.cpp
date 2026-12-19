@@ -317,7 +317,9 @@ void scriptMain() {
             lmap::kVersion,
             reinterpret_cast<unsigned long long>(g_bridge.gameBase),
             g_bridge.gameVersion,
-            lmap::MapDataStore::wideToUtf8(dataDir.wstring()).c_str());
+            // The folder it sits in (mods, plugins...) and its own, not the whole path: it holds the Windows user
+            // name, and players paste this log in their reports
+            lmap::MapDataStore::wideToUtf8((dataDir.parent_path().filename() / dataDir.filename()).wstring()).c_str());
     g_overlay.start(g_module, dataDir, &g_bridge);
 
     bool hasCamRot = vh::nativeAvailable(ID_GET_GAMEPLAY_CAM_ROT);

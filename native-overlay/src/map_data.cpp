@@ -69,16 +69,18 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
     worldGridW = 0;
     worldGridH = 0;
 
-    std::ifstream f(path, std::ios::binary);
-    if (!f.is_open()) {
-        vh::log("Data file not found: %s", MapDataStore::wideToUtf8(path.wstring()).c_str());
+    // Held by another program at launch (antivirus, sync): waited for, not taken as missing. The log names the
+    // file only: the full path holds the Windows user name, and players paste this log in their reports
+    std::string text;
+    const FileRead read = readWholeFile(path, text, 2000);
+    const std::string name = MapDataStore::wideToUtf8(path.filename().wstring());
+    if (read != FileRead::Read) {
+        vh::log(read == FileRead::Absent ? "Data file not found: %s" : "Data file held by another program: %s", name.c_str());
         return false;
     }
-    std::ostringstream ss;
-    ss << f.rdbuf();
     Json root;
-    if (!Json::parse(ss.str(), root) || !root.isObject()) {
-        vh::log("Failed to parse JSON: %s", MapDataStore::wideToUtf8(path.wstring()).c_str());
+    if (!Json::parse(text, root) || !root.isObject()) {
+        vh::log("Failed to parse JSON: %s", name.c_str());
         return false;
     }
 
@@ -436,6 +438,8 @@ bool MapDataStore::loadFilters(const std::filesystem::path& path) {
     if (read != FileRead::Read) return false;
     std::istringstream f(content);
     std::map<std::string, bool> states;  // "<source>\t<group>\t<category>" -> shown
+    std::map<std::string, std::string> lines;  // the same key -> the line as read
+    m_otherFilterLines.clear();
     std::string line;
     while (std::getline(f, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
@@ -447,16 +451,23 @@ bool MapDataStore::loadFilters(const std::filesystem::path& path) {
         }
         parts.push_back(line.substr(start));
         if (parts.size() != 4 || (parts[1] != "0" && parts[1] != "1")) continue;
-        states[parts[0] + '\t' + parts[2] + '\t' + parts[3]] = parts[1] == "1";
+        const std::string key = parts[0] + '\t' + parts[2] + '\t' + parts[3];
+        states[key] = parts[1] == "1";
+        lines[key] = line;
     }
     for (Dataset* ds : {&gamersky, &mapgenie}) {
         const std::string prefix = std::string(filterSourceName(ds->source)) + '\t';
         for (auto& c : ds->categories) {
             if (c.groupIndex < 0 || c.groupIndex >= static_cast<int>(ds->groups.size())) continue;
-            auto it = states.find(prefix + ds->groups[c.groupIndex].name + '\t' + c.name);
+            const std::string key = prefix + ds->groups[c.groupIndex].name + '\t' + c.name;
+            auto it = states.find(key);
             if (it != states.end()) c.enabled = it->second;
+            lines.erase(key);
         }
     }
+    // Categories not loaded this time (a data file held at launch, an update that renamed one): kept as they
+    // were, so the next save does not forget them
+    for (auto& [key, kept] : lines) m_otherFilterLines.push_back(std::move(kept));
     return true;
 }
 
@@ -471,6 +482,7 @@ bool MapDataStore::saveFilters(const std::filesystem::path& path) const {
                   << ds->groups[c.groupIndex].name << '\t' << c.name << '\n';
             }
         }
+        for (const auto& kept : m_otherFilterLines) f << kept << '\n';
     });
 }
 

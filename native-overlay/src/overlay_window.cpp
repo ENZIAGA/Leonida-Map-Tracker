@@ -594,6 +594,7 @@ void OverlayWindow::threadMain() {
     int drawLogs = 0;
     UpdateCheck updates;
     bool updatesAsked = false, updateTold = false;
+    bool settingsTold = !m_state.cfg.unread && !m_state.cfg.unreadable;  // the .ini held or unreadable: said once
     double mapOpenSec = 0.0;  // how long the map has been open
     bool setupOffered = false;
     CollectNotice collectNotice;
@@ -775,6 +776,10 @@ void OverlayWindow::threadMain() {
         if (nowSec >= progressRetrySec) {
             progressRetrySec = nowSec + 5.0;
             m_state.data.retryProgressSave();
+        }
+        if (!settingsTold && overlayOpen() && m_state.toastTimer <= 0.0) {
+            settingsTold = true;
+            m_state.showToast(m_state.texts.text(m_state.cfg.unread ? "settings_file.locked" : "settings_file.unreadable"), 8.0);
         }
         if (m_state.data.progressNotice != MapDataStore::ProgressNotice::None && overlayOpen() && m_state.toastTimer <= 0.0) {
             const auto notice = std::exchange(m_state.data.progressNotice, MapDataStore::ProgressNotice::None);

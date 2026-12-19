@@ -161,17 +161,26 @@ bool Config::load(const std::filesystem::path& iniPath) {
     std::string content;
     const FileRead read = readWholeFile(iniPath, content, 2000);
     unread = read == FileRead::Locked;
-    if (unread) return false;
+    if (unread) {
+        // Held by another program (antivirus, sync): the defaults for this session, nothing written, and no
+        // question of the guide asked again over answers that are in the file
+        minimapAsked = true;
+        if (updateCheck < 0) updateCheck = 0;
+        return false;
+    }
+    content = textAsUtf8(content);
     std::istringstream f(content);
     if (read == FileRead::Absent) {
         setupDone = false;  // an .ini without "setup_done" is from before the guide: already set up
         save(iniPath);
         return false;
     }
+    int known = 0, written = 0;  // lines with a setting the mod knows, lines other than empty ones and comments
     std::string line;
     while (std::getline(f, line)) {
         std::string t = trim(line);
         if (t.empty() || t[0] == '#' || t[0] == ';' || t[0] == '[') continue;
+        ++written;
         size_t eq = t.find('=');
         if (eq == std::string::npos) continue;
         std::string k = toLower(trim(t.substr(0, eq)));
@@ -183,7 +192,13 @@ bool Config::load(const std::filesystem::path& iniPath) {
             this->*s.name = v;
             isKey = true;
         }
-        if (isKey) continue;
+        if (isKey) {
+            ++known;
+            continue;
+        }
+        // "nan" or "inf" written by hand would pass through the bounds below
+        if (const std::string l = toLower(v); l.find("nan") != std::string::npos || l.find("inf") != std::string::npos) continue;
+        ++known;
         if (k == "ui_language" || k == "language") {
             uiLanguage = normalizeLanguage(v);
         } else if (k == "source") {
@@ -308,10 +323,34 @@ bool Config::load(const std::filesystem::path& iniPath) {
             if (std::fabs(val) > 1e-9) cal.ay = val;
         } else if (k == "cal_by") {
             cal.by = std::atof(v.c_str());
+        } else {
+            --known;
         }
+    }
+    // Something there, but nothing the mod knows (empty lines aside): kept beside it before the first save
+    // writes the defaults over it
+    if (known == 0 && written > 0) {
+        unreadable = writeWholeFile(withSuffix(iniPath, L".unreadable"), content);
     }
     parseKeys();
     return true;
+}
+
+std::string Config::textAsUtf8(const std::string& text) {
+    if (text.size() >= 3 && text.compare(0, 3, "\xEF\xBB\xBF") == 0) return text.substr(3);
+    // UTF-16 as Notepad can save it: turned into UTF-8
+    if (text.size() >= 2 && static_cast<unsigned char>(text[0]) == 0xFF && static_cast<unsigned char>(text[1]) == 0xFE) {
+        std::wstring wide((text.size() - 2) / 2, L'\0');
+        for (size_t i = 0; i < wide.size(); ++i) {
+            wide[i] = static_cast<wchar_t>(static_cast<unsigned char>(text[2 + 2 * i]) |
+                                           (static_cast<unsigned char>(text[3 + 2 * i]) << 8));
+        }
+        const int n = WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
+        std::string out(n > 0 ? n : 0, '\0');
+        if (n > 0) WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), out.data(), n, nullptr, nullptr);
+        return out;
+    }
+    return text;
 }
 
 bool Config::minimapRectCustom() const {
@@ -419,7 +458,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
         if (c == '\n') content += '\r';
         content += c;
     }
-    return writeWholeFile(iniPath, content);
+    return writeWholeFile(iniPath, content, true);  // the settings before this change stay in "<name>.bak"
 }
 
 bool ProgressStore::parse(const std::string& text, std::unordered_set<std::string>& out) {

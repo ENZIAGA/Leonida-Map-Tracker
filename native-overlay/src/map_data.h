@@ -245,6 +245,7 @@ private:
     int m_saveFailures = 0;
     bool m_presetsLocked = false;
     bool m_filtersLocked = false;
+    std::vector<std::string> m_otherFilterLines;  // filters.txt lines of categories not loaded, written back as read
     std::unordered_map<std::string, MarkerRef> m_keyIndex;  // built on first use
     void ensureKeyIndex();
 };

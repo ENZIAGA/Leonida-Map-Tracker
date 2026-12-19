@@ -170,6 +170,31 @@ int main(int argc, char** argv) {
             CHECK(again.load(tmpIni) && again.cursorProbe == want);
         }
     }
+    {
+        // Notepad's UTF-8 mark and UTF-16 are read; "nan" is ignored; a file with nothing known in it is kept
+        // beside it before the defaults are written; the previous settings stay in the .bak
+        CHECK(lmap::Config::textAsUtf8("\xEF\xBB\xBFsync_delay_ms=70\n") == "sync_delay_ms=70\n");
+        CHECK(lmap::Config::textAsUtf8(std::string("\xFF\xFEs\0=\0" "1\0", 8)) == "s=1");
+        {
+            std::ofstream f(tmpIni, std::ios::binary);
+            const std::u16string text = u"sync_delay_ms=65\r\nui_scale=nan\r\n";
+            f << "\xFF\xFE";
+            for (char16_t c : text) f.put(static_cast<char>(c & 0xFF)).put(static_cast<char>(c >> 8));
+        }
+        lmap::Config wide;
+        CHECK(wide.load(tmpIni) && wide.syncDelayMs == 65 && std::isfinite(wide.uiScale) && !wide.unreadable);
+        const auto unreadable = std::filesystem::path(tmpIni.wstring() + L".unreadable");
+        const auto bak = std::filesystem::path(tmpIni.wstring() + L".bak");
+        std::filesystem::remove(unreadable);
+        { std::ofstream f(tmpIni, std::ios::binary); f << "this is not a settings file\n"; }
+        lmap::Config odd;
+        CHECK(odd.load(tmpIni) && odd.unreadable && std::filesystem::exists(unreadable));
+        CHECK(odd.save(tmpIni) && std::filesystem::exists(bak));
+        lmap::Config fine;
+        CHECK(fine.load(tmpIni) && !fine.unreadable);
+        std::filesystem::remove(unreadable);
+        std::filesystem::remove(bak);
+    }
     std::filesystem::remove(tmpIni);
     std::printf("[PASS] Config INI, ui_language & sync_delay_ms persistence (KB/M only)\n");
 
@@ -1058,6 +1083,14 @@ int main(int argc, char** argv) {
         CHECK(st.data.loadFilters(tmpFilters));
         for (size_t i = 0; i < mg.categories.size(); ++i) {
             CHECK(mg.categories[i].enabled == (static_cast<int>(i) == onIdx ? false : static_cast<bool>(preset[i])));
+        }
+        {
+            // A category not loaded this time (data file held at launch) keeps its line at the next save
+            CHECK(st.data.saveFilters(tmpFilters));
+            std::ifstream f(tmpFilters, std::ios::binary);
+            const std::string saved((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+            CHECK(saved.find("mapgenie\t1\tNo such group\tNo such category\n") != std::string::npos);
+            CHECK(saved.find("broken line") == std::string::npos);
         }
         std::filesystem::remove(tmpFilters);
         // The rest of the checks run on the default filters, whatever the installed filters.txt holds

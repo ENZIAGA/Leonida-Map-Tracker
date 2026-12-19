@@ -124,6 +124,9 @@ struct Config {
     static std::string normalizeLanguage(const std::string& value);
     bool save(const std::filesystem::path& iniPath) const;
     bool unread = false;  // the file is there but could not be read: never written over with the defaults
+    bool unreadable = false;  // read, but nothing known in it: a copy was kept as "<name>.unreadable"
+    // Without the UTF-8 mark, and UTF-16 (as Notepad can save it) turned into UTF-8
+    static std::string textAsUtf8(const std::string& text);
 
     static UINT parseKeyName(const std::string& name, UINT fallback);
     // "N", "F9", "TAB"; "0xDE" for a key without a name of its own
