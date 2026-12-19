@@ -2009,6 +2009,10 @@ int main(int argc, char** argv) {
             store.progressNotice = Notice::None;
             for (int i = 0; i < 4; ++i) store.retryProgressSave();
             CHECK(store.progressNotice == Notice::None);
+            // A file gone and taken back from its copy is not told as a damaged one
+            CHECK(std::string(lmap::MapDataStore::progressNoticeKey(Notice::Restored)) == "progress_file.restored");
+            CHECK(std::string(lmap::MapDataStore::progressNoticeKey(Notice::Recovered)) == "progress_file.recovered");
+            CHECK(lmap::MapDataStore::progressNoticeKey(Notice::None) == nullptr);
         }
         fs::remove_all(dir);
         std::printf("[PASS] Progress file: damaged, cut, held or protected, nothing lost\n");

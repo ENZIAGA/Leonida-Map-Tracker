@@ -778,10 +778,13 @@ void OverlayWindow::threadMain() {
         }
         if (m_state.data.progressNotice != MapDataStore::ProgressNotice::None && overlayOpen() && m_state.toastTimer <= 0.0) {
             const auto notice = std::exchange(m_state.data.progressNotice, MapDataStore::ProgressNotice::None);
+            const wchar_t* said = m_state.texts.text(MapDataStore::progressNoticeKey(notice));
             wchar_t text[200];
-            std::swprintf(text, 200, m_state.texts.text("progress_file.recovered"), m_state.data.progressRecovered);
-            m_state.showToast(notice == MapDataStore::ProgressNotice::Recovered ? std::wstring(text)
-                              : std::wstring(m_state.texts.text(notice == MapDataStore::ProgressNotice::Lost ? "progress_file.lost" : "progress_file.not_saved")), 8.0);
+            if (notice == MapDataStore::ProgressNotice::Recovered || notice == MapDataStore::ProgressNotice::Restored) {
+                std::swprintf(text, 200, said, m_state.data.progressRecovered);
+                said = text;
+            }
+            m_state.showToast(said, 8.0);
         }
         // On a build without the map, the message comes while playing: that is when an update is needed
         const bool canTell = mapOpenSec > 0.5 || (m_state.unsupportedGame && playedSec > 15.0);

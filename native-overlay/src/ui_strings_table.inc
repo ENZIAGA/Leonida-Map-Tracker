@@ -224,6 +224,7 @@ const UiStringDef kUiStrings[] = {
     {"progress_file.lost", L"Progress file unreadable, a copy of it was kept"},
     {"progress_file.not_saved", L"Progress not saved: disk full or folder protected?"},
     {"progress_file.recovered", L"Progress file damaged: %d markers recovered"},
+    {"progress_file.restored", L"Progress file gone: its backup is back, %d markers"},
     {"game.old_copy", L"Two copies of the mod: remove the old .asi from the folder"},
     {"game.truekeys", L"Keys also used by TrueKeys: %ls (see the README)"},
     {"game.no_graphics", L"The mod's map and menu cannot be shown on this system. The rest still works."},

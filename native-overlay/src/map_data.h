@@ -161,7 +161,17 @@ public:
     bool applyMarkerLanguage(const std::filesystem::path& dataDir, const std::string& code);
     bool toggleCollected(const MarkerRef& ref);
     // Something to tell the player about progress.json, once
-    enum class ProgressNotice { None, Recovered, Lost, NotSaved };
+    enum class ProgressNotice { None, Recovered, Restored, Lost, NotSaved };
+    // The text told to the player; the first two take the number of markers
+    static const char* progressNoticeKey(ProgressNotice n) {
+        switch (n) {
+            case ProgressNotice::Recovered: return "progress_file.recovered";
+            case ProgressNotice::Restored:  return "progress_file.restored";
+            case ProgressNotice::Lost:      return "progress_file.lost";
+            case ProgressNotice::NotSaved:  return "progress_file.not_saved";
+            default:                        return nullptr;
+        }
+    }
     ProgressNotice progressNotice = ProgressNotice::None;
     int progressRecovered = 0;
     bool saveProgress(int tries = 6);
