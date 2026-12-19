@@ -87,7 +87,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 | `C` | Marquer le point survolé comme collecté |
 | `G` | Se téléporter au point survolé |
 | `Tab` | Changer de source (MapGenie, Gamersky, les deux) |
-| `[` / `]` | Ajuster le délai de synchronisation de la carte (±5 ms) |
+| `[` / `]` | Ajuster le délai de synchronisation de la carte (±5 ms) ; en jeu, celui de la mini-carte quand elle montre les icônes du mod |
 
 **Pour changer une touche** : menu, onglet Réglages, section Touches, cliquez sur la ligne puis appuyez sur la nouvelle touche (Retour arrière : aucune touche).
 
@@ -242,6 +242,7 @@ Tout se règle dans le menu (`N`, onglet Réglages). Les réglages sont enregist
 | Mini-carte | `minimap_mode` | `game` (repères du jeu, par défaut), `mod` (icônes du mod), `off` |
 | Repères sur la mini-carte | `minimap_blips` | `0` (par défaut), `5`, `10`, `20` |
 | Taille de la mini-carte du jeu | `minimap_size` | `normal` (par défaut), `large` |
+| Délai de la mini-carte (déplacement, rotation) | `minimap_delay_ms`, `minimap_turn_delay_ms` | ms, de 0 à 150 ; `40` et `0` par défaut |
 | *(fichier seulement)* cadre de la mini-carte réglé à la main | `minimap_rect_x`, `_y`, `_w`, `_h` | de 0 à 1 de la fenêtre ; absent : calculé d'après `minimap_size` et la hauteur de l'écran |
 | Pâlir les icônes à l'arrêt | `pin_rest` | secondes : `0` (jamais), `0.5`, `1` (par défaut), `2` |
 | *(fichier seulement)* rayon des repères | `minimap_blip_range` | en mètres, `300` par défaut |
@@ -341,7 +342,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 | `C` | Mark the hovered point as collected |
 | `G` | Teleport to the hovered point |
 | `Tab` | Switch source (MapGenie, Gamersky, both) |
-| `[` / `]` | Map sync delay (±5 ms) |
+| `[` / `]` | Map sync delay (±5 ms); while playing, the minimap's when it shows the mod's icons |
 
 **To change a key**: menu, Settings tab, Keys section, click the line, then press the new key (Backspace: no key).
 

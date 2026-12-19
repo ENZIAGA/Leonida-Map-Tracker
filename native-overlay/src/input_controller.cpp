@@ -595,6 +595,13 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         int next = (static_cast<int>(st.cfg.source) + 1) % 3;
         executeButton(st, bridge, tel, BTN_SRC_GAMERSKY + next);
     }
+    if (const int steps = bridge.minimapDelayNudge.exchange(0); steps != 0 && !st.nativeMap.active && !st.menuOpen) {
+        st.cfg.minimapDelayMs = std::clamp(st.cfg.minimapDelayMs + steps * 5, 0, 150);
+        st.saveConfig();
+        wchar_t buf[160];
+        std::swprintf(buf, 160, tr(st, "input.minimap_delay_d_ms"), st.cfg.minimapDelayMs);
+        st.showToast(buf, 2.4);
+    }
     int syncSteps = bridge.syncDelayNudge.exchange(0);
     if (syncSteps != 0 && st.nativeMap.active && !st.menuOpen && m_waysSync.take(KeyWays::ViceHook, st.animTime)) {
         nudgeSyncDelay(st, syncSteps);

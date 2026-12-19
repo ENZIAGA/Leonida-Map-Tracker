@@ -10,6 +10,7 @@ input.data_source_gamersky_zh = Источник: Gamersky (ZH)
 input.data_source_mapgenie_en = Источник: MapGenie (EN)
 input.enter_gameplay_and_select_a_marker = Сначала вернитесь в игру и выберите метку
 input.hiding_collected_markers = Собранные метки скрыты
+input.minimap_delay_d_ms = Задержка мини-карты: %d мс (впереди: ], позади: [)
 input.motion_sync_delay_d_ms_pins = Задержка синхронизации: %d мс (впереди: ], позади: [)
 input.native_map_overlay_hidden = Оверлей карты: СКРЫТ
 input.native_map_overlay_on = Оверлей карты: ВКЛ

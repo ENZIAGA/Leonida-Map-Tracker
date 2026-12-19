@@ -830,7 +830,17 @@ void OverlayWindow::threadMain() {
         m_state.gamePaused = nowSec - lastTickSec > 0.25;
         if (m_state.cfg.minimapMode == MinimapMode::Mod && m_state.cfg.overlayEnabled && !m_state.nativeMap.active &&
             tel.valid && !tel.screenFadedOut && !tel.idleCam && !m_state.gamePaused) {
-            m_minimapCam.poll(tel.wx, tel.wy, tel.wz, m_state.minimapSnap);
+            MinimapSnapshot fresh;
+            m_minimapCam.poll(tel.wx, tel.wy, tel.wz, fresh);
+            if (fresh.active) {
+                m_minimapDelay.push(nowSec, fresh, tel.wx, tel.wy);
+                m_minimapDelay.sample(nowSec, m_state.cfg.minimapTurnDelayMs, m_state.minimapSnap);
+                m_minimapDelay.playerShift(nowSec, m_state.cfg.minimapDelayMs, m_state.minimapSnap.shiftWx,
+                                           m_state.minimapSnap.shiftWy, m_state.cfg.minimapTurnDelayMs);
+            } else {
+                m_minimapDelay.clear();
+                m_state.minimapSnap = fresh;
+            }
             // Research (cursor_probe=3): the radar's viewport context every second, to find what says the HUD is hidden
             if (m_state.cfg.cursorProbe >= 3 && m_state.minimapSnap.active && nowSec >= radarProbeSec && radarProbes < 400) {
                 radarProbeSec = nowSec + 1.0;
@@ -846,7 +856,12 @@ void OverlayWindow::threadMain() {
                 }
             }
         } else {
+            m_minimapDelay.clear();
             m_state.minimapSnap = MinimapSnapshot{};
+        }
+        if (m_bridge) {
+            m_bridge->minimapIcons.store(m_state.cfg.minimapMode == MinimapMode::Mod && m_state.cfg.overlayEnabled,
+                                         std::memory_order_relaxed);
         }
         if (probeOut.is_open() && probeLines < 3000 && nowSec >= probeNextSec) {
             probeNextSec = nowSec + 0.2;

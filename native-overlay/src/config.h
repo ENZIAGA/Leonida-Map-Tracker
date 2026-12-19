@@ -81,6 +81,8 @@ struct Config {
     int iconStyle          = 0;      // the mod's own icons: 0 neon, 1 arcade, 2 stickers
     float overlayOpacity   = 0.94f;
     float menuOpacity      = 0.94f;
+    int minimapDelayMs     = 40;     // the same for the player's move on the minimap (0..150, '[' / ']' while playing)
+    int minimapTurnDelayMs = 0;      // and for its turn, which the game shows sooner (0..150)
     int syncDelayMs        = 40;     // Pipeline latency compensation in ms (-50..150, live-tunable via '[' / ']')
     bool collectSound      = true;   // sound when the game sync ticks a marker while playing
     bool autoSync          = false;  // delay worked out from the game's frame time instead of syncDelayMs

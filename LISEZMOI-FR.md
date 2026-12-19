@@ -82,6 +82,7 @@ Les mesures et une grande partie du travail viennent de [Mathieux83](https://git
 
 - **Cadre** (`Config::minimapFrame`) : en unités de hauteur d'écran (`min(H, W × 9/16)`), ancré en bas à gauche. Par défaut : gauche 0,0306, largeur 0,2771, hauteur 0,1542 ; grande : 0,0292, 0,3861, 0,2139 ; marge du bas 0,0271. Mesuré en jeu en 3440 × 1440 dans les deux tailles. `minimap_rect_*` n'est écrit dans le `.ini` que s'il diffère des valeurs de la 1.27, qui valaient pour la grande taille.
 - **Redessin** (`RedrawGate`) : hors de la grande carte, l'image n'est plus « vivante » ; elle compare aussi la carte ouverte, la hauteur du joueur, la caméra d'attente, la pause, la taille de la mini-carte et la liste des objets proches.
+- **Délai de la mini-carte** (`MinimapDelayBuffer`) : les lectures de la caméra de la dernière demi-seconde, avec la position du joueur. La matrice est prise `minimap_turn_delay_ms` plus tôt (interpolée), et les icônes sont décalées du déplacement du joueur entre ce moment et `minimap_delay_ms` plus tôt (`shiftWx/Wy`). Touches `[` `]` hors de la grande carte quand `minimap_mode=mod`.
 - **Proton** : sous Wine (`wine_get_version` dans ntdll), la fenêtre copiée a pour propriétaire celle du jeu ; menu fermé, `WM_MOUSEACTIVATE` répond `MA_NOACTIVATE` et une activation rend le focus au jeu.
 
 ### Mini-carte et icônes qui pâlissent (1.27)

@@ -237,7 +237,8 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
     // Farthest first: the nearest ones end up on top
     for (auto it = m_minimapNear.rbegin(); it != m_minimapNear.rend(); ++it) {
         float nx = 0.0f, ny = 0.0f;
-        if (!radar.projectWorldToNorm(it->wx + st.cfg.offsetWx, it->wy + st.cfg.offsetWy, wz, nx, ny)) continue;
+        if (!radar.projectWorldToNorm(it->wx + st.cfg.offsetWx + radar.shiftWx, it->wy + st.cfg.offsetWy + radar.shiftWy, wz,
+                                      nx, ny)) continue;
         toFrame(nx, ny);
         if (nx < 0.0f || nx > 1.0f || ny < 0.0f || ny > 1.0f) continue;
         const MapSource src = it->category ? it->category->source : st.cfg.source;

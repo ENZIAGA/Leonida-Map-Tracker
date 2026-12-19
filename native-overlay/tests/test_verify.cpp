@@ -876,6 +876,31 @@ int main(int argc, char** argv) {
         lmap::MinimapSnapshot read;
         read.active = true;
         CHECK(!reader.poll(0.0, 0.0, 0.0, read) && !read.active);
+
+        // Drawn as the game shows it, minimap_delay_ms after it was read (the icons slid ahead of the map)
+        lmap::MinimapDelayBuffer delayed;
+        lmap::MinimapSnapshot out;
+        CHECK(!delayed.sample(1.0, 40, out));  // nothing read yet
+        radar.hasCrop = false;
+        radar.fullComposite.c[3][0] = 0.0f;
+        delayed.push(1.00, radar, 0.0, 0.0);
+        radar.fullComposite.c[3][0] = 10.0f;
+        delayed.push(1.10, radar, 10.0, 4.0);
+        CHECK(delayed.sample(1.14, 40, out) && std::fabs(out.fullComposite.c[3][0] - 10.0f) < 1e-4f);
+        CHECK(delayed.sample(1.09, 40, out) && std::fabs(out.fullComposite.c[3][0] - 5.0f) < 1e-3f);  // in between
+        CHECK(delayed.sample(1.02, 40, out) && std::fabs(out.fullComposite.c[3][0]) < 1e-4f);         // oldest kept
+        CHECK(delayed.sample(1.09, 0, out) && std::fabs(out.fullComposite.c[3][0] - 10.0f) < 1e-4f);  // no delay
+        CHECK(out.active && out.vpW == 994.0f);
+        // The turn and the move have their own delays: where the player was delayMs ago, from the last read
+        double shx = 0.0, shy = 0.0;
+        CHECK(delayed.playerShift(1.10, 50, shx, shy) && std::fabs(shx - 5.0) < 1e-6 && std::fabs(shy - 2.0) < 1e-6);
+        CHECK(delayed.playerShift(1.20, 40, shx, shy) && shx == 0.0 && shy == 0.0);  // still for longer than the delay
+        CHECK(delayed.playerShift(1.10, 0, shx, shy) && shx == 0.0 && shy == 0.0);
+        CHECK(delayed.playerShift(1.15, 100, shx, shy, 50) && std::fabs(shx - 5.0) < 1e-6);  // from the turn's time
+        for (int i = 0; i < 1000; ++i) delayed.push(2.0 + i * 0.004, radar, 0.0, 0.0);
+        CHECK(delayed.size() < 200);  // only the last half second is kept
+        delayed.clear();
+        CHECK(!delayed.sample(5.0, 40, out));
     }
     std::printf("[PASS] Minimap camera: projection across the radar's frame, nothing read without a checked build\n");
     {

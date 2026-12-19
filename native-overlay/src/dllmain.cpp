@@ -58,6 +58,13 @@ void onViceHookKey(DWORD key, WORD /*repeats*/, BYTE /*scanCode*/, BOOL /*isExte
         } else if (key == VK_OEM_6) {
             g_bridge.syncDelayNudge.fetch_add(1, std::memory_order_relaxed);
         }
+    } else if (g_bridge.minimapIcons.load(std::memory_order_relaxed) &&
+               !g_bridge.menuOpen.load(std::memory_order_relaxed)) {
+        if (key == VK_OEM_4) {
+            g_bridge.minimapDelayNudge.fetch_sub(1, std::memory_order_relaxed);
+        } else if (key == VK_OEM_6) {
+            g_bridge.minimapDelayNudge.fetch_add(1, std::memory_order_relaxed);
+        }
     }
 }
 

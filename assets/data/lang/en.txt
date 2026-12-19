@@ -10,6 +10,7 @@ input.data_source_gamersky_zh = Data Source: Gamersky (ZH)
 input.data_source_mapgenie_en = Data Source: MapGenie (EN)
 input.enter_gameplay_and_select_a_marker = Enter gameplay and select a marker first
 input.hiding_collected_markers = Hiding collected markers
+input.minimap_delay_d_ms = Minimap delay: %d ms (icons ahead: ], behind: [)
 input.motion_sync_delay_d_ms_pins = Motion sync delay: %d ms (pins ahead: ], behind: [)
 input.native_map_overlay_hidden = Native Map Overlay: HIDDEN
 input.native_map_overlay_on = Native Map Overlay: ON

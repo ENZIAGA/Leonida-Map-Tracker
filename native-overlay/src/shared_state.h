@@ -54,6 +54,8 @@ struct SharedBridge {
     std::atomic<bool> quickTeleportRequested{false};
     std::atomic<bool> quickSourceRequested{false};
     std::atomic<int>  syncDelayNudge{0};  // +/- steps from '[' and ']' hotkeys
+    std::atomic<int>  minimapDelayNudge{0};  // the same while playing, for the mod's icons on the minimap
+    std::atomic<bool> minimapIcons{false};   // the mod draws on the minimap: '[' and ']' are its own then
     std::atomic<bool> shutdownRequested{false};
 
     // Game progress sync: the script thread queues hashes the game reports as found,

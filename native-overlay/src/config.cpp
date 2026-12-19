@@ -253,6 +253,10 @@ bool Config::load(const std::filesystem::path& iniPath) {
             overlayOpacity = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.3f, 1.0f);
         } else if (k == "menu_opacity") {
             menuOpacity = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.4f, 1.0f);
+        } else if (k == "minimap_turn_delay_ms") {
+            minimapTurnDelayMs = std::clamp(std::atoi(v.c_str()), 0, 150);
+        } else if (k == "minimap_delay_ms") {
+            minimapDelayMs = std::clamp(std::atoi(v.c_str()), 0, 150);
         } else if (k == "sync_delay_ms") {
             syncDelayMs = std::clamp(std::atoi(v.c_str()), -50, 150);
         } else if (k == "update_check") {
@@ -367,6 +371,8 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "overlay_opacity=" << overlayOpacity << "\n";
     f << "menu_opacity=" << menuOpacity << "\n";
     f << "sync_delay_ms=" << syncDelayMs << "\n";
+    f << "minimap_delay_ms=" << minimapDelayMs << "\n";
+    f << "minimap_turn_delay_ms=" << minimapTurnDelayMs << "\n";
     if (updateCheck >= 0) f << "update_check=" << updateCheck << "\n";
     f << "setup_done=" << (setupDone ? 1 : 0) << "\n";
     if (trueKeysTold) f << "truekeys_told=1\n";
