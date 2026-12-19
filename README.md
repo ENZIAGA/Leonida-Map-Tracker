@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <sub>Version 1.29 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook · par / by <b>Dimouch-Mod</b><br>
+  <sub>Version 1.30 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook · par / by <b>Dimouch-Mod</b><br>
   Version dérivée, non officielle, de LeonidaInteractiveMap 1.0.0 (<a href="#licences-and-credits">crédits</a>) · <i>Unofficial derivative, not maintained by the original authors</i></sub>
 </p>
 
@@ -72,7 +72,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 <summary><b>Mise à jour, vérification, désinstallation, VISE</b></summary>
 
 - **Avec VISE** (un autre chargeur) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Signalé par un utilisateur, pas testé par l'auteur.
-- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.29`.
+- **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.30`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et les dossiers `data` et `icons` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer. Même chose pour une ancienne copie du mod gardée sous un autre nom en `.asi` : elle serait lancée aussi.
 - **Votre progression** est dans `LeonidaMap\progress.json`, avec une copie de secours à côté (`progress.json.bak`). Pour repartir de zéro, supprimer les deux, jeu fermé. Le dossier `LeonidaMap\backups` garde en plus une copie par jour de jeu (les cinq dernières) : pour revenir à l'une d'elles, jeu fermé, la copier à la place de `progress.json`.
@@ -332,7 +332,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 <summary><b>Updating, checking, uninstalling, VISE</b></summary>
 
 - **With VISE** (another loader): copy the same items into the `plugins` folder instead of `mods`. Reported by a user, not tested by the author.
-- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.29`.
+- **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.30`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` and `icons` folders (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present, and any older copy of this mod kept under another `.asi` name: it would be loaded too.
 - **Your progress** is in `LeonidaMap\progress.json`, with a backup beside it (`progress.json.bak`). To start again from zero, delete both with the game closed. The `LeonidaMap\backups` folder also keeps one copy per day played (the last five): to go back to one, with the game closed, copy it over `progress.json`.
