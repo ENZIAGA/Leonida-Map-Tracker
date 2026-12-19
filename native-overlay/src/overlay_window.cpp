@@ -603,10 +603,14 @@ void OverlayWindow::threadMain() {
     bool wasOverlayOpen = false;
     AutoSyncDelay autoSync;
     bool frameGen = false;
+#ifdef LMAP_RESEARCH
     double radarProbeSec = 0.0;
+#endif
     uint64_t lastTick = 0;
     double lastTickSec = 0.0;
+#ifdef LMAP_RESEARCH
     int radarProbes = 0;
+#endif
     double frameGenCheckSec = 0.0;
 
     // Less and less often, up to a minute: a system that cannot show the overlay would make a device each time for nothing
@@ -854,6 +858,7 @@ void OverlayWindow::threadMain() {
                 m_minimapSway.reset();
                 m_state.minimapSnap = fresh;
             }
+#ifdef LMAP_RESEARCH
             // Research (cursor_probe=4): the minimap's turn at every read, to model how the HUD sways with it
             if (m_state.cfg.cursorProbe >= 4 && fresh.active) {
                 static std::ofstream track;
@@ -891,17 +896,19 @@ void OverlayWindow::threadMain() {
                     std::ofstream(m_state.baseDir / "minimap_probe" / name, std::ios::binary)
                         .write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
                     if (fastProbe) {
+                        const bool first = radarProbes == 1;  // times.txt names the files of this run only
                         SYSTEMTIME lt{};
                         GetLocalTime(&lt);
                         char when[32];
                         std::snprintf(when, sizeof(when), "%02d:%02d:%02d.%03d", lt.wHour, lt.wMinute, lt.wSecond, lt.wMilliseconds);
-                        std::ofstream(m_state.baseDir / "minimap_probe" / "times.txt", std::ios::app)
+                        std::ofstream(m_state.baseDir / "minimap_probe" / "times.txt", first ? std::ios::trunc : std::ios::app)
                             << name << " " << when << "\n";
                     } else {
                         vh::log("Minimap probe %s", name);
                     }
                 }
             }
+#endif
         } else {
             m_minimapDelay.clear();
             m_state.minimapSnap = MinimapSnapshot{};
@@ -948,7 +955,8 @@ void OverlayWindow::threadMain() {
         if (m_bridge && nowSec >= minimapNextSec) {
             minimapNextSec = nowSec + 1.0;
             // Drawn by the game: they need neither this window nor the markers on the map
-            // Research (cursor_probe=3): the game's blips stay beside the mod's icons, to line them up
+            // Research (cursor_probe=3, in a build made with LMAP_RESEARCH): the game's blips stay beside the mod's
+            // icons, to line them up
             const bool wanted = (m_state.cfg.minimapMode == MinimapMode::Game || m_state.cfg.cursorProbe >= 3) &&
                                 m_state.cfg.minimapBlips > 0 && tel.valid;
             if (wanted) {

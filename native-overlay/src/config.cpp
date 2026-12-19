@@ -244,7 +244,7 @@ bool Config::load(const std::filesystem::path& iniPath) {
         } else if (k == "minimap_blip_style") {
             if (!v.empty()) minimapBlipStyle = v;
         } else if (k == "cursor_probe") {
-            cursorProbe = std::clamp(std::atoi(v.c_str()), 0, 4);
+            cursorProbe = std::clamp(std::atoi(v.c_str()), 0, kCursorProbeMax);
         } else if (k == "overlay_copy") {
             overlayCopy = parseBool(v, false);
         } else if (k == "stat_probe") {

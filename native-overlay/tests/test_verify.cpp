@@ -152,6 +152,24 @@ int main(int argc, char** argv) {
         lmap::Config off;
         CHECK(off.load(tmpIni) && !off.statProbe);
     }
+    {
+        // cursor_probe (research): the levels that copy the radar's memory exist only in a research build
+        const int top = lmap::Config::kCursorProbeMax;
+#ifdef LMAP_RESEARCH
+        static_assert(lmap::Config::kCursorProbeMax == 4);
+#else
+        static_assert(lmap::Config::kCursorProbeMax == 2);
+#endif
+        const std::pair<const char*, int> levels[] = {{"0", 0}, {"1", 1}, {"2", 2}, {"3", std::min(3, top)}, {"4", top}, {"99", top}, {"-3", 0}, {"x", 0}};
+        for (const auto& [text, want] : levels) {
+            { std::ofstream f(tmpIni); f << "cursor_probe=" << text << "\n"; }
+            lmap::Config probe;
+            CHECK(probe.load(tmpIni) && probe.cursorProbe == want);
+            CHECK(probe.save(tmpIni));
+            lmap::Config again;
+            CHECK(again.load(tmpIni) && again.cursorProbe == want);
+        }
+    }
     std::filesystem::remove(tmpIni);
     std::printf("[PASS] Config INI, ui_language & sync_delay_ms persistence (KB/M only)\n");
 

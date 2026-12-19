@@ -68,7 +68,16 @@ struct Config {
     float minimapAnchorX = 0.5f, minimapAnchorY = 0.755f;  // the game's arrow, 0..1 of the frame (measured in game)
     // How far the HUD moves the minimap at a full "look left/right" (screen heights)
     float minimapSwayX = -0.0188f, minimapSwayY = 0.0070f;
-    int cursorProbe = 0;  // research: 1 marks the map centre and pan target on the map, 2 also logs map object changes (cursor_probe.txt), 3 also the minimap (frame, player, game blips kept, minimap_probe)
+    // Research: 1 marks the map centre and pan target on the map, 2 also logs map object changes (cursor_probe.txt).
+    // Only in a build made with LMAP_RESEARCH (build-fr/compile-local.cmd, never the published one): 3 also copies
+    // the radar's memory every second and keeps the game's blips (minimap_probe, about 44 MB), 4 does it ten times
+    // a second with the minimap's turn at every read (about 131 MB)
+#ifdef LMAP_RESEARCH
+    static constexpr int kCursorProbeMax = 4;
+#else
+    static constexpr int kCursorProbeMax = 2;
+#endif
+    int cursorProbe = 0;
     bool overlayCopy = false;  // picture copied to the window (as under Wine), to try that mode on Windows
     bool statProbe = false;  // research: read the statistics of data/stat_probe.txt once, results to stat_probe_results.txt
     bool minimapBlipCatalog = false;  // research: show the candidates of data/minimap_catalog.txt around the player once

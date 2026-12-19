@@ -328,6 +328,8 @@ Désactivés par défaut, à activer dans `LeonidaNativeMap.ini` le temps d'une 
 | `cursor_probe=1` | dessine sur la grande carte le centre de la carte (cyan) et le point visé (magenta), qui est sous le sélecteur de la manette |
 | `cursor_probe=2` | en plus, relève dans `cursor_probe.txt` ce qui change dans les objets de la carte |
 | `stat_probe=1` | lit une fois les statistiques du jeu listées dans `data/stat_probe.txt` (cascades, points de méditation, compteurs ; fichier produit par `scripts/make_stat_probe.py --save-garage <checkout>`) et écrit les réponses dans `stat_probe_results.txt`, avec un résumé par famille dans `ViceHook.log`. Relit ensuite toutes les cinq secondes les activités (lignes `act.` : courses, défis, drones, stands de tir, distributeurs, labos) et ajoute chaque changement à `stat_watch.txt`, avec la position et le trajet du joueur. Rien n'est coché |
+| `cursor_probe=3` | **compilation locale seulement** : en plus, copie chaque seconde la mémoire du radar dans `minimap_probe\NNN.bin` (400 fichiers au plus, environ 44 Mo) et garde les repères du jeu à côté des icônes du mod, pour les aligner |
+| `cursor_probe=4` | **compilation locale seulement** : idem dix fois par seconde (1200 fichiers au plus, environ 131 Mo, heures dans `times.txt`), et relève la rotation de la mini-carte à chaque lecture dans `minimap_probe\track.csv` (200 000 lignes au plus) |
 | fichier `probe_names.txt` | interroge le jeu sur chaque nom ou code (`0x…`) et écrit ses réponses dans `probe_results.txt` |
 
 ## Contributeurs

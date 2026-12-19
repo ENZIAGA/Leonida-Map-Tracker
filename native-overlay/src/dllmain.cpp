@@ -961,7 +961,11 @@ void scriptMain() {
                 watchPath.emplace_back(tel.wx, tel.wy);
                 if (watchPath.size() > 240) watchPath.erase(watchPath.begin());
                 if (!watchStarted || !watchChanges.empty()) {
-                    std::ofstream out(dataDir / "stat_watch.txt", std::ios::app);
+                    // Added to from one session to the next: started again once it is past 1 MB
+                    std::error_code sizeError;
+                    const auto watchFile = dataDir / "stat_watch.txt";
+                    const bool tooLong = !watchStarted && std::filesystem::file_size(watchFile, sizeError) > 1024 * 1024 && !sizeError;
+                    std::ofstream out(watchFile, tooLong ? std::ios::trunc : std::ios::app);
                     SYSTEMTIME now{};
                     GetLocalTime(&now);
                     char head[96];
