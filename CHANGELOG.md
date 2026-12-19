@@ -2,6 +2,10 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## Prochaine version
+
+- **Version expérimentale pour PengVIn (Linux natif)** : PengVIn fait tourner le même build du jeu sous Linux sans Wine et charge des mods natifs. Le mod se compile maintenant aussi pour lui, depuis les mêmes sources, avec `native-overlay/pengvin/build.sh` ; rien ne change pour Windows. Grande carte, mini-carte, menu `N`, synchronisation, téléportation et repères devraient marcher comme sous ViceHook. Testée sans le jeu seulement (un faux PengVIn ouvre le menu et vérifie le dessin, à chaque modification sur GitHub) : pas encore confirmée en jeu. Différences connues : la police est celle de PengVIn, et coller dans la recherche ne marche pas.
+
 ## 1.29 — 19 décembre 2026
 
 - **Mini-carte : les icônes du mod restent sur la carte quand on tourne la caméra** : le jeu déplace toute sa mini-carte sur le côté quand on tourne (jusqu'à une trentaine de pixels sur un écran de 1440 px de haut), et les icônes du mod restaient à la place de repos. Le mod suit maintenant ce mouvement : il lit la commande « regarder à gauche / à droite » du jeu (souris ou manette) et décale ses icônes de la même façon (`minimap_sway`, mesuré en jeu ; `0 0` le coupe). L'écart pendant une rotation passe d'environ 21 à 9 px.

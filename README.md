@@ -260,13 +260,14 @@ Les icônes de la mini-carte se changent dans `LeonidaMap\data\minimap_icons.txt
 - **Une touche fait deux choses à la fois avec [TrueKeys](https://github.com/FiveNine/truekeys)** : `N`, `C` et `Tab` servent aux deux mods, et le mod vous le rappelle une fois. Choisissez d'autres touches dans le menu, onglet Réglages (par exemple `F9`, `K` et `J`).
 - **Sous Linux (Proton)** : depuis la 1.26, la carte et le menu du mod devraient s'afficher. Il y manque une partie de Windows (DirectComposition), et le mod passe alors tout seul par une copie de son image, comme ViceHook. Pas encore confirmé sous Linux : dites-nous si ça marche ([signalement 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8)). Le suivi de la progression et les repères de la mini-carte (`minimap_blips=10` dans `LeonidaMap\LeonidaNativeMap.ini`, jeu fermé) y marchent déjà.
 - **Rien ne s'affiche** : vérifiez la ligne `Initializing LeonidaNativeMap` dans `mods\ViceHook.log` et le build du jeu (`1794606036` uniquement).
+- **Sous PengVIn (Linux natif)** : une version expérimentale du mod pour PengVIn se compile depuis les mêmes sources (`native-overlay/pengvin/build.sh`). Copiez `native-overlay/pengvin/dist/leonida-map-tracker` dans le dossier des mods de PengVIn et activez le mod dans l'onglet **Mods** du lanceur ; son dossier `LeonidaMap` (réglages, progression) est alors `.pengvin/data/leonida-map-tracker/LeonidaMap` dans ce dossier. Testée sans le jeu seulement : dites-nous si ça marche. Voir [native-overlay/pengvin/README.md](native-overlay/pengvin/README.md).
 
 ### Compatibilité
 
 | | |
 |---|---|
 | Jeu | build `1794606036` (Xbox Series 1.0.2.1) uniquement |
-| Environnement | VODKA avec ViceHook 0.10.0 ou 0.3.3 (testés). Devrait aussi fonctionner sur les autres ports qui ont cette version du jeu et ViceHook, mais ce n'est pas testé : [dites-nous si c'est le cas](https://github.com/dimouch-design/Leonida-Map-Tracker/issues) |
+| Environnement | VODKA avec ViceHook 0.10.0 ou 0.3.3 (testés). Devrait aussi fonctionner sur les autres ports qui ont cette version du jeu et ViceHook, mais ce n'est pas testé : [dites-nous si c'est le cas](https://github.com/dimouch-design/Leonida-Map-Tracker/issues). PengVIn (Linux natif) : version expérimentale, non testée en jeu |
 | Contrôles | clavier et souris ; manette pour parcourir la carte |
 | Autres mods | utilisé avec Kerosene et Dispatch Life sans conflit constaté ; touches communes avec TrueKeys (voir ci-dessus) |
 
@@ -420,13 +421,14 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 - **One key does two things with [TrueKeys](https://github.com/FiveNine/truekeys)**: `N`, `C` and `Tab` are used by both mods, and the mod tells you once. Pick other keys in the menu, Settings tab (for example `F9`, `K` and `J`).
 - **On Linux (Proton)**: since 1.26 the mod's map and menu should show. A part of Windows (DirectComposition) is missing there, so the mod copies its picture to a plain window instead, as ViceHook does. Not confirmed on Linux yet: tell us whether it works ([issue 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8)). Progress tracking and the minimap blips (`minimap_blips=10` in `LeonidaMap\LeonidaNativeMap.ini`, with the game closed) already work there.
 - **Nothing shows up**: check for the `Initializing LeonidaNativeMap` line in `mods\ViceHook.log` and the game build (`1794606036` only).
+- **On PengVIn (native Linux)**: an experimental build of the mod for PengVIn is made from the same sources (`native-overlay/pengvin/build.sh`). Copy `native-overlay/pengvin/dist/leonida-map-tracker` into PengVIn's mods folder and turn the mod on in the launcher's **Mods** tab; its `LeonidaMap` folder (settings, progress) is then `.pengvin/data/leonida-map-tracker/LeonidaMap` in that folder. Tested without the game only: tell us whether it works. See [native-overlay/pengvin/README.md](native-overlay/pengvin/README.md).
 
 ### Compatibility
 
 | | |
 |---|---|
 | Game | build `1794606036` (Xbox Series 1.0.2.1) only |
-| Environment | VODKA with ViceHook 0.10.0 or 0.3.3 (tested). Other ports with this build and ViceHook should work, [tell us if they do](https://github.com/dimouch-design/Leonida-Map-Tracker/issues) |
+| Environment | VODKA with ViceHook 0.10.0 or 0.3.3 (tested). Other ports with this build and ViceHook should work, [tell us if they do](https://github.com/dimouch-design/Leonida-Map-Tracker/issues). PengVIn (native Linux): experimental build, not tested in the game |
 | Controls | keyboard and mouse; controller to browse the map |
 | Other mods | used with Kerosene and Dispatch Life, no conflict seen; keys shared with TrueKeys (see above) |
 
@@ -439,6 +441,8 @@ On another build, the map display, the game sync and the blips switch themselves
 ### Building
 
 Visual Studio Build Tools 2022 (MSVC x64): run `build-fr\compile-local.cmd`, then `build-fr\leonida_native_verify.exe <installed LeonidaMap folder>`. See [LISEZMOI-FR.md](LISEZMOI-FR.md) (French) and [CHANGELOG.md](CHANGELOG.md).
+
+PengVIn build on Linux (g++ 12+ or clang++ 15+): `native-overlay/pengvin/build.sh`, then `native-overlay/pengvin/tests/smoke.sh`. See [native-overlay/pengvin/README.md](native-overlay/pengvin/README.md).
 
 ---
 
@@ -460,5 +464,6 @@ Leonida-Map-Tracker is an **unofficial derivative** of **LeonidaInteractiveMap 1
 - **Map data and the original icons**: [MapGenie](https://mapgenie.io/grand-theft-auto-6/maps/leonida) and [Gamersky](https://www.gamersky.com/tools/map/gta6/), as shipped by the original project. French texts are translations of MapGenie's descriptions.
 - **Idea of syncing with the game's own collectible ids, and the list of still-unnamed collectible ids**: [LootGoblinTracker](https://github.com/Matotoru/LootGoblinTracker) by Matotoru. None of its code is included.
 - **Runtime**: [ViceHook](https://github.com/0x000NULL/vicehook), [VODKA](https://github.com/skuza-oss/vodka).
+- **PengVIn build** (`native-overlay/pengvin`): its interface header `sdk/pengvin_mod.h` comes from PengVIn, **GPL-3.0-or-later** ([licenses/GPL-3.0.txt](licenses/GPL-3.0.txt)), so the Linux library built with it is distributed under GPL-3.0-or-later as a whole; the Windows `.asi` does not use it. `third_party/stb_image.h`: Sean Barrett, MIT or public domain.
 
 All map data, icons and artwork belong to their respective owners (MapGenie, Gamersky, Rockstar Games). Screenshots are from the author's own game, except the 100% tab and the three themes, drawn by the mod outside the game. This project contains no game files. It is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, MapGenie or Gamersky. Use at your own risk.

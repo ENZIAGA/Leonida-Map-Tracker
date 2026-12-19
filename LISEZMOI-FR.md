@@ -282,6 +282,19 @@ Lancé depuis la racine du dépôt, il compare aussi les textes aux relevés de 
 
 Le programme de vérification (`native-overlay/tests/test_verify.cpp`) contrôle la configuration, la projection (dont les cas ultralarges), la synchronisation caméra, les données françaises, le suivi de collecte, les fichiers de langue (lecture, repli sur l'anglais, contrôles des contributions, textes de la 1.4 inchangés en anglais, français et chinois, textes des marqueurs par langue), la table des objets du jeu (familles, ensembles, compteurs de catégorie), le rattrapage au chargement (correspondances apprises, familles et catégories entières), le choix des objets proches pour la mini-carte, les règles d'icônes et d'étiquettes, et un rendu Direct2D hors écran. Il ne modifie ni `progress.json` ni le `.ini`.
 
+### PengVIn (Linux natif, expérimental)
+
+PengVIn fait tourner le même build du jeu nativement sous Linux et charge des mods natifs (`.so`). `native-overlay/pengvin/` compile les sources de `native-overlay/src` **sans les modifier** contre des en-têtes Windows de remplacement (`include/`) et une couche qui fait avec l'interface de PengVIn ce que le mod demande à Windows et à ViceHook (`src/`) : le script de ViceHook devient une fibre de PengVIn, les natives passent par `natives.invoke`, les `__try` par `memory_ext.run_guarded`, la fenêtre du mod prend le focus exclusif de PengVIn quand le menu est ouvert, et chaque image Direct2D est enregistrée (triangles en pixels avec un bord d'un pixel qui s'efface, pour l'anticrénelage ; textes) puis dessinée par le rappel `overlay` de PengVIn.
+
+Prérequis : g++ 12 ou plus récent (ou clang++ 15).
+
+```sh
+native-overlay/pengvin/build.sh
+native-overlay/pengvin/tests/smoke.sh
+```
+
+Le dossier du mod est `native-overlay/pengvin/dist/leonida-map-tracker` (`mod.toml`, `libleonida_map_tracker.so`, `LeonidaMap/`). Le test lance le mod sans le jeu dans un faux PengVIn, ouvre le menu avec `N`, vérifie qu'il dessine, qu'il prend et rend le focus et qu'il s'arrête vite, et laisse l'image du menu dans `native-overlay/pengvin/build/smoke_menu.rgba`. La CI le compile et le lance sous Ubuntu à côté de la compilation Windows. Détails et licences (l'en-tête de PengVIn est sous GPL-3.0-or-later) : [native-overlay/pengvin/README.md](native-overlay/pengvin/README.md).
+
 ## Installer
 
 1. Fermer le jeu (le `.asi` est verrouillé tant qu'il tourne).
