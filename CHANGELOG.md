@@ -10,7 +10,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 - **Erreurs rattrapées** : une erreur inattendue arrête la partie du mod concernée, avec une ligne dans le journal, au lieu de faire tomber le jeu.
 - **Journal** : il n'écrit plus le chemin complet du dossier du mod, qui contenait le nom d'utilisateur Windows.
 - **Chinois complet** : les 122 textes qui manquaient (guide, onglet 100 %, touches, messages) sont traduits ; corrections bienvenues.
-- **Version PengVIn** : sans la protection des lectures mémoire de PengVIn, la mémoire du jeu n'est plus lue du tout (avant : lue sans protection) ; plus d'appel au jeu pendant l'arrêt ; aucune erreur ne sort vers PengVIn ; la police chinoise n'est cherchée qu'au premier caractère chinois ; un glyphe n'est plus placé deux fois ; compilée sur un système plus ancien avec sa bibliothèque C++, et livrée avec ses licences.
+- **Version PengVIn** : sans la protection des lectures mémoire de PengVIn, la mémoire du jeu n'est plus lue du tout (avant : lue sans protection) ; plus d'appel au jeu pendant l'arrêt ; aucune erreur ne sort vers PengVIn ; la police chinoise n'est cherchée qu'au premier caractère chinois ; un glyphe n'est plus placé deux fois ; livrée avec ses licences.
 - **Dépôt** : pas d'artefact compilé pour les pull requests, vérification de version entre `mod.toml` et le code, scripts d'import qui écrivent par fichier temporaire, icônes de Gamersky téléchargées en HTTPS seulement.
 
 ## 1.30 — 19 décembre 2026

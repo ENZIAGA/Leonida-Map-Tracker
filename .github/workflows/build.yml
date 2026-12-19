@@ -57,8 +57,7 @@ jobs:
   # The PengVIn (native Linux) build: the same sources against native-overlay/pengvin's stand-ins,
   # loaded by a stand-in for PengVIn that opens the menu without the game
   pengvin:
-    # A fixed, older system: the library then loads on the distributions of that age and newer
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
