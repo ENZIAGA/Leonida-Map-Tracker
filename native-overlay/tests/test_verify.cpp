@@ -1880,6 +1880,25 @@ int main(int argc, char** argv) {
         fs::remove(file);
         CHECK(again.load(file, 0) == Load::Absent && again.collected.empty());
 
+        // The file gone but its backup there (antivirus, sync): the backup is the progress again, and the
+        // next saves do not replace it with a nearly empty one. An empty or unreadable backup: a new player
+        put(bak, good);
+        CHECK(again.load(file, 0) == Load::Restored && again.collected.size() == 301 && get(bak) == good);
+        CHECK(full.load(file, 0) == Load::Read && full.collected == again.collected);
+        again.collected.insert("mg:5");
+        CHECK(again.save(file));
+        again.collected.insert("mg:6");
+        CHECK(again.save(file) && full.load(bak, 0) == Load::Read && full.collected.size() == 302);
+        fs::remove(file);
+        put(bak, good.substr(0, 1000));
+        CHECK(again.load(file, 0) == Load::Restored && again.collected.size() > 60 && again.collected.size() < 90);
+        for (const char* text : {"", "{\"collected\":[]}", "\x01\x02"}) {
+            fs::remove(file);
+            put(bak, text);
+            CHECK(again.load(file, 0) == Load::Absent && again.collected.empty() && !fs::exists(file));
+        }
+        fs::remove(bak);
+
         // Settings held at the start: neither read nor replaced with the defaults
         {
             const auto ini = dir / "test.ini";

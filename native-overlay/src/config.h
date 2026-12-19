@@ -129,8 +129,9 @@ struct Config {
 };
 
 // Absent: a new player. Damaged: what could be saved of it was, the damaged file is kept under another name.
+// Restored: the file was gone (antivirus, sync) but its backup was there, and is the progress again.
 // Locked: not read, so never written over before it could be.
-enum class ProgressLoad { Absent, Read, Damaged, Locked };
+enum class ProgressLoad { Absent, Read, Damaged, Locked, Restored };
 
 struct ProgressStore {
     std::unordered_set<std::string> collected;

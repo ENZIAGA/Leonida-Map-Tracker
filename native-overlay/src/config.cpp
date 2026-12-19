@@ -464,8 +464,19 @@ ProgressLoad ProgressStore::load(const std::filesystem::path& jsonPath, DWORD wa
 
     if (read == FileRead::Absent) {
         // Stopped in the middle of a save, between the old file and the new one. Without its
-        // temporary file it is a new installation, or a progress deleted on purpose.
-        if (readWholeFile(tmp, other, waitMs) != FileRead::Read) return ProgressLoad::Absent;
+        // temporary file, the file was taken away (antivirus, sync, by hand) and its backup is the progress:
+        // left there, the second save from now would replace it with a nearly empty one. Without a backup
+        // either it is a new installation, or a progress deleted on purpose (both files, as the README says).
+        if (readWholeFile(tmp, other, waitMs) != FileRead::Read) {
+            if (readWholeFile(bak, other, waitMs) != FileRead::Read) return ProgressLoad::Absent;
+            if (!parse(other, collected)) {
+                collected.clear();
+                salvage(other, collected);
+            }
+            if (collected.empty()) return ProgressLoad::Absent;
+            writeWholeFile(jsonPath, text());  // the .bak stays as it is
+            return ProgressLoad::Restored;
+        }
         if (!parse(other, collected)) {
             collected.clear();
             salvage(other, collected);

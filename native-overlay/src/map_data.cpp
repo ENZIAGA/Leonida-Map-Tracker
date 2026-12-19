@@ -363,6 +363,10 @@ bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
         progressNotice = progress.collected.empty() ? ProgressNotice::Lost : ProgressNotice::Recovered;
         progressRecovered = static_cast<int>(progress.collected.size());
         vh::log("Progress: progress.json was damaged, a copy of it was kept beside it; %d marker(s) recovered", progressRecovered);
+    } else if (read == ProgressLoad::Restored) {
+        progressNotice = ProgressNotice::Recovered;
+        progressRecovered = static_cast<int>(progress.collected.size());
+        vh::log("Progress: progress.json was gone, its backup progress.json.bak is taken back; %d marker(s) recovered", progressRecovered);
     } else if (read == ProgressLoad::Locked) {
         m_progressUnsaved = true;  // read, then saved, as soon as it can be
         vh::log("Progress: progress.json is held by another program, nothing is written over it");
