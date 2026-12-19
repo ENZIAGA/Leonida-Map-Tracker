@@ -55,7 +55,7 @@ struct Rect {
     float left = 0, top = 0, right = 0, bottom = 0;
 };
 
-// Laid out when drawn, with PengVIn's font and its measures
+// Laid out when drawn, with the mod's fonts (text.h), or PengVIn's font and its measures if they are missing
 struct TextBox {
     std::string utf8;
     Rect box;          // pixels
@@ -65,6 +65,7 @@ struct TextBox {
     bool wrap = true;
     bool ellipsis = false;
     bool clip = false;
+    bool bold = false;  // semibold and heavier
     float color[4] = {1, 1, 1, 1};  // straight alpha
 };
 

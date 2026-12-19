@@ -9,6 +9,7 @@
 #include <system_error>
 
 #include "pengvin.h"
+#include "text.h"
 
 BOOL DllMain(HMODULE module, DWORD reason, LPVOID reserved);  // dllmain.cpp
 
@@ -116,6 +117,10 @@ extern "C" __attribute__((visibility("default"))) bool LMAP_ENTRY_NAME(const pen
     std::error_code ec;
     std::filesystem::create_directories(dataDir / "LeonidaMap", ec);
     copyAssets(pathOf(host->mod_dir) / "LeonidaMap", dataDir / "LeonidaMap");
+    // Read from the mod's folder, not copied: PengVIn's font has only ASCII and a few symbols
+    if (!lmap_pv::text::loadFonts(pathOf(host->mod_dir) / "fonts")) {
+        lmap_pv::log(PENGVIN_LOG_WARN, "[LeonidaMap] fonts/NotoSans-Regular.ttf missing: text drawn with PengVIn's font, accents and symbols as ?");
+    }
     // The mod's folder is beside its .asi: here, the data folder
     lmap_pv::setModulePath(dataDir / "LeonidaNativeMap.asi");
     g_module = GetModuleHandleW(nullptr);

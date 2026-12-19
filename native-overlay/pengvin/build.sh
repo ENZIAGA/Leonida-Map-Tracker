@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the PengVIn (native Linux) version of the mod: native-overlay/src as it is, against the Windows
 # stand-ins of include/ and the layer in src/, as one shared library. Then lays out the mod's folder:
-#   dist/leonida-map-tracker/{mod.toml, libleonida_map_tracker.so, LeonidaMap/{data,icons}}
+#   dist/leonida-map-tracker/{mod.toml, libleonida_map_tracker.so, fonts, LeonidaMap/{data,icons}}
 # Usage: native-overlay/pengvin/build.sh [--debug]   (CXX picks the compiler, g++ by default)
 set -euo pipefail
 
@@ -76,4 +76,5 @@ mkdir -p "$dist/LeonidaMap"
 cp "$lib" "$dist/"
 cp "$here/mod.toml" "$dist/"
 cp -r "$root/assets/data" "$root/assets/icons" "$dist/LeonidaMap/"
+cp -r "$here/fonts" "$dist/"
 echo "Built $dist"

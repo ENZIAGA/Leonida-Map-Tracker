@@ -1,16 +1,20 @@
 // A stand-in for PengVIn that loads the built mod, runs its script and overlay for a few seconds without the
-// game, opens the menu with its key and saves what the overlay drew (meshes, pictures, text as boxes) as a
-// raw RGBA picture. Checks: the entry point takes the host, the overlay window comes up, the menu draws and
-// takes PengVIn's input focus, and the mod stops cleanly.
+// game, opens the menu with its key and saves what the overlay drew (meshes, pictures, the mod's glyphs; PengVIn's
+// text as boxes) as a raw RGBA picture. Checks: the entry point takes the host, the overlay window comes up, the
+// menu draws its text with the mod's fonts, every character has a glyph (Chinese ones only if fc-match finds a CJK
+// font), the menu takes PengVIn's input focus, and the mod stops cleanly.
 // Usage: smoke_host <mod folder> <data folder> <picture out.rgba>   (the picture is 1920x1080)
 #include <dlfcn.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
+#include <cerrno>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <map>
@@ -135,7 +139,7 @@ std::map<uint32_t, Canvas> g_canvases;
 uint32_t g_nextCanvas = 1;
 std::vector<float> g_pixels(static_cast<size_t>(kW) * kH * 4);  // straight RGBA over the "game"
 std::vector<std::array<float, 4>> g_clips;
-int g_meshes = 0, g_texts = 0, g_textured = 0;
+int g_meshes = 0, g_texts = 0, g_textured = 0, g_glyphMeshes = 0;
 
 void blend(int x, int y, const float c[4]) {
     float* p = &g_pixels[(static_cast<size_t>(y) * kW + x) * 4];
@@ -169,6 +173,7 @@ void drawMesh(uintptr_t, uint32_t canvas, const pengvin_mesh_vertex_t* v, size_t
         if (it == g_canvases.end()) return;
         tex = &it->second;
         ++g_textured;
+        if (tex->w == 1024 && tex->h == 1024) ++g_glyphMeshes;  // the mod's glyph atlas
     }
     for (size_t t = 0; t + 2 < count; t += 3) {
         const pengvin_mesh_vertex_t& a = v[idx[t]];
@@ -235,7 +240,7 @@ int32_t canvasUpdate(uintptr_t, uint32_t id, const uint8_t* rgba, size_t len, ui
     auto it = g_canvases.find(id);
     if (it == g_canvases.end() || stride != it->second.w * 4 || len < it->second.rgba.size()) return -1;
     std::memcpy(it->second.rgba.data(), rgba, it->second.rgba.size());
-    return 0;
+    return 1;  // as PengVIn: nonzero when done
 }
 void canvasDestroy(uintptr_t, uint32_t id) { g_canvases.erase(id); }
 
@@ -246,12 +251,30 @@ void clearPicture() {
         g_pixels[i] = g_pixels[i + 1] = g_pixels[i + 2] = light ? 0.45f : 0.35f;
         g_pixels[i + 3] = 1;
     }
-    g_meshes = g_texts = g_textured = 0;
+    g_meshes = g_texts = g_textured = g_glyphMeshes = 0;
 }
 
 // ---------------------------------------------------------------- the rest of the host
 
-void hostLog(uintptr_t, pengvin_log_level_t level, pengvin_utf8_t msg) { std::printf("[log %u] %s\n", level, str(msg).c_str()); }
+// Characters no font has, Chinese ones apart; Chinese ones count only if a CJK font was found
+std::atomic<int> g_missingGlyphs{0}, g_missingCjk{0};
+std::atomic<bool> g_noCjkFont{false};
+
+bool isCjk(unsigned long cp) {
+    return (cp >= 0x2E80 && cp <= 0x9FFF) || (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0xFE30 && cp <= 0xFE4F) ||
+           (cp >= 0xFF00 && cp <= 0xFFEF) || cp >= 0x20000;
+}
+
+void hostLog(uintptr_t, pengvin_log_level_t level, pengvin_utf8_t msg) {
+    const std::string text = str(msg);
+    std::printf("[log %u] %s\n", level, text.c_str());
+    if (text.find("no CJK font found") != std::string::npos) g_noCjkFont = true;
+    const size_t at = text.find("no font has U+");
+    if (at != std::string::npos) {
+        const unsigned long cp = std::strtoul(text.c_str() + at + 14, nullptr, 16);
+        ++(isCjk(cp) ? g_missingCjk : g_missingGlyphs);
+    }
+}
 void hostToast(uintptr_t, pengvin_utf8_t msg, uint32_t) { std::printf("[toast] %s\n", str(msg).c_str()); }
 bool nativeExists(uint64_t) { return false; }
 bool nativeInvoke(uint64_t, const uint64_t*, size_t, uint64_t* results, size_t cap) {
@@ -271,9 +294,32 @@ bool playPcm(uintptr_t, uint32_t, uint32_t rate, uint16_t channels, const float*
     return true;
 }
 void clipStop(uintptr_t, uint32_t) {}
-int32_t runProgram(uintptr_t, const pengvin_program_run_t* run, pengvin_program_started_t*) {
-    std::printf("[program] %s (refused in the test)\n", run->argv[0]);
-    return 38;  // ENOSYS
+// Only fc-match runs, with which the mod looks for a CJK font; anything else is refused
+int32_t runProgram(uintptr_t, const pengvin_program_run_t* run, pengvin_program_started_t* started) {
+    if (std::strcmp(run->argv[0], "fc-match") != 0) {
+        std::printf("[program] %s (refused in the test)\n", run->argv[0]);
+        return 38;  // ENOSYS
+    }
+    int out[2];
+    if (pipe(out) != 0) return errno;
+    const pid_t pid = fork();
+    if (pid == 0) {
+        dup2(out[1], 1);
+        close(out[0]);
+        close(out[1]);
+        execvp(run->argv[0], const_cast<char* const*>(run->argv));
+        _exit(127);
+    }
+    const int err = errno;
+    close(out[1]);
+    if (pid < 0) {
+        close(out[0]);
+        return err;
+    }
+    started->pid = static_cast<uint32_t>(pid);
+    started->output = out[0];
+    started->errors = -1;
+    return 0;
 }
 
 int failures = 0;
@@ -367,8 +413,10 @@ int main(int argc, char** argv) {
     for (int i = 0; i < 30; ++i) frame();  // icons and text settle
     check(g_focus, "the open menu holds PengVIn's input focus");
     check(g_meshes > 0, "the menu draws shapes");
-    check(g_texts > 0, "the menu draws text");
-    std::printf("last frame: %d meshes (%d with a picture), %d texts, %zu canvases\n", g_meshes, g_textured, g_texts, g_canvases.size());
+    check(g_glyphMeshes > 0, "the menu draws text with the mod's glyph atlas");
+    check(g_texts == 0, "no text goes through PengVIn's font");
+    std::printf("last frame: %d meshes (%d with a picture, %d of text), %d texts, %zu canvases\n", g_meshes, g_textured, g_glyphMeshes,
+                g_texts, g_canvases.size());
 
     if (FILE* f = std::fopen(argv[3], "wb")) {
         std::vector<uint8_t> bytes(g_pixels.size());
@@ -407,6 +455,9 @@ int main(int argc, char** argv) {
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     std::printf("shutdown took %.0f ms\n", ms);
     check(ms < 1500, "the mod stops quickly");
+    check(g_missingGlyphs == 0, "every character drawn has a glyph");
+    if (g_noCjkFont) std::printf("no CJK font: %d Chinese character(s) without a glyph not counted\n", g_missingCjk.load());
+    else check(g_missingCjk == 0, "every Chinese character drawn has a glyph");
     std::printf("%s\n", failures ? "SMOKE TEST FAILED" : "smoke test passed");
     std::fflush(stdout);
     std::_Exit(failures ? 1 : 0);  // the cancelled script's thread stays parked: no unloading here

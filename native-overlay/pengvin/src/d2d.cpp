@@ -741,6 +741,7 @@ void ID2D1RenderTarget::DrawText(const wchar_t* text, UINT32 length, IDWriteText
     box.wrap = format->wrap;
     box.ellipsis = format->ellipsis;
     box.clip = (options & D2D1_DRAW_TEXT_OPTIONS_CLIP) != 0;
+    box.bold = format->weight >= DWRITE_FONT_WEIGHT_SEMI_BOLD;
     const D2D1_COLOR_F c = colorOf(brush);
     box.color[0] = c.r;
     box.color[1] = c.g;

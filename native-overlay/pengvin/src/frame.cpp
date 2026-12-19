@@ -1,5 +1,6 @@
 // The overlay window's last frame, drawn on every PengVIn overlay frame while the window is shown: triangles
-// with draw_mesh, pictures through canvases made when first drawn, text laid out with PengVIn's font.
+// with draw_mesh, pictures through canvases made when first drawn, text laid out with the mod's fonts (text.h),
+// or with PengVIn's font if they are missing.
 #include <windows.h>
 
 #include <algorithm>
@@ -14,6 +15,7 @@
 
 #include "frame.h"
 #include "pengvin.h"
+#include "text.h"
 
 using lmap_d2d::Frame;
 using lmap_d2d::Level;
@@ -90,7 +92,7 @@ uint32_t canvasFor(const pengvin_overlay_t* s, const std::shared_ptr<const Level
     const size_t bytes = level->rgba.size();
     makeRoom(s, bytes);
     const uint32_t id = s->canvas_create(s->ctx, level->width, level->height);
-    if (id == 0 || s->canvas_update(s->ctx, id, level->rgba.data(), bytes, level->width * 4) != 0) {
+    if (id == 0 || s->canvas_update(s->ctx, id, level->rgba.data(), bytes, level->width * 4) == 0) {  // nonzero when done
         if (id && s->canvas_destroy) s->canvas_destroy(s->ctx, id);
         if (!std::exchange(g_canvasRefused, true)) {
             lmap_pv::log(PENGVIN_LOG_WARN, "[LeonidaMap] PengVIn refused a picture of " + std::to_string(level->width) + "x" +
@@ -113,24 +115,28 @@ struct Line {
 
 struct Layout {
     std::vector<Line> lines;
-    float scale = 1;
+    float size = 1;  // the em in output pixels with the mod's fonts, else PengVIn's scale
     float lineHeight = 0;
 };
 
-std::unordered_map<std::string, float> g_widths;  // text + scale -> width
+std::unordered_map<std::string, float> g_widths;  // text + size + bold -> width
 std::unordered_map<std::string, Layout> g_layouts;
-float g_unitLine = 0;  // line height at scale 1
+float g_unitLine = 0;  // line height at scale 1, with PengVIn's font
 float g_measuredFor = 0;
+std::vector<pengvin_mesh_vertex_t> g_glyphVertices;
+std::vector<uint32_t> g_glyphIndices;
 
-float measure(const pengvin_overlay_t* s, const std::string& text, float scale) {
+float measure(const pengvin_overlay_t* s, const std::string& text, float size, bool bold) {
     if (text.empty()) return 0;
     std::string key = text;
     key.push_back('\0');
-    key.append(reinterpret_cast<const char*>(&scale), sizeof(scale));
+    key.append(reinterpret_cast<const char*>(&size), sizeof(size));
+    key.push_back(bold ? 'b' : 'r');
     auto it = g_widths.find(key);
     if (it != g_widths.end()) return it->second;
     float w = 0, h = 0;
-    s->measure(s->ctx, lmap_pv::utf8(text), scale, &w, &h);
+    if (lmap_pv::text::loaded()) w = lmap_pv::text::width(text, size, bold);
+    else s->measure(s->ctx, lmap_pv::utf8(text), size, &w, &h);
     if (g_widths.size() > 20000) g_widths.clear();
     g_widths.emplace(std::move(key), w);
     return w;
@@ -146,13 +152,13 @@ std::vector<size_t> codePoints(const std::string& s) {
 }
 
 // The longest start of `text` that fits in `width` with "…" after it
-std::string ellipsize(const pengvin_overlay_t* s, const std::string& text, float scale, float width) {
+std::string ellipsize(const pengvin_overlay_t* s, const std::string& text, float size, bool bold, float width) {
     const std::vector<size_t> at = codePoints(text);
     size_t lo = 0, hi = at.size();
     while (lo < hi) {
         const size_t mid = (lo + hi + 1) / 2;
         const size_t end = mid < at.size() ? at[mid] : text.size();  // the first `mid` code points
-        if (measure(s, text.substr(0, end) + "\u2026", scale) <= width) lo = mid;
+        if (measure(s, text.substr(0, end) + "\u2026", size, bold) <= width) lo = mid;
         else hi = mid - 1;
     }
     const size_t end = lo < at.size() ? at[lo] : text.size();
@@ -162,12 +168,12 @@ std::string ellipsize(const pengvin_overlay_t* s, const std::string& text, float
 }
 
 // Words to lines no wider than `width`; a word wider than that is cut between characters
-void wrapParagraph(const pengvin_overlay_t* s, const std::string& para, float scale, float width, std::vector<Line>& out) {
+void wrapParagraph(const pengvin_overlay_t* s, const std::string& para, float size, bool bold, float width, std::vector<Line>& out) {
     std::string line;
     size_t i = 0;
     const size_t linesBefore = out.size();  // `out` holds the lines of the paragraphs before too
     auto flush = [&] {
-        out.push_back({line, measure(s, line, scale)});
+        out.push_back({line, measure(s, line, size, bold)});
         line.clear();
     };
     while (i <= para.size()) {
@@ -175,9 +181,9 @@ void wrapParagraph(const pengvin_overlay_t* s, const std::string& para, float sc
         if (end == std::string::npos) end = para.size();
         const std::string word = para.substr(i, end - i);
         const std::string candidate = line.empty() ? word : line + " " + word;
-        if (measure(s, candidate, scale) <= width || (line.empty() && word.empty())) {
+        if (measure(s, candidate, size, bold) <= width || (line.empty() && word.empty())) {
             line = candidate;
-        } else if (!line.empty() && measure(s, word, scale) <= width) {
+        } else if (!line.empty() && measure(s, word, size, bold) <= width) {
             flush();
             line = word;
         } else {
@@ -186,7 +192,7 @@ void wrapParagraph(const pengvin_overlay_t* s, const std::string& para, float sc
             const std::vector<size_t> at = codePoints(word);
             for (size_t k = 0; k < at.size(); ++k) {
                 const std::string ch = word.substr(at[k], (k + 1 < at.size() ? at[k + 1] : word.size()) - at[k]);
-                if (!line.empty() && measure(s, line + ch, scale) > width) flush();
+                if (!line.empty() && measure(s, line + ch, size, bold) > width) flush();
                 line += ch;
             }
         }
@@ -195,22 +201,28 @@ void wrapParagraph(const pengvin_overlay_t* s, const std::string& para, float sc
     if (!line.empty() || out.size() == linesBefore) flush();
 }
 
-const Layout& layoutOf(const pengvin_overlay_t* s, const TextBox& t) {
-    const float width = t.box.right - t.box.left;
-    // About the height of Segoe UI's line, which the mod's boxes are made for
-    const float scale = std::clamp(t.sizePx * 1.3f / std::max(g_unitLine, 1.0f), 0.25f, 16.0f);
+// With the mod's fonts, in output pixels; with PengVIn's, in the frame's
+const Layout& layoutOf(const pengvin_overlay_t* s, const TextBox& t, float sx, float sy) {
+    const bool own = lmap_pv::text::loaded();
+    const float width = (t.box.right - t.box.left) * (own ? sx : 1.0f);
+    // PengVIn's font: about the height of Segoe UI's line, which the mod's boxes are made for
+    const float size = own ? t.sizePx * sy : std::clamp(t.sizePx * 1.3f / std::max(g_unitLine, 1.0f), 0.25f, 16.0f);
     std::string key = t.utf8;
     key.push_back('\0');
-    const float parts[2] = {scale, t.wrap ? std::round(width) : (t.ellipsis ? std::round(width) : -1.0f)};
+    const float parts[3] = {size, t.wrap ? std::round(width) : (t.ellipsis ? std::round(width) : -1.0f), t.bold ? 1.0f : 0.0f};
     key.append(reinterpret_cast<const char*>(parts), sizeof(parts));
     auto it = g_layouts.find(key);
     if (it != g_layouts.end()) return it->second;
 
     Layout layout;
-    layout.scale = scale;
-    float w = 0, h = 0;
-    s->measure(s->ctx, PENGVIN_UTF8_LIT("Ag"), scale, &w, &h);
-    layout.lineHeight = h;
+    layout.size = size;
+    if (own) {
+        layout.lineHeight = lmap_pv::text::lineHeight(size);
+    } else {
+        float w = 0, h = 0;
+        s->measure(s->ctx, PENGVIN_UTF8_LIT("Ag"), size, &w, &h);
+        layout.lineHeight = h;
+    }
     size_t start = 0;
     while (start <= t.utf8.size()) {
         size_t end = t.utf8.find('\n', start);
@@ -218,12 +230,12 @@ const Layout& layoutOf(const pengvin_overlay_t* s, const TextBox& t) {
         std::string para = t.utf8.substr(start, end - start);
         if (!para.empty() && para.back() == '\r') para.pop_back();
         if (t.wrap && width > 0) {
-            wrapParagraph(s, para, scale, width, layout.lines);
+            wrapParagraph(s, para, size, t.bold, width, layout.lines);
         } else {
-            float lw = measure(s, para, scale);
+            float lw = measure(s, para, size, t.bold);
             if (t.ellipsis && width > 0 && lw > width) {
-                para = ellipsize(s, para, scale, width);
-                lw = measure(s, para, scale);
+                para = ellipsize(s, para, size, t.bold, width);
+                lw = measure(s, para, size, t.bold);
             }
             layout.lines.push_back({para, lw});
         }
@@ -233,9 +245,45 @@ const Layout& layoutOf(const pengvin_overlay_t* s, const TextBox& t) {
     return g_layouts.emplace(std::move(key), std::move(layout)).first->second;
 }
 
+// With the mod's fonts: the box's glyphs as one mesh on the atlas
+void drawGlyphs(const pengvin_overlay_t* s, const TextBox& t, float sx, float sy) {
+    if (!s->draw_mesh) return;
+    const Layout& layout = layoutOf(s, t, sx, sy);
+    const float left = t.box.left * sx, right = t.box.right * sx, top = t.box.top * sy, bottom = t.box.bottom * sy;
+    const float total = layout.lineHeight * static_cast<float>(layout.lines.size());
+    float first = top;
+    if (t.paragraph == 1) first += (bottom - top - total) * 0.5f;
+    else if (t.paragraph == 2) first = bottom - total;
+    // Twice if the atlas filled up on the way: its first glyphs are gone then
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        g_glyphVertices.clear();
+        g_glyphIndices.clear();
+        bool cleared = false;
+        float y = first;
+        for (const Line& line : layout.lines) {
+            if (!line.text.empty()) {
+                const float x = t.align == 1 ? (left + right - line.width) * 0.5f : t.align == 2 ? right - line.width : left;
+                cleared |= lmap_pv::text::appendLine(g_glyphVertices, g_glyphIndices, line.text, x, y, layout.size, t.bold, t.color);
+            }
+            y += layout.lineHeight;
+        }
+        if (!cleared) break;
+    }
+    if (g_glyphIndices.empty()) return;
+    const uint32_t atlas = lmap_pv::text::atlasCanvas(s);
+    if (atlas == 0) return;
+    if (t.clip && s->push_clip) s->push_clip(s->ctx, left, top, right - left, bottom - top);
+    s->draw_mesh(s->ctx, atlas, g_glyphVertices.data(), g_glyphVertices.size(), g_glyphIndices.data(), g_glyphIndices.size());
+    if (t.clip && s->pop_clip) s->pop_clip(s->ctx);
+}
+
 void drawText(const pengvin_overlay_t* s, const TextBox& t, float sx, float sy) {
+    if (lmap_pv::text::loaded()) {
+        drawGlyphs(s, t, sx, sy);
+        return;
+    }
     if (!s->text || !s->measure) return;
-    const Layout& layout = layoutOf(s, t);
+    const Layout& layout = layoutOf(s, t, sx, sy);
     const float total = layout.lineHeight * static_cast<float>(layout.lines.size());
     const float boxH = t.box.bottom - t.box.top;
     float y = t.box.top;
@@ -245,7 +293,7 @@ void drawText(const pengvin_overlay_t* s, const TextBox& t, float sx, float sy) 
     if (t.clip && s->push_clip) s->push_clip(s->ctx, t.box.left * sx, t.box.top * sy, (t.box.right - t.box.left) * sx, boxH * sy);
     for (const Line& line : layout.lines) {
         if (!line.text.empty()) {
-            s->text(s->ctx, x * sx, y * sy, lmap_pv::utf8(line.text), layout.scale, t.color[0], t.color[1], t.color[2], t.color[3], t.align);
+            s->text(s->ctx, x * sx, y * sy, lmap_pv::utf8(line.text), layout.size, t.color[0], t.color[1], t.color[2], t.color[3], t.align);
         }
         y += layout.lineHeight;
     }
@@ -274,7 +322,10 @@ void drawOverlay(const pengvin_overlay_t* s) {
     setOutputSize(static_cast<int>(s->width), static_cast<int>(s->height));
     signalFrame();
     ++g_frameNo;
-    if (g_dropCanvases.exchange(false)) dropAllCanvases(s);
+    if (g_dropCanvases.exchange(false)) {
+        dropAllCanvases(s);
+        lmap_pv::text::dropAtlas(s);
+    }
     if (!overlayShown()) return;
     std::shared_ptr<const Frame> frame;
     {
@@ -283,7 +334,7 @@ void drawOverlay(const pengvin_overlay_t* s) {
     }
     if (!frame || frame->width <= 0 || frame->height <= 0) return;
 
-    if (s->measure && g_measuredFor != s->height) {  // PengVIn's font follows the picture's height
+    if (!lmap_pv::text::loaded() && s->measure && g_measuredFor != s->height) {  // PengVIn's font follows the picture's height
         g_measuredFor = s->height;
         float w = 0;
         s->measure(s->ctx, PENGVIN_UTF8_LIT("Ag"), 1.0f, &w, &g_unitLine);
