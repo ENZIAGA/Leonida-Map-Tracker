@@ -45,7 +45,9 @@ jobs:
           leonida_native_verify.exe ..\assets || exit /b 1
           leonida_no_graphics_verify.exe ..\assets || exit /b 1
 
+      # Not for a pull request: a binary nobody has reviewed is not offered from the official repository
       - name: Keep the built mod
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: LeonidaNativeMap
@@ -55,7 +57,8 @@ jobs:
   # The PengVIn (native Linux) build: the same sources against native-overlay/pengvin's stand-ins,
   # loaded by a stand-in for PengVIn that opens the menu without the game
   pengvin:
-    runs-on: ubuntu-latest
+    # A fixed, older system: the library then loads on the distributions of that age and newer
+    runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -67,6 +70,7 @@ jobs:
         run: native-overlay/pengvin/tests/smoke.sh
 
       - name: Keep the built mod
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: leonida-map-tracker-pengvin

@@ -7,20 +7,14 @@ on:
       - "assets/data/lang/**"
       - "assets/data/markers.*.json"
       - "assets/data/mapgenie.json"
-      - "scripts/check_translations.py"
-      - "scripts/make_marker_template.py"
-      - "scripts/split_marker_texts.py"
-      - "scripts/tests/**"
+      - "scripts/**"
       - ".github/workflows/translations.yml"
   push:
     paths:
       - "assets/data/lang/**"
       - "assets/data/markers.*.json"
       - "assets/data/mapgenie.json"
-      - "scripts/check_translations.py"
-      - "scripts/make_marker_template.py"
-      - "scripts/split_marker_texts.py"
-      - "scripts/tests/**"
+      - "scripts/**"
       - ".github/workflows/translations.yml"
 
 permissions:

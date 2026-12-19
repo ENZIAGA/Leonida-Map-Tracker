@@ -7,6 +7,14 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
+
+# One version for both builds: mod.toml's must be the one the mod announces (update_check.h)
+toml_version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$here/mod.toml")"
+code_version="$(sed -n 's/.*kVersion\[\] = "\(.*\)";/\1/p' "$root/native-overlay/src/update_check.h")"
+if [[ -z "$toml_version" || "$toml_version" != "$code_version" ]]; then
+    echo "error: mod.toml has version \"$toml_version\", update_check.h has \"$code_version\"" >&2
+    exit 1
+fi
 out="$here/build"
 dist="$here/dist/leonida-map-tracker"
 cxx="${CXX:-g++}"
@@ -61,7 +69,8 @@ done
 lib="$out/libleonida_map_tracker.so"
 # libstdc++'s templates are made visible by its headers: only the entry point leaves the library
 printf '{ global: pengvin_mod_entry; local: *; };\n' > "$out/exports.map"
-"$cxx" -shared -o "$lib" "${objs[@]}" -Wl,-z,defs -Wl,--as-needed -Wl,--version-script="$out/exports.map" "${linkextra[@]}" -lpthread
+# The C++ runtime inside the library: it then loads on a system with an older libstdc++ than the build's
+"$cxx" -shared -o "$lib" "${objs[@]}" -static-libstdc++ -static-libgcc -Wl,-z,defs -Wl,--as-needed -Wl,--version-script="$out/exports.map" "${linkextra[@]}" -lpthread
 (( debug )) || { strip --strip-unneeded "$lib" 2>/dev/null || true; }
 
 exported="$(nm -D --defined-only "$lib" | awk '$2 ~ /^[TDBVW]$/ {print $3}')"
@@ -77,4 +86,8 @@ cp "$lib" "$dist/"
 cp "$here/mod.toml" "$dist/"
 cp -r "$root/assets/data" "$root/assets/icons" "$dist/LeonidaMap/"
 cp -r "$here/fonts" "$dist/"
+# The library is GPL-3.0-or-later as a whole (sdk/pengvin_mod.h): its texts go with it
+mkdir -p "$dist/licenses"
+cp "$root/LICENSE" "$dist/"
+cp "$root/licenses/"*.txt "$dist/licenses/"
 echo "Built $dist"

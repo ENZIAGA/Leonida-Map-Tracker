@@ -1,2 +1,7 @@
 * text=auto
 *.cmd text eol=crlf
+# Run by bash, also from an archive made on Windows
+*.sh text eol=lf
+*.ttf binary
+*.png binary
+*.webp binary

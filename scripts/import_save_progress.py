@@ -19,9 +19,11 @@ Without --apply nothing is written. Run it with the game closed.
 import argparse
 import collections
 import json
+import os
 import math
 import re
 import shutil
+import time
 from pathlib import Path
 
 import sys
@@ -141,12 +143,15 @@ def main():
     if not new:
         print("nothing to add")
         return
-    backup = progress_path.with_name(progress_path.name + ".before-save-import.bak")
-    if not backup.exists():
-        shutil.copy2(progress_path, backup)
+    # A copy for each import (the time in its name), then the new file written beside it and swapped in:
+    # an interrupted write leaves the old progress whole
+    backup = progress_path.with_name(progress_path.name + ".before-save-import-%s.bak" % time.strftime("%Y%m%d-%H%M%S"))
+    shutil.copy2(progress_path, backup)
     collected += ["mg:%d" % marker["id"] for _rule, _label, marker in new]
     progress["collected"] = collected
-    progress_path.write_text(json.dumps(progress, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    temporary = progress_path.with_name(progress_path.name + ".tmp")
+    temporary.write_text(json.dumps(progress, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    os.replace(temporary, progress_path)
     print("written: %d keys added, backup at %s" % (len(new), backup))
 
 

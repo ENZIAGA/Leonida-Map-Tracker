@@ -2,8 +2,8 @@
 
 Some tracker plugins announce every item the game reports as found, as JSON datagrams on
 UDP 127.0.0.1:8766 ({"type":"progress_update","item_hash":"0x...",...}), when a save loads.
-The mod listens to that feed itself; this script does the same from a capture of it (one
-JSON object per line), for a one-off catch-up with the game closed:
+The mod no longer listens to it (since 1.4 it asks the game itself); this script reads a capture
+of that feed (one JSON object per line), for a one-off catch-up with the game closed:
 
   1. read the capture,
   2. look every announced id up in data/game_items.txt (direct items, and sets once complete),
@@ -16,7 +16,9 @@ in memory and would overwrite the file on its next save.
 import argparse
 import collections
 import json
+import os
 import shutil
+import time
 import sys
 from pathlib import Path
 
@@ -89,11 +91,14 @@ def main():
     if not new:
         print("nothing to add")
         return
-    backup = progress_path.with_name(progress_path.name + ".before-game-import.bak")
-    if not backup.exists():
-        shutil.copy2(progress_path, backup)
+    # A copy for each import (the time in its name), then the new file written beside it and swapped in:
+    # an interrupted write leaves the old progress whole
+    backup = progress_path.with_name(progress_path.name + ".before-game-import-%s.bak" % time.strftime("%Y%m%d-%H%M%S"))
+    shutil.copy2(progress_path, backup)
     progress["collected"] = collected + new
-    progress_path.write_text(json.dumps(progress, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    temporary = progress_path.with_name(progress_path.name + ".tmp")
+    temporary.write_text(json.dumps(progress, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    os.replace(temporary, progress_path)
     print("written: %d keys added, backup at %s" % (len(new), backup))
 
 

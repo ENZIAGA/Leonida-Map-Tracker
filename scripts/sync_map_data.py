@@ -113,6 +113,8 @@ def sync_gamersky(out_dir: Path, cal: dict) -> dict:
             icon_url = (c.get("iconUrl") or "").strip()
             if icon_url.startswith("//"):
                 icon_url = "https:" + icon_url
+            if icon_url and not icon_url.startswith("https://"):
+                icon_url = ""  # only fetched over HTTPS, whatever the answer says
             if icon_url:
                 icon_urls[str(cid)] = icon_url
             entry = {
