@@ -331,6 +331,8 @@ Désactivés par défaut, à activer dans `LeonidaNativeMap.ini` le temps d'une 
 ## Contributeurs
 
 - [Mathieux83](https://github.com/Mathieux83) (Star_Lore) : affichage plus rapide de la grande carte ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4), [pull request 6](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/6)), départ de la carte plus doux et zoom sans à-coups ([signalement 5](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/5)) et installation avec VISE ([signalement 2](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/2)).
+- [Logard0](https://github.com/Logard0) : téléportation plus sûre, délai de synchronisation automatique, interface en russe et lecture de la caméra de la mini-carte (1.27), repris de [Leonida-Map-Tracker-3D](https://github.com/Logard0/Leonida-Map-Tracker-3D).
+- [mario-ttide](https://github.com/mario-ttide) : la version PengVIn, le mod en mod Linux natif ([pull request 13](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/13)).
 
 ## Non versionné
 

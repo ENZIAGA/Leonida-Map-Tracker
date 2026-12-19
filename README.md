@@ -450,6 +450,7 @@ PengVIn build on Linux (g++ 12+ or clang++ 15+): `native-overlay/pengvin/build.s
 
 - [Mathieux83](https://github.com/Mathieux83) (Star_Lore): faster pause map rendering ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4), [pull request 6](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/6)), smoother start of the map and smoother zoom ([issue 5](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/5)) and the VISE install instructions ([issue 2](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/2)).
 - [Logard0](https://github.com/Logard0): safer teleport, automatic sync delay, Russian interface and the reading of the minimap's camera (1.27), adapted from [Leonida-Map-Tracker-3D](https://github.com/Logard0/Leonida-Map-Tracker-3D).
+- [mario-ttide](https://github.com/mario-ttide): the PengVIn build, the mod as a native Linux mod ([pull request 13](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/13)).
 
 ## Licences and credits
 
