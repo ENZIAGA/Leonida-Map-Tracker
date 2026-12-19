@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Loads the built mod (build.sh first) into tests/smoke_host.cpp, a stand-in for PengVIn, and runs it without
+# the game. The menu as the overlay drew it is left in build/smoke_menu.rgba (1920x1080 RGBA).
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+out="$here/build"
+"${CXX:-g++}" -std=c++20 -O1 -g -I"$here/sdk" "$here/tests/smoke_host.cpp" -o "$out/smoke_host" -ldl -lpthread
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+data="$tmp/données"  # a folder name beyond ASCII, as players' homes may have
+mkdir "$data"
+timeout 120 "$out/smoke_host" "$here/dist/leonida-map-tracker" "$data" "$out/smoke_menu.rgba"
