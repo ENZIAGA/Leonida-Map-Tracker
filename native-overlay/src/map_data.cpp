@@ -73,7 +73,7 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
     // file only: the full path holds the Windows user name, and players paste this log in their reports
     std::string text;
     const FileRead read = readWholeFile(path, text, 2000);
-    const std::string name = MapDataStore::wideToUtf8(path.filename().wstring());
+    const std::string name = MapDataStore::pathToUtf8(path.filename());
     if (read != FileRead::Read) {
         vh::log(read == FileRead::Absent ? "Data file not found: %s" : "Data file held by another program: %s", name.c_str());
         return false;

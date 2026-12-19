@@ -237,6 +237,11 @@ public:
 
     static std::wstring utf8ToWide(const std::string& s);
     static std::string wideToUtf8(const std::wstring& w);
+    // A path as UTF-8 text, for the log: never throws (wstring() can, on Linux, for a name beyond ASCII)
+    static std::string pathToUtf8(const std::filesystem::path& p) {
+        const auto text = p.u8string();
+        return std::string(text.begin(), text.end());
+    }
     static std::string toLowerAscii(const std::string& s);
 
 private:
