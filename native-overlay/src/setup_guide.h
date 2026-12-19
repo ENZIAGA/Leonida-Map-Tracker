@@ -171,7 +171,7 @@ inline std::vector<SetupChoice> setupChoices(OverlayAppState& st) {
             for (int n : {5, 10, 20}) out.push_back({std::to_wstring(n), st.cfg.minimapBlips == n});
             break;
         case SetupStep::Sync:
-            out = {{tr("setup.sync.auto"), st.cfg.autoSync}, {tr("setup.sync.fixed"), !st.cfg.autoSync}};
+            out = {{tr("setup.sync.auto"), st.cfg.autoSync}, {showDelayKeys(tr("setup.sync.fixed")), !st.cfg.autoSync}};
             break;
         case SetupStep::Sound:
             out = {{tr("ui.on_2"), st.cfg.collectSound}, {tr("ui.off"), !st.cfg.collectSound}};

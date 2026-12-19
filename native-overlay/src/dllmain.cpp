@@ -25,7 +25,9 @@ namespace {
 
 HMODULE g_module = nullptr;
 lmap::SharedBridge g_bridge;
-lmap::OverlayWindow g_overlay;
+// Never destroyed: when the game ends, Windows has already stopped the overlay thread, maybe in the middle of
+// a draw, and releasing its graphics objects then (under the loader lock) can hang or crash the game on exit
+lmap::OverlayWindow& g_overlay = *new lmap::OverlayWindow;
 std::atomic<bool> g_registered{false};
 
 std::filesystem::path resolvePluginDataDir(HMODULE mod) {
@@ -53,18 +55,20 @@ void onViceHookKey(DWORD key, WORD /*repeats*/, BYTE /*scanCode*/, BOOL /*isExte
             g_bridge.quickTeleportRequested.store(true, std::memory_order_release);
         } else if (cfg.quickSourceKey != 0 && key == cfg.quickSourceKey) {
             g_bridge.quickSourceRequested.store(true, std::memory_order_release);
-        } else if (key == VK_OEM_4) {
+        } else if (const lmap::DelayKeys delay = lmap::delayKeys(); key == delay.minus) {
             g_bridge.syncDelayNudge.fetch_sub(1, std::memory_order_relaxed);
-        } else if (key == VK_OEM_6) {
+        } else if (key == delay.plus) {
             g_bridge.syncDelayNudge.fetch_add(1, std::memory_order_relaxed);
         }
     } else if (g_bridge.minimapIcons.load(std::memory_order_relaxed) &&
-               !g_bridge.menuOpen.load(std::memory_order_relaxed)) {
+               !g_bridge.menuOpen.load(std::memory_order_relaxed) && (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0) {
+        // While playing, only with Ctrl: the keys alone are too easily pressed by mistake, and the delay is saved
         const bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
         auto& nudge = shift ? g_bridge.minimapTurnNudge : g_bridge.minimapDelayNudge;
-        if (key == VK_OEM_4) {
+        const lmap::DelayKeys delay = lmap::delayKeys();
+        if (key == delay.minus) {
             nudge.fetch_sub(1, std::memory_order_relaxed);
-        } else if (key == VK_OEM_6) {
+        } else if (key == delay.plus) {
             nudge.fetch_add(1, std::memory_order_relaxed);
         }
     }
@@ -1124,6 +1128,9 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved) {
         g_registered.store(true, std::memory_order_release);
     } else if (reason == DLL_PROCESS_DETACH) {
         g_bridge.shutdownRequested.store(true, std::memory_order_release);
+        // The game is ending (lpReserved set): the other threads are gone and ViceHook may be too. Nothing
+        // is called and nothing is freed, Windows takes it all back
+        if (lpReserved != nullptr) return TRUE;
         if (g_registered.exchange(false)) {
             if (vh::api().keyboardHandlerUnregister) {
                 vh::api().keyboardHandlerUnregister(onViceHookKey);
@@ -1132,9 +1139,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved) {
                 vh::api().scriptUnregister(g_module);
             }
         }
-        if (lpReserved == nullptr) {
-            g_overlay.stop(true);
-        }
+        g_overlay.stop(true);
     }
     return TRUE;
 }

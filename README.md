@@ -89,7 +89,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 | `C` | Marquer le point survolé comme collecté |
 | `G` | Se téléporter au point survolé |
 | `Tab` | Changer de source (MapGenie, Gamersky, les deux) |
-| `[` / `]` | Ajuster le délai de synchronisation de la carte (±5 ms) ; en jeu, celui de la mini-carte quand elle montre les icônes du mod |
+| `[` / `]` | Ajuster le délai de synchronisation de la carte (±5 ms) ; en jeu, avec Ctrl, celui de la mini-carte quand elle montre les icônes du mod. Ce sont les deux touches à droite de P : `^` et `$` sur un clavier AZERTY, `è` et `¨` sur un clavier suisse |
 
 **Pour changer une touche** : menu, onglet Réglages, section Touches, cliquez sur la ligne puis appuyez sur la nouvelle touche (Retour arrière : aucune touche).
 
@@ -246,7 +246,7 @@ Tout se règle dans le menu (`N`, onglet Réglages). Les réglages sont enregist
 | Mini-carte | `minimap_mode` | `game` (repères du jeu, par défaut), `mod` (icônes du mod), `off` |
 | Repères sur la mini-carte | `minimap_blips` | `0` (par défaut), `5`, `10`, `20` |
 | Taille de la mini-carte du jeu | `minimap_size` | `normal` (par défaut), `large` |
-| Délai de la mini-carte (déplacement, rotation) | `minimap_delay_ms`, `minimap_turn_delay_ms` | ms ; de 0 à 150 et de -100 à 150 ; `40` et `0` par défaut ; en jeu `[` `]` et Maj+`[` `]` |
+| Délai de la mini-carte (déplacement, rotation) | `minimap_delay_ms`, `minimap_turn_delay_ms` | ms ; de 0 à 150 et de -100 à 150 ; `40` et `0` par défaut ; en jeu Ctrl+`[` `]` et Ctrl+Maj+`[` `]` |
 | *(fichier seulement)* mouvement de la mini-carte quand on tourne | `minimap_sway` | décalage pour une rotation à fond, en hauteurs d'écran : `-0.0188 0.007` ; `0 0` le coupe |
 | *(fichier seulement)* place de la flèche du joueur dans le cadre | `minimap_anchor` | de 0 à 1 du cadre : `0.5 0.755` |
 | *(fichier seulement)* cadre de la mini-carte réglé à la main | `minimap_rect_x`, `_y`, `_w`, `_h` | de 0 à 1 de la fenêtre ; absent : calculé d'après `minimap_size` et la hauteur de l'écran |
@@ -349,7 +349,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 | `C` | Mark the hovered point as collected |
 | `G` | Teleport to the hovered point |
 | `Tab` | Switch source (MapGenie, Gamersky, both) |
-| `[` / `]` | Map sync delay (±5 ms); while playing, the minimap's when it shows the mod's icons |
+| `[` / `]` | Map sync delay (±5 ms); while playing, with Ctrl, the minimap's when it shows the mod's icons. They are the two keys to the right of P, whatever the keyboard calls them |
 
 **To change a key**: menu, Settings tab, Keys section, click the line, then press the new key (Backspace: no key).
 

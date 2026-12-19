@@ -3185,7 +3185,32 @@ int main(int argc, char** argv) {
         saveShot(d2dCtx.Get(), rt.Get(), "touches-choix");
         key('N');  // the menu's own: refused, and the menu stays
         CHECK(st.keyCapture >= 0 && st.menuOpen && st.cfg.quickCollectKey == 'C');
-        for (UINT vk : {VK_SHIFT, VK_RETURN, VK_UP, VK_OEM_4}) key(vk);
+        {
+            // The delay's keys are the two to the right of P: '[' ']' on QWERTY, '^' '$' on a French AZERTY keyboard.
+            // A layout that does not say keeps '[' and ']'. The texts name them as the keyboard does
+            using lmap::delayKeysFrom;
+            using lmap::withDelayKeyNames;
+            CHECK(delayKeysFrom(VK_OEM_4, VK_OEM_6).standard() && delayKeysFrom(0, 0).standard());
+            CHECK(delayKeysFrom(0x1A, 0x1B).standard() && delayKeysFrom(VK_OEM_6, VK_OEM_6).standard());
+            const lmap::DelayKeys azerty = delayKeysFrom(VK_OEM_6, VK_OEM_1);
+            CHECK(!azerty.standard() && azerty.minus == VK_OEM_6 && azerty.plus == VK_OEM_1 && azerty.has(VK_OEM_1) && !azerty.has(VK_OEM_4));
+            CHECK(withDelayKeyNames(L"Fixe, à régler à la main avec [ et ]", L"^", L"$", false) == L"Fixe, à régler à la main avec ^ et $");
+            CHECK(withDelayKeyNames(L"/ Chercher · [/] Sync. · Échap Fermer", L"^", L"$", false) == L"/ Chercher · ^/$ Sync. · Échap Fermer");
+            CHECK(withDelayKeyNames(L"%d/%d  |  [%ls] Menu  [%ls] Affichage  [[/]] Sync. %d ms", L"^", L"$", true) ==
+                  L"%d/%d  |  [%ls] Menu  [%ls] Affichage  [^/$] Sync. %d ms");
+            CHECK(withDelayKeyNames(L"%d ms (en avance : Ctrl+Maj+], en retard : Ctrl+Maj+[)", L"^", L"$", true) ==
+                  L"%d ms (en avance : Ctrl+Maj+$, en retard : Ctrl+Maj+^)");
+            CHECK(withDelayKeyNames(L"%d ms ([ / ])", L"%", L"+", true) == L"%d ms (%% / +)");
+            CHECK(withDelayKeyNames(L"([ / ])", L"%", L"+", false) == L"(% / +)" && withDelayKeyNames(L"([ / ])", L"", L"$", false) == L"([ / ])");
+            // This keyboard's own: both refused for an action, and shown by their names in every text that has them
+            const lmap::DelayKeys mine = lmap::delayKeys();
+            CHECK(mine.minus != mine.plus && lmap::repeatsWhileHeld(mine.minus) && lmap::repeatsWhileHeld(mine.plus));
+            for (const char* textId : {"setup.sync.fixed", "ui.click_map_to_return_tab_source", "ui.motion_sync_delay"}) {
+                const std::wstring shown = lmap::showDelayKeys(st.texts.text(textId));
+                CHECK(mine.standard() ? shown == st.texts.text(textId) : shown.find(lmap::delayKeyName(mine.minus)) != std::wstring::npos);
+            }
+        }
+        for (UINT vk : {UINT{VK_SHIFT}, UINT{VK_RETURN}, UINT{VK_UP}, lmap::delayKeys().minus, lmap::delayKeys().plus}) key(vk);
         CHECK(st.keyCapture >= 0 && st.cfg.quickCollectKey == 'C');
         key(VK_F9);
         CHECK(st.keyCapture < 0 && st.cfg.quickCollectKey == VK_F9 && st.cfg.quickCollectKeyName == "F9");

@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include "config.h"
+#include "delay_keys.h"
 #include "game_progress.h"
 #include "map_data.h"
 #include "minimap_cam.h"

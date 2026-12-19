@@ -38,7 +38,7 @@ private:
 
 // Keys of the menu that go on while held; the others act once, or a held menu key closes what it opened
 inline bool repeatsWhileHeld(WPARAM vk) {
-    return vk == VK_BACK || vk == VK_UP || vk == VK_DOWN || vk == VK_OEM_4 || vk == VK_OEM_6;
+    return vk == VK_BACK || vk == VK_UP || vk == VK_DOWN || delayKeys().has(static_cast<UINT>(vk));
 }
 
 // Windows' cursor can be followed on the map: shown, and not held in one place (a port holds it in the

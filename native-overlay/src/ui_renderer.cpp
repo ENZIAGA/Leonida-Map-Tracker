@@ -667,7 +667,7 @@ void UiRenderer::renderNativeMapBanner(ID2D1DeviceContext* dc, OverlayAppState& 
     const wchar_t* visibility = st.cfg.overlayEnabled
         ? tr(st, "ui.on")
         : tr(st, "ui.hidden");
-    std::swprintf(buf, 256, tr(st, "ui.leonida_overlay_ls_ls_zu_d"),
+    std::swprintf(buf, 256, showDelayKeys(tr(st, "ui.leonida_overlay_ls_ls_zu_d"), true).c_str(),
                   srcLbl, visibility, st.visiblePins.size(), coll, total,
                   st.actionLabel(KeyAction::Menu).c_str(),
                   st.actionLabel(KeyAction::Overlay).c_str(), st.syncDelayMs());
@@ -1328,7 +1328,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                     name = tr(st, "ui.auto_sync_delay");
                     on = st.cfg.autoSync; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
                 case SET_SYNC_DELAY_PLUS:
-                    name = tr(st, "ui.motion_sync_delay");
+                    name = showDelayKeys(tr(st, "ui.motion_sync_delay"));
                     on = (st.syncDelayMs() != 0);
                     minusBtnId = SET_SYNC_DELAY_MINUS; plusBtnId = SET_SYNC_DELAY_PLUS;
                     std::swprintf(vbuf, 64, L"%dms", st.syncDelayMs()); val = vbuf; break;
@@ -1400,7 +1400,7 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
     m_brush->SetColor(rgba(0x24314A, 1.0f));
     dc->DrawLine(D2D1::Point2F(st.menuRect.left + 10.0f, footR.top),
                  D2D1::Point2F(st.menuRect.right - 10.0f, footR.top), m_brush.Get(), 1.0f);
-    std::wstring footTxt = tr(st, st.keyCapture >= 0 ? "ui.key_footer" : "ui.click_map_to_return_tab_source");
+    std::wstring footTxt = st.keyCapture >= 0 ? std::wstring(tr(st, "ui.key_footer")) : showDelayKeys(tr(st, "ui.click_map_to_return_tab_source"));
     m_brush->SetColor(rgba(0x8FA5C8, 0.95f));
     dc->DrawText(footTxt.c_str(), static_cast<UINT32>(footTxt.size()), m_fontSmallCenter.Get(), footR, m_brush.Get());
 }

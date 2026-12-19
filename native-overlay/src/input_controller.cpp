@@ -74,6 +74,14 @@ MarkerRef InputController::pickProjectedPinNear(const OverlayAppState& st, float
     return best;
 }
 
+// A key the player gave to an action keeps to it: the delay's keys follow the keyboard, and may land on one
+static bool keyOfAnAction(const Config& cfg, UINT vk) {
+    for (int i = 0; i < kKeyActions; ++i) {
+        if (cfg.key(static_cast<KeyAction>(i)) == vk) return true;
+    }
+    return false;
+}
+
 void InputController::nudgeSyncDelay(OverlayAppState& st, int steps) {
     if (steps == 0) return;
     // From the delay in use: a manual step takes over from the automatic one without a jump
@@ -81,7 +89,7 @@ void InputController::nudgeSyncDelay(OverlayAppState& st, int steps) {
     st.cfg.autoSync = false;
     st.saveConfig();
     wchar_t buf[160];
-    std::swprintf(buf, 160, tr(st, "input.motion_sync_delay_d_ms_pins"),
+    std::swprintf(buf, 160, showDelayKeys(tr(st, "input.motion_sync_delay_d_ms_pins"), true).c_str(),
                   st.cfg.syncDelayMs);
     st.showToast(buf, 2.4);
 }
@@ -604,14 +612,14 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         st.cfg.minimapDelayMs = std::clamp(st.cfg.minimapDelayMs + steps * 5, 0, 150);
         st.saveConfig();
         wchar_t buf[160];
-        std::swprintf(buf, 160, tr(st, "input.minimap_delay_d_ms"), st.cfg.minimapDelayMs);
+        std::swprintf(buf, 160, showDelayKeys(tr(st, "input.minimap_delay_d_ms"), true).c_str(), st.cfg.minimapDelayMs);
         st.showToast(buf, 2.4);
     }
     if (const int steps = bridge.minimapTurnNudge.exchange(0); steps != 0 && !st.nativeMap.active && !st.menuOpen) {
         st.cfg.minimapTurnDelayMs = std::clamp(st.cfg.minimapTurnDelayMs + steps * 5, -100, 150);
         st.saveConfig();
         wchar_t buf[160];
-        std::swprintf(buf, 160, tr(st, "input.minimap_turn_delay_d_ms"), st.cfg.minimapTurnDelayMs);
+        std::swprintf(buf, 160, showDelayKeys(tr(st, "input.minimap_turn_delay_d_ms"), true).c_str(), st.cfg.minimapTurnDelayMs);
         st.showToast(buf, 2.4);
     }
     int syncSteps = bridge.syncDelayNudge.exchange(0);
@@ -698,10 +706,13 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         if (st.nativeMap.active && keyEdge(st.cfg.quickTeleportKey, m_prevTeleportKey) && m_waysTeleport.take(KeyWays::Own, st.animTime)) {
             performQuickTeleport(st, bridge);
         }
-        if (st.nativeMap.active && keyEdge(VK_OEM_4, m_prevSyncMinusKey) && m_waysSync.take(KeyWays::Own, st.animTime)) {
+        const DelayKeys delay = delayKeys();
+        const UINT delayMinus = keyOfAnAction(st.cfg, delay.minus) ? 0 : delay.minus;
+        const UINT delayPlus = keyOfAnAction(st.cfg, delay.plus) ? 0 : delay.plus;
+        if (st.nativeMap.active && keyEdge(delayMinus, m_prevSyncMinusKey) && m_waysSync.take(KeyWays::Own, st.animTime)) {
             nudgeSyncDelay(st, -1);
         }
-        if (st.nativeMap.active && keyEdge(VK_OEM_6, m_prevSyncPlusKey) && m_waysSync.take(KeyWays::Own, st.animTime)) {
+        if (st.nativeMap.active && keyEdge(delayPlus, m_prevSyncPlusKey) && m_waysSync.take(KeyWays::Own, st.animTime)) {
             nudgeSyncDelay(st, +1);
         }
     } else {
@@ -718,6 +729,7 @@ void InputController::endCapture(OverlayAppState& st) {
 
 void InputController::captureKey(OverlayAppState& st, UINT vk) {
     const auto action = static_cast<KeyAction>(st.keyCapture);
+    if (delayKeys().has(vk)) vk = VK_OEM_2;  // the delay's keys, wherever the keyboard has them: refused like the search's
     switch (vk) {
         case VK_ESCAPE:
             return endCapture(st);
@@ -728,7 +740,7 @@ void InputController::captureKey(OverlayAppState& st, UINT vk) {
             return endCapture(st);
         case VK_SHIFT: case VK_CONTROL: case VK_MENU: case VK_LWIN: case VK_RWIN: case VK_CAPITAL:
         case VK_RETURN: case VK_UP: case VK_DOWN: case VK_LEFT: case VK_RIGHT:
-        case VK_OEM_2: case VK_OEM_4: case VK_OEM_6:  // search and delay
+        case VK_OEM_2:  // search and delay
             break;
         default:
             for (int i = 0; i < kKeyActions; ++i) {
@@ -926,9 +938,9 @@ void InputController::onKeyDown(OverlayAppState& st, SharedBridge& bridge, const
     if (vk == VK_OEM_2 || (vk == 'F' && (GetKeyState(VK_CONTROL) & 0x8000))) {
         st.activeTab = MenuTab::Search;
         st.searchFocused = true;
-    } else if (vk == VK_OEM_4) {
+    } else if (const DelayKeys delay = delayKeys(); vk == delay.minus && !keyOfAnAction(st.cfg, static_cast<UINT>(vk))) {
         nudgeSyncDelay(st, -1);
-    } else if (vk == VK_OEM_6) {
+    } else if (vk == delay.plus && !keyOfAnAction(st.cfg, static_cast<UINT>(vk))) {
         nudgeSyncDelay(st, +1);
     } else if (is(KeyAction::Source)) {
         int next = (static_cast<int>(st.cfg.source) + 1) % 3;
