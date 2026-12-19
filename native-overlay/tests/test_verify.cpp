@@ -903,6 +903,59 @@ int main(int argc, char** argv) {
         CHECK(delayed.size() < 200);  // only the last half second is kept
         delayed.clear();
         CHECK(!delayed.sample(5.0, 40, out));
+
+        // The turn ahead of the last read (a negative delay): the last change of the camera carried on
+        radar.fullComposite.c[3][0] = 0.0f;
+        delayed.push(1.00, radar, 0.0, 0.0);
+        delayed.push(1.05, radar, 0.0, 0.0);  // the same camera, read again
+        radar.fullComposite.c[3][0] = 10.0f;
+        delayed.push(1.10, radar, 10.0, 0.0);
+        delayed.push(1.12, radar, 10.0, 0.0);
+        CHECK(delayed.sample(1.12, -20, out) && std::fabs(out.fullComposite.c[3][0] - 14.0f) < 1e-3f);
+        double ax = 0.0, ay = 0.0;
+        CHECK(delayed.playerAt(1.12, -20, ax, ay) && std::fabs(ax - 14.0) < 1e-6);
+        CHECK(delayed.sample(2.00, -20, out) && out.fullComposite.c[3][0] == 10.0f);  // still for long: nothing carried on
+        CHECK(delayed.playerAt(1.12, 120, ax, ay) && std::fabs(ax) < 1e-6);
+        delayed.clear();
+
+        // Around the player's arrow: the player at the anchor, the rest at the radar's scale
+        lmap::MinimapSnapshot anchored;
+        anchored.active = true;
+        anchored.vpW = 994.0f;
+        anchored.vpH = 624.0f;
+        anchored.fullComposite.c[0][0] = 1.0f;
+        anchored.fullComposite.c[1][1] = 1.0f;
+        anchored.fullComposite.c[3][0] = 500.0f;  // the player (0, 0) a little right of the target's middle
+        anchored.fullComposite.c[3][1] = 300.0f;
+        anchored.fullComposite.c[3][3] = 1.0f;
+        anchored.hasPlayer = true;
+        float fx = 0.0f, fy = 0.0f;
+        CHECK(anchored.projectToFrame(0.0, 0.0, 0.0, 0.5f, 0.75f, 0.8f, 0.8f, 0.1f, 0.1f, fx, fy));
+        CHECK(std::fabs(fx - 0.5f) < 1e-4f && std::fabs(fy - 0.75f) < 1e-4f);
+        CHECK(anchored.projectToFrame(0.8 * 994.0 * 0.5, 0.0, 0.0, 0.5f, 0.75f, 0.8f, 0.8f, 0.1f, 0.1f, fx, fy));
+        CHECK(std::fabs(fx - 1.0f) < 1e-4f && std::fabs(fy - 0.75f) < 1e-4f);  // half the span right: the frame's edge
+        anchored.hasPlayer = false;  // no player read: the fixed part of the target
+        CHECK(anchored.projectToFrame(0.0, 0.0, 0.0, 0.5f, 0.75f, 0.8f, 0.8f, 0.1f, 0.1f, fx, fy));
+        CHECK(std::fabs(fx - (500.0f / 994.0f - 0.1f) / 0.8f) < 1e-4f);
+    }
+    {
+        // The game's HUD moves the minimap with the "look left/right" control, and back: the frame follows
+        lmap::MinimapHudSway sway;
+        float hx = 1.0f, hy = 1.0f;
+        double t = 10.0;
+        for (int i = 0; i < 30; ++i, t += 1.0 / 60.0) sway.update(t, 0.0f, -0.0188f, 0.007f, hx, hy);
+        CHECK(hx == 0.0f && hy == 0.0f);  // not turning: where it rests
+        for (int i = 0; i < 30; ++i, t += 1.0 / 60.0) sway.update(t, 1.0f, -0.0188f, 0.007f, hx, hy);
+        CHECK(std::fabs(hx + 0.0188f) < 2e-4f && std::fabs(hy - 0.007f) < 1e-4f);  // a full turn right
+        sway.update(t, 0.5f, -0.0188f, 0.007f, hx, hy);
+        t += 1.0 / 60.0;
+        CHECK(hx < -0.009f && hx > -0.0188f);  // eased, not jumping
+        for (int i = 0; i < 30; ++i, t += 1.0 / 60.0) sway.update(t, -0.5f, -0.0188f, 0.007f, hx, hy);
+        CHECK(std::fabs(hx - 0.0094f) < 5e-4f && hy < 0.0f);  // half a turn left
+        sway.update(t, std::nanf(""), -0.0188f, 0.007f, hx, hy);
+        CHECK(std::isfinite(hx));
+        sway.update(t, 1.0f, 0.0f, 0.0f, hx, hy);
+        CHECK(hx == 0.0f && hy == 0.0f);  // turned off in the .ini
     }
     std::printf("[PASS] Minimap camera: projection across the radar's frame, nothing read without a checked build\n");
     {
@@ -3293,6 +3346,9 @@ int main(int argc, char** argv) {
         radar.fullComposite.c[1][1] = -1.0f;
         radar.fullComposite.c[3][1] = 312.0f + static_cast<float>(tel.wy);
         radar.fullComposite.c[3][3] = 1.0f;
+        radar.hasPlayer = true;
+        radar.playerWx = tel.wx;
+        radar.playerWy = tel.wy;
         auto drawn = [&] { ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f); return st.minimapPinsDrawn; };
         st.cfg.minimapMode = lmap::MinimapMode::Mod;
         CHECK(drawn() > 0);
@@ -3319,9 +3375,15 @@ int main(int argc, char** argv) {
         st.menuOpen = true;
         CHECK(drawn() == 0);
         st.menuOpen = false;
-        radar.fullComposite.c[3][0] += 100000.0f;  // everything far off the frame
+        radar.playerWx += 100000.0;  // the arrow far from every marker: all off the frame
+        CHECK(drawn() == 0);
+        radar.playerWx -= 100000.0;
+        radar.hasPlayer = false;  // the player not read: the fixed part of the target, as before
+        radar.fullComposite.c[3][0] += 100000.0f;
         CHECK(drawn() == 0);
         radar.fullComposite.c[3][0] -= 100000.0f;
+        CHECK(drawn() > 0);
+        radar.hasPlayer = true;
         radar.active = false;
         CHECK(drawn() == 0);  // no camera read: nothing rather than something wrong
         st.cfg.minimapMode = lmap::MinimapMode::Game;

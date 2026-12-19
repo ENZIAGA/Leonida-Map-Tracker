@@ -220,6 +220,9 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
     }
     float fx = 0.0f, fy = 0.0f, fw = 0.0f, fh = 0.0f;
     st.cfg.minimapFrame(st.viewW, st.viewH, fx, fy, fw, fh);
+    // Where the HUD has the minimap now: it moves it aside while the camera turns
+    fx += radar.hudX * st.viewH;
+    fy += radar.hudY * st.viewH;
     const D2D1_RECT_F frame = D2D1::RectF(fx, fy, fx + fw, fy + fh);
     const float frameW = frame.right - frame.left, frameH = frame.bottom - frame.top;
     if (frameW < 16.0f || frameH < 16.0f) return;
@@ -227,19 +230,19 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
     st.data.nearestUncollected(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy, 350.0, 40, m_minimapNear);
     if (m_minimapNear.empty()) return;
     const double wz = radar.projZ(tel.wz);
-    // From the radar's target to the frame: the HUD shows only part of the target
+    // From the radar's target to the frame: the HUD shows only part of the target, around the player's arrow
     const float viewX0 = st.cfg.minimapViewX0, viewY0 = st.cfg.minimapViewY0;
     const float viewW = std::max(0.05f, st.cfg.minimapViewX1 - viewX0), viewH = std::max(0.05f, st.cfg.minimapViewY1 - viewY0);
-    const auto toFrame = [&](float& nx, float& ny) { nx = (nx - viewX0) / viewW; ny = (ny - viewY0) / viewH; };
+    const auto toFrame = [&](double wx, double wy, float& fx, float& fy) {
+        return radar.projectToFrame(wx, wy, wz, st.cfg.minimapAnchorX, st.cfg.minimapAnchorY, viewW, viewH, viewX0, viewY0, fx, fy);
+    };
     const float radius = frameH * 0.057f * st.cfg.minimapIconScale;  // follows the minimap's size, not the menu's
     const float alpha = std::clamp(st.cfg.overlayOpacity, 0.25f, 1.0f);
     dc->PushAxisAlignedClip(frame, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     // Farthest first: the nearest ones end up on top
     for (auto it = m_minimapNear.rbegin(); it != m_minimapNear.rend(); ++it) {
         float nx = 0.0f, ny = 0.0f;
-        if (!radar.projectWorldToNorm(it->wx + st.cfg.offsetWx + radar.shiftWx, it->wy + st.cfg.offsetWy + radar.shiftWy, wz,
-                                      nx, ny)) continue;
-        toFrame(nx, ny);
+        if (!toFrame(it->wx + st.cfg.offsetWx + radar.shiftWx, it->wy + st.cfg.offsetWy + radar.shiftWy, nx, ny)) continue;
         if (nx < 0.0f || nx > 1.0f || ny < 0.0f || ny > 1.0f) continue;
         const MapSource src = it->category ? it->category->source : st.cfg.source;
         renderMarkerIcon(dc, icons, src, it->category, frame.left + nx * frameW, frame.top + ny * frameH, radius,
@@ -247,13 +250,22 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
         ++st.minimapPinsDrawn;
     }
     if (st.cfg.cursorProbe > 0) {
-        // Research: frame of the minimap and where the player projects, to set minimap_rect_*
+        // Research: the player where the fixed part of the target would put it (magenta), and the north
+        // from the arrow (cyan line), to compare with the game's arrow and its N
         float px = 0.0f, py = 0.0f;
         if (radar.projectWorldToNorm(tel.wx, tel.wy, wz, px, py)) {
-            toFrame(px, py);
+            px = (px - viewX0) / viewW;
+            py = (py - viewY0) / viewH;
             m_brush->SetColor(raw(0xFF2BD6, 0.95f));
             dc->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(frame.left + px * frameW, frame.top + py * frameH), 6.0f, 6.0f),
                             m_brush.Get(), 2.0f);
+        }
+        float ax = 0.0f, ay = 0.0f, nx = 0.0f, ny = 0.0f;
+        if (radar.hasPlayer && toFrame(radar.playerWx, radar.playerWy, ax, ay) &&
+            toFrame(radar.playerWx, radar.playerWy + 400.0, nx, ny)) {
+            m_brush->SetColor(raw(0x38E8FF, 0.95f));
+            dc->DrawLine(D2D1::Point2F(frame.left + ax * frameW, frame.top + ay * frameH),
+                         D2D1::Point2F(frame.left + nx * frameW, frame.top + ny * frameH), m_brush.Get(), 1.5f);
         }
     }
     dc->PopAxisAlignedClip();

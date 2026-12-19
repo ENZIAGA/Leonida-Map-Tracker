@@ -63,7 +63,11 @@ struct Config {
     void minimapFrame(float viewW, float viewH, float& x, float& y, float& w, float& h) const;
     float minimapIconScale = 0.78f;  // the mod's icons on the minimap
     // Part of the radar's 994 x 624 target the HUD frame shows, 0..1 (measured in game against the game's own blips)
+    // (only its size is used while the player is read: the HUD keeps the arrow at minimapAnchor of the frame)
     float minimapViewX0 = 0.0866f, minimapViewY0 = 0.0937f, minimapViewX1 = 0.874f, minimapViewY1 = 0.881f;
+    float minimapAnchorX = 0.5f, minimapAnchorY = 0.755f;  // the game's arrow, 0..1 of the frame (measured in game)
+    // How far the HUD moves the minimap at a full "look left/right" (screen heights)
+    float minimapSwayX = -0.0188f, minimapSwayY = 0.0070f;
     int cursorProbe = 0;  // research: 1 marks the map centre and pan target on the map, 2 also logs map object changes (cursor_probe.txt), 3 also the minimap (frame, player, game blips kept, minimap_probe)
     bool overlayCopy = false;  // picture copied to the window (as under Wine), to try that mode on Windows
     bool statProbe = false;  // research: read the statistics of data/stat_probe.txt once, results to stat_probe_results.txt
@@ -82,7 +86,7 @@ struct Config {
     float overlayOpacity   = 0.94f;
     float menuOpacity      = 0.94f;
     int minimapDelayMs     = 40;     // the same for the player's move on the minimap (0..150, '[' / ']' while playing)
-    int minimapTurnDelayMs = 0;      // and for its turn, which the game shows sooner (0..150)
+    int minimapTurnDelayMs = 0;      // and for its turn, which the game shows sooner (-100..150, Shift+'[' / ']')
     int syncDelayMs        = 40;     // Pipeline latency compensation in ms (-50..150, live-tunable via '[' / ']')
     bool collectSound      = true;   // sound when the game sync ticks a marker while playing
     bool autoSync          = false;  // delay worked out from the game's frame time instead of syncDelayMs

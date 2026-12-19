@@ -95,6 +95,7 @@ private:
     NativeMapCamReader m_mapCam;
     MinimapCamReader m_minimapCam;
     MinimapDelayBuffer m_minimapDelay;
+    MinimapHudSway m_minimapSway;
     IconAtlasManager m_icons;
     UiRenderer m_ui;
     InputController m_input;

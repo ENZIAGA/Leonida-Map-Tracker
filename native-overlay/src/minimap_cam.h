@@ -3,6 +3,7 @@
 // Logard0's fork Leonida-Map-Tracker-3D (MIT): https://github.com/Logard0/Leonida-Map-Tracker-3D
 #include <cmath>
 #include <cstdint>
+#include <algorithm>
 #include <deque>
 #include "native_map_cam.h"
 
@@ -19,6 +20,10 @@ struct MinimapSnapshot {
     // How far the player moved since the minimap the game shows: icons are drawn shifted by it, so the
     // map's turn and its move can each have their own delay (MinimapDelayBuffer)
     double shiftWx = 0.0, shiftWy = 0.0;
+    // The player when this camera was read: the game draws its arrow there, at a fixed place of the frame
+    bool hasPlayer = false;
+    double playerWx = 0.0, playerWy = 0.0;
+    float hudX = 0.0f, hudY = 0.0f;  // how far the game's HUD moved the minimap, in screen heights (MinimapHudSway)
 
     // The Z the game itself would use for a blip at height wz
     double projZ(double wz) const {
@@ -42,17 +47,37 @@ struct MinimapSnapshot {
         return std::isfinite(nx) && std::isfinite(ny);
     }
 
+    // World point -> 0..1 of the HUD frame, around the player's arrow (anchorX, anchorY of the frame), with
+    // spanX x spanY of the radar's target filling the frame. Without the player: the part of the target
+    // from x0, y0 (a fixed crop changes with the game's and VODKA's versions; the arrow does not move)
+    bool projectToFrame(double wx, double wy, double wz, float anchorX, float anchorY, float spanX, float spanY,
+                        float x0, float y0, float& fx, float& fy) const {
+        float nx = 0.0f, ny = 0.0f;
+        if (!projectWorldToNorm(wx, wy, wz, nx, ny)) return false;
+        float px = 0.0f, py = 0.0f;
+        if (hasPlayer && projectWorldToNorm(playerWx, playerWy, wz, px, py)) {
+            fx = anchorX + (nx - px) / spanX;
+            fy = anchorY + (ny - py) / spanY;
+        } else {
+            fx = (nx - x0) / spanX;
+            fy = (ny - y0) / spanY;
+        }
+        return std::isfinite(fx) && std::isfinite(fy);
+    }
+
     bool sameView(const MinimapSnapshot& o) const {
         return active == o.active && vpW == o.vpW && vpH == o.vpH && hasCrop == o.hasCrop && cropX == o.cropX &&
                cropY == o.cropY && cropW == o.cropW && cropH == o.cropH && zPlane == o.zPlane &&
                zScale == o.zScale && fullComposite.equals(o.fullComposite) && shiftWx == o.shiftWx &&
-               shiftWy == o.shiftWy;
+               shiftWy == o.shiftWy && hasPlayer == o.hasPlayer && playerWx == o.playerWx && playerWy == o.playerWy &&
+               hudX == o.hudX && hudY == o.hudY;
     }
 };
 
 // The game shows a minimap camera a little after it can be read: the icons would slide ahead of the
 // map while it moves, then settle. The camera of delayMs ago, between two reads, and apart from it
-// the player's move over another delay: in game the turn shows sooner than the move.
+// the player's move over another delay. A negative delay carries the last change on: the game turns
+// its minimap with a camera newer than the one read.
 class MinimapDelayBuffer {
 public:
     void clear() { m_samples.clear(); }
@@ -61,50 +86,50 @@ public:
         m_samples.push_back({timeSec, snap, playerWx, playerWy});
         while (!m_samples.empty() && m_samples.front().timeSec < timeSec - kKeepSec) m_samples.pop_front();
     }
+
     bool sample(double nowSec, int delayMs, MinimapSnapshot& out) const {
         if (m_samples.empty()) return false;
-        const double t = nowSec - std::max(0, delayMs) * 0.001;
-        if (delayMs <= 0 || t >= m_samples.back().timeSec) { out = m_samples.back().snap; return true; }
+        const double t = nowSec - delayMs * 0.001;
+        out = m_samples.back().snap;
+        if (delayMs < 0) {
+            size_t a = 0, b = 0;
+            double f = 0.0;
+            if (lastChange(nowSec, t, [](const Entry& x, const Entry& y) { return x.snap.fullComposite.equals(y.snap.fullComposite); }, a, b, f)) {
+                blend(m_samples[a].snap, m_samples[b].snap, static_cast<float>(f), out);
+            }
+            return true;
+        }
+        if (delayMs == 0 || t >= m_samples.back().timeSec) return true;
         if (t <= m_samples.front().timeSec) { out = m_samples.front().snap; return true; }
         for (size_t i = m_samples.size() - 1; i > 0; --i) {
             const Entry& a = m_samples[i - 1];
             const Entry& b = m_samples[i];
             if (t < a.timeSec) continue;
             const double span = b.timeSec - a.timeSec;
-            const float f = span > 1e-6 ? static_cast<float>((t - a.timeSec) / span) : 1.0f;
             out = b.snap;
-            if (a.snap.active && b.snap.active && a.snap.vpW == b.snap.vpW && a.snap.vpH == b.snap.vpH) {
-                for (int col = 0; col < 4; ++col)
-                    for (int row = 0; row < 4; ++row)
-                        out.fullComposite.c[col][row] =
-                            a.snap.fullComposite.c[col][row] + (b.snap.fullComposite.c[col][row] - a.snap.fullComposite.c[col][row]) * f;
-                out.zPlane = a.snap.zPlane + (b.snap.zPlane - a.snap.zPlane) * f;
-            }
+            blend(a.snap, b.snap, span > 1e-6 ? static_cast<float>((t - a.timeSec) / span) : 1.0f, out);
             return true;
         }
-        out = m_samples.back().snap;
         return true;
     }
 
-    // How far the player moved from fromDelayMs to delayMs before now (the camera's turn is drawn
-    // fromDelayMs late, the player's move delayMs late)
-    bool playerShift(double nowSec, int delayMs, double& dx, double& dy, int fromDelayMs = 0) const {
-        dx = dy = 0.0;
+    // Where the player was delayMs before now (ahead of the last read for a negative delay)
+    bool playerAt(double nowSec, int delayMs, double& wx, double& wy) const {
         if (m_samples.empty()) return false;
-        double fx = 0.0, fy = 0.0, tx = 0.0, ty = 0.0;
-        playerAt(nowSec - std::max(0, fromDelayMs) * 0.001, fx, fy);
-        playerAt(nowSec - std::max(0, delayMs) * 0.001, tx, ty);
-        dx = fx - tx;
-        dy = fy - ty;
-        return true;
-    }
-
-private:
-    void playerAt(double t, double& wx, double& wy) const {
+        const double t = nowSec - delayMs * 0.001;
         const Entry& last = m_samples.back();
         wx = last.wx;
         wy = last.wy;
-        if (t >= last.timeSec) return;
+        if (delayMs < 0) {
+            size_t a = 0, b = 0;
+            double f = 0.0;
+            if (lastChange(nowSec, t, [](const Entry& x, const Entry& y) { return x.wx == y.wx && x.wy == y.wy; }, a, b, f)) {
+                wx = m_samples[a].wx + (m_samples[b].wx - m_samples[a].wx) * f;
+                wy = m_samples[a].wy + (m_samples[b].wy - m_samples[a].wy) * f;
+            }
+            return true;
+        }
+        if (t >= last.timeSec) return true;
         wx = m_samples.front().wx;
         wy = m_samples.front().wy;
         for (size_t i = m_samples.size() - 1; i > 0; --i) {
@@ -115,17 +140,92 @@ private:
             const double f = span > 1e-6 ? (t - a.timeSec) / span : 1.0;
             wx = a.wx + (b.wx - a.wx) * f;
             wy = a.wy + (b.wy - a.wy) * f;
-            return;
+            return true;
         }
+        return true;
     }
 
+    // How far the player moved from fromDelayMs to delayMs before now (the camera's turn is drawn
+    // fromDelayMs late, the player's move delayMs late)
+    bool playerShift(double nowSec, int delayMs, double& dx, double& dy, int fromDelayMs = 0) const {
+        dx = dy = 0.0;
+        double fx = 0.0, fy = 0.0, tx = 0.0, ty = 0.0;
+        if (!playerAt(nowSec, fromDelayMs, fx, fy) || !playerAt(nowSec, std::max(0, delayMs), tx, ty)) return false;
+        dx = fx - tx;
+        dy = fy - ty;
+        return true;
+    }
+
+private:
     static constexpr double kKeepSec = 0.5;
+    static constexpr double kFreshSec = 0.25;   // the last change older than that: the camera is at rest
+    static constexpr double kAheadMaxSec = 0.15;
     struct Entry {
         double timeSec = 0.0;
         MinimapSnapshot snap;
         double wx = 0.0, wy = 0.0;  // the player, read with the camera
     };
+
+    static void blend(const MinimapSnapshot& a, const MinimapSnapshot& b, float f, MinimapSnapshot& out) {
+        if (!a.active || !b.active || a.vpW != b.vpW || a.vpH != b.vpH) return;
+        for (int col = 0; col < 4; ++col)
+            for (int row = 0; row < 4; ++row)
+                out.fullComposite.c[col][row] = a.fullComposite.c[col][row] + (b.fullComposite.c[col][row] - a.fullComposite.c[col][row]) * f;
+        out.zPlane = a.zPlane + (b.zPlane - a.zPlane) * f;
+    }
+
+    // The two last different reads (by when each was first seen), and how far past the second t is,
+    // as a fraction of the step between them. False when the last change is too old to carry on.
+    template <class Same>
+    bool lastChange(double nowSec, double t, Same same, size_t& a, size_t& b, double& f) const {
+        size_t i = m_samples.size() - 1;
+        while (i > 0 && same(m_samples[i - 1], m_samples.back())) --i;
+        if (i == 0) return false;
+        b = i;
+        size_t j = i - 1;
+        while (j > 0 && same(m_samples[j - 1], m_samples[i - 1])) --j;
+        a = j;
+        const double step = m_samples[b].timeSec - m_samples[a].timeSec;
+        if (nowSec - m_samples[b].timeSec > kFreshSec || step < 0.003 || step > kFreshSec) return false;
+        f = 1.0 + std::min(t - m_samples[b].timeSec, kAheadMaxSec) / step;
+        return true;
+    }
+
     std::deque<Entry> m_samples;
+};
+
+// While the player turns the camera, the game's HUD moves its minimap aside, and back once they stop. It
+// follows the "look left/right" control (mouse or stick), in proportion, gliding there in about 0.1 s: at full
+// turn 27 px across and 10 px down on a 1440 px high screen (measured in game on VODKA 0.8). The mod's icons follow the same
+// move. Amounts in screen heights for a full turn; zero turns it off.
+class MinimapHudSway {
+public:
+    void reset() { m_has = false; m_look = 0.0f; }
+
+    void update(double nowSec, float lookLR, float ampX, float ampY, float& outX, float& outY) {
+        if (ampX == 0.0f && ampY == 0.0f) {
+            reset();
+            outX = outY = 0.0f;
+            return;
+        }
+        const float look = std::isfinite(lookLR) ? std::clamp(lookLR, -1.0f, 1.0f) : 0.0f;
+        if (!m_has) {
+            m_has = true;
+            m_look = look;
+        } else {
+            const double dt = std::clamp(nowSec - m_lastSec, 0.0, 0.1);
+            m_look += (look - m_look) * static_cast<float>(dt / (kSmoothSec + dt));
+        }
+        m_lastSec = nowSec;
+        outX = ampX * m_look;
+        outY = ampY * m_look;
+    }
+
+private:
+    static constexpr double kSmoothSec = 0.10;  // the HUD glides there (measured: 0.1 s fits best)
+    bool m_has = false;
+    double m_lastSec = 0.0;
+    float m_look = 0.0f;
 };
 
 class MinimapCamReader {

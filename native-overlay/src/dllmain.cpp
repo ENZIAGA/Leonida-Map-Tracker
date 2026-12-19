@@ -60,10 +60,12 @@ void onViceHookKey(DWORD key, WORD /*repeats*/, BYTE /*scanCode*/, BOOL /*isExte
         }
     } else if (g_bridge.minimapIcons.load(std::memory_order_relaxed) &&
                !g_bridge.menuOpen.load(std::memory_order_relaxed)) {
+        const bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+        auto& nudge = shift ? g_bridge.minimapTurnNudge : g_bridge.minimapDelayNudge;
         if (key == VK_OEM_4) {
-            g_bridge.minimapDelayNudge.fetch_sub(1, std::memory_order_relaxed);
+            nudge.fetch_sub(1, std::memory_order_relaxed);
         } else if (key == VK_OEM_6) {
-            g_bridge.minimapDelayNudge.fetch_add(1, std::memory_order_relaxed);
+            nudge.fetch_add(1, std::memory_order_relaxed);
         }
     }
 }
@@ -317,6 +319,7 @@ void scriptMain() {
     bool hasCamRot = vh::nativeAvailable(ID_GET_GAMEPLAY_CAM_ROT);
     bool hasFade   = vh::nativeAvailable(ID_IS_SCREEN_FADED_OUT);
     const bool hasIdleCam = vh::nativeAvailable(ID_IS_CINEMATIC_IDLE_CAM_RENDERING);
+    const bool hasLook = vh::nativeAvailable(ID_GET_CONTROL_NORMAL);
     bool hasSpeed  = vh::nativeAvailable(ID_GET_ENTITY_SPEED);
     bool hasInVeh  = vh::nativeAvailable(ID_IS_PED_SITTING_IN_ANY_VEHICLE);
 
@@ -566,6 +569,11 @@ void scriptMain() {
         tel.tickCount = ticks;
         tel.screenFadedOut = hasFade ? (isScreenFadedOut() != FALSE) : false;
         tel.idleCam = hasIdleCam && isIdleCamRendering() != FALSE;
+        if (hasLook) {
+            static const uint32_t lookLR = lmap::joaat("INPUT_LOOK_LR");
+            const float v = getControlNormal(0, lookLR);
+            tel.lookLR = std::isfinite(v) ? std::clamp(v, -1.0f, 1.0f) : 0.0f;
+        }
 
         vh::Ped ped = playerPedId();
         if (ped.valid() && doesEntityExist(ped)) {

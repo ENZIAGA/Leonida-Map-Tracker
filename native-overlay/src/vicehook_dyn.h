@@ -150,6 +150,8 @@ constexpr uint64_t ID_SET_WAYPOINT_OFF                  = 0xFDF2CBC60573BE17ull;
 constexpr uint64_t ID_IS_SCREEN_FADED_OUT               = 0x20D007B80AB8D37Full;
 // CAM::IS_CINEMATIC_IDLE_CAM_RENDERING() -> BOOL: the camera that circles the idle player, HUD hidden
 constexpr uint64_t ID_IS_CINEMATIC_IDLE_CAM_RENDERING   = 0xE140157F368C1995ull;
+// PAD::GET_CONTROL_NORMAL(int pad, uint control hash) -> float, build 1794606036
+constexpr uint64_t ID_GET_CONTROL_NORMAL                 = 0xACD84A9C13C36472ull;
 // COLLECTABLE::_COLLECTABLE_GET_NUM_FOUND(uint itemHash) -> int, build 1794606036
 constexpr uint64_t ID_COLLECTABLE_GET_NUM_FOUND         = 0xB2C37E9607C2C225ull;
 // Research probe only: other read-only questions about a collectable (all take ids by value)
@@ -210,6 +212,7 @@ inline BOOL isWaypointActive() { return invoke<BOOL>(ID_IS_WAYPOINT_ACTIVE); }
 inline Vector3 getWaypointCoords() { return invoke<Vector3>(ID_GET_WAYPOINT_COORDS); }
 inline BOOL isScreenFadedOut() { return invoke<BOOL>(ID_IS_SCREEN_FADED_OUT); }
 inline BOOL isIdleCamRendering() { return invoke<BOOL>(ID_IS_CINEMATIC_IDLE_CAM_RENDERING); }
+inline float getControlNormal(int pad, uint32_t control) { return invoke<float>(ID_GET_CONTROL_NORMAL, pad, control); }
 }  // namespace natives
 
 }  // namespace vh

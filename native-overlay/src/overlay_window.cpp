@@ -844,22 +844,61 @@ void OverlayWindow::threadMain() {
                 m_minimapDelay.sample(nowSec, m_state.cfg.minimapTurnDelayMs, m_state.minimapSnap);
                 m_minimapDelay.playerShift(nowSec, m_state.cfg.minimapDelayMs, m_state.minimapSnap.shiftWx,
                                            m_state.minimapSnap.shiftWy, m_state.cfg.minimapTurnDelayMs);
+                m_state.minimapSnap.hasPlayer = m_minimapDelay.playerAt(nowSec, m_state.cfg.minimapTurnDelayMs,
+                                                                        m_state.minimapSnap.playerWx, m_state.minimapSnap.playerWy);
+                m_minimapSway.update(nowSec, tel.lookLR, m_state.cfg.minimapSwayX, m_state.cfg.minimapSwayY,
+                                     m_state.minimapSnap.hudX, m_state.minimapSnap.hudY);
             } else {
                 m_minimapDelay.clear();
+                m_minimapSway.reset();
                 m_state.minimapSnap = fresh;
             }
-            // Research (cursor_probe=3): the radar's viewport context every second, to find what says the HUD is hidden
-            if (m_state.cfg.cursorProbe >= 3 && m_state.minimapSnap.active && nowSec >= radarProbeSec && radarProbes < 400) {
-                radarProbeSec = nowSec + 1.0;
+            // Research (cursor_probe=4): the minimap's turn at every read, to model how the HUD sways with it
+            if (m_state.cfg.cursorProbe >= 4 && fresh.active) {
+                static std::ofstream track;
+                static int trackLines = 0;
+                if (!track.is_open() && trackLines == 0) {
+                    std::error_code ec;
+                    std::filesystem::create_directories(m_state.baseDir / "minimap_probe", ec);
+                    track.open(m_state.baseDir / "minimap_probe" / "track.csv", std::ios::trunc);
+                }
+                if (track.is_open() && trackLines < 200000) {
+                    SYSTEMTIME lt{};
+                    GetLocalTime(&lt);
+                    const auto& c = fresh.fullComposite.c;
+                    char line[320];
+                    std::snprintf(line, sizeof(line),
+                                  "%02d:%02d:%02d.%03d,%.4f,%.5f,%.5f,%.2f,%.2f,%.4f,%.3f\n",
+                                  lt.wHour, lt.wMinute, lt.wSecond, lt.wMilliseconds, nowSec, c[0][0], c[0][1], tel.wx, tel.wy,
+                                  tel.camHeadingRad, tel.lookLR);
+                    track << line;
+                    if (++trackLines % 200 == 0) track.flush();
+                }
+            }
+            // Research (cursor_probe=3): the radar's viewport context every second, to find what says the HUD is hidden;
+            // 4: ten times a second, to find where the HUD moves the minimap while the camera turns
+            const bool fastProbe = m_state.cfg.cursorProbe >= 4;
+            if (m_state.cfg.cursorProbe >= 3 && m_state.minimapSnap.active && nowSec >= radarProbeSec &&
+                radarProbes < (fastProbe ? 1200 : 400)) {
+                radarProbeSec = nowSec + (fastProbe ? 0.1 : 1.0);
                 static std::vector<uint8_t> bytes(0x1AC00);
                 if (m_minimapCam.dumpViewport(bytes.data(), bytes.size())) {
                     std::error_code ec;
                     std::filesystem::create_directories(m_state.baseDir / "minimap_probe", ec);
                     char name[64];
-                    std::snprintf(name, sizeof(name), "%03d.bin", radarProbes++);
+                    std::snprintf(name, sizeof(name), fastProbe ? "%04d.bin" : "%03d.bin", radarProbes++);
                     std::ofstream(m_state.baseDir / "minimap_probe" / name, std::ios::binary)
                         .write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-                    vh::log("Minimap probe %s", name);
+                    if (fastProbe) {
+                        SYSTEMTIME lt{};
+                        GetLocalTime(&lt);
+                        char when[32];
+                        std::snprintf(when, sizeof(when), "%02d:%02d:%02d.%03d", lt.wHour, lt.wMinute, lt.wSecond, lt.wMilliseconds);
+                        std::ofstream(m_state.baseDir / "minimap_probe" / "times.txt", std::ios::app)
+                            << name << " " << when << "\n";
+                    } else {
+                        vh::log("Minimap probe %s", name);
+                    }
                 }
             }
         } else {

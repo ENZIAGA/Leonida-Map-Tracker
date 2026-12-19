@@ -208,6 +208,18 @@ bool Config::load(const std::filesystem::path& iniPath) {
             minimapRectW = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.05f, 0.5f);
         } else if (k == "minimap_rect_h") {
             minimapRectH = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.05f, 0.5f);
+        } else if (k == "minimap_sway") {
+            float s2[2] = {};
+            if (std::sscanf(v.c_str(), "%f %f", &s2[0], &s2[1]) == 2) {
+                minimapSwayX = std::clamp(s2[0], -0.1f, 0.1f);
+                minimapSwayY = std::clamp(s2[1], -0.1f, 0.1f);
+            }
+        } else if (k == "minimap_anchor") {
+            float a2[2] = {};
+            if (std::sscanf(v.c_str(), "%f %f", &a2[0], &a2[1]) == 2) {
+                minimapAnchorX = std::clamp(a2[0], 0.0f, 1.0f);
+                minimapAnchorY = std::clamp(a2[1], 0.0f, 1.0f);
+            }
         } else if (k == "minimap_view") {
             float v4[4] = {};
             if (std::sscanf(v.c_str(), "%f %f %f %f", &v4[0], &v4[1], &v4[2], &v4[3]) == 4 && v4[2] > v4[0] + 0.05f &&
@@ -223,7 +235,7 @@ bool Config::load(const std::filesystem::path& iniPath) {
         } else if (k == "minimap_blip_style") {
             if (!v.empty()) minimapBlipStyle = v;
         } else if (k == "cursor_probe") {
-            cursorProbe = std::clamp(std::atoi(v.c_str()), 0, 3);
+            cursorProbe = std::clamp(std::atoi(v.c_str()), 0, 4);
         } else if (k == "overlay_copy") {
             overlayCopy = parseBool(v, false);
         } else if (k == "stat_probe") {
@@ -254,7 +266,7 @@ bool Config::load(const std::filesystem::path& iniPath) {
         } else if (k == "menu_opacity") {
             menuOpacity = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.4f, 1.0f);
         } else if (k == "minimap_turn_delay_ms") {
-            minimapTurnDelayMs = std::clamp(std::atoi(v.c_str()), 0, 150);
+            minimapTurnDelayMs = std::clamp(std::atoi(v.c_str()), -100, 150);
         } else if (k == "minimap_delay_ms") {
             minimapDelayMs = std::clamp(std::atoi(v.c_str()), 0, 150);
         } else if (k == "sync_delay_ms") {
@@ -357,6 +369,8 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     }
     f << "minimap_icon_scale=" << minimapIconScale << "\n";
     f << "minimap_view=" << minimapViewX0 << " " << minimapViewY0 << " " << minimapViewX1 << " " << minimapViewY1 << "\n";
+    f << "minimap_anchor=" << minimapAnchorX << " " << minimapAnchorY << "\n";
+    f << "minimap_sway=" << minimapSwayX << " " << minimapSwayY << "\n";
     f << "minimap_blips=" << minimapBlips << "\n";
     f << "minimap_blip_range=" << minimapBlipRange << "\n";
     f << "minimap_blip_style=" << minimapBlipStyle << "\n";

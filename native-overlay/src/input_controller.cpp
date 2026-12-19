@@ -431,6 +431,7 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         case SET_MINIMAP_MODE:
             st.cfg.minimapMode = static_cast<MinimapMode>((static_cast<int>(st.cfg.minimapMode) + (dir >= 0 ? 1 : 2)) % 3);
             st.saveConfig();
+            if (st.cfg.minimapMode == MinimapMode::Mod) st.showToast(tr(st, "input.minimap_mod_experimental"), 5.0);
             break;
         case SET_PIN_REST: {
             constexpr int n = static_cast<int>(std::size(Config::kPinRests));
@@ -600,6 +601,13 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         st.saveConfig();
         wchar_t buf[160];
         std::swprintf(buf, 160, tr(st, "input.minimap_delay_d_ms"), st.cfg.minimapDelayMs);
+        st.showToast(buf, 2.4);
+    }
+    if (const int steps = bridge.minimapTurnNudge.exchange(0); steps != 0 && !st.nativeMap.active && !st.menuOpen) {
+        st.cfg.minimapTurnDelayMs = std::clamp(st.cfg.minimapTurnDelayMs + steps * 5, -100, 150);
+        st.saveConfig();
+        wchar_t buf[160];
+        std::swprintf(buf, 160, tr(st, "input.minimap_turn_delay_d_ms"), st.cfg.minimapTurnDelayMs);
         st.showToast(buf, 2.4);
     }
     int syncSteps = bridge.syncDelayNudge.exchange(0);

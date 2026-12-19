@@ -21,6 +21,7 @@ struct PlayerTelemetry {
     bool inVehicle = false;
     bool screenFadedOut = false;
     bool idleCam = false;  // the game's idle camera: its HUD, minimap included, is hidden
+    float lookLR = 0.0f;   // the player's "look left/right" control, -1..1 (mouse or stick): the HUD sways with it
     uint64_t tickCount = 0;
 };
 
@@ -55,6 +56,7 @@ struct SharedBridge {
     std::atomic<bool> quickSourceRequested{false};
     std::atomic<int>  syncDelayNudge{0};  // +/- steps from '[' and ']' hotkeys
     std::atomic<int>  minimapDelayNudge{0};  // the same while playing, for the mod's icons on the minimap
+    std::atomic<int>  minimapTurnNudge{0};   // Shift + '[' / ']': the minimap's turn
     std::atomic<bool> minimapIcons{false};   // the mod draws on the minimap: '[' and ']' are its own then
     std::atomic<bool> shutdownRequested{false};
 
