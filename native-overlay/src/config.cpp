@@ -261,6 +261,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
             syncDelayMs = std::clamp(std::atoi(v.c_str()), -50, 150);
         } else if (k == "update_check") {
             updateCheck = parseBool(v, false) ? 1 : 0;
+        } else if (k == "minimap_asked") {
+            minimapAsked = parseBool(v, false);
         } else if (k == "setup_done") {
             setupDone = parseBool(v, true);
         } else if (k == "truekeys_told") {
@@ -375,6 +377,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "minimap_turn_delay_ms=" << minimapTurnDelayMs << "\n";
     if (updateCheck >= 0) f << "update_check=" << updateCheck << "\n";
     f << "setup_done=" << (setupDone ? 1 : 0) << "\n";
+    f << "minimap_asked=" << (minimapAsked ? 1 : 0) << "\n";
     if (trueKeysTold) f << "truekeys_told=1\n";
     f << "collect_sound=" << (collectSound ? 1 : 0) << "\n";
     f << "auto_sync=" << (autoSync ? 1 : 0) << "\n\n";

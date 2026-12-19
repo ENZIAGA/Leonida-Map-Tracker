@@ -707,7 +707,7 @@ void UiRenderer::renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
     drawPanel(dc, st.menuRect, 16.0f, 0.98f, 0xFF4DA6);
 
     const float x0 = left + kPad, x1 = left + kW - kPad;
-    if (!st.setupUpdatesOnly) {
+    if (setupPageCount(st) > 1) {
         const int count = setupPageCount(st), shown = setupPageIndex(st);
         const float segment = (x1 - x0 - 44.0f - 6.0f * (count - 1)) / count;
         for (int i = 0; i < count; ++i) {
@@ -800,11 +800,11 @@ void UiRenderer::renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
         m_brush->SetColor(raw(buttonInk(m_look, main)));
         dc->DrawText(label.c_str(), static_cast<UINT32>(label.size()), m_fontSetupButton.Get(), r, m_brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
     };
-    if (!st.setupUpdatesOnly && st.setupStep > 0) {
+    if (setupHasPrevious(st)) {
         button(BTN_SETUP_BACK, D2D1::RectF(x0, by, x0 + 140.0f, by + 38.0f), tr(st, "setup.back"), false);
     }
     button(BTN_SETUP_NEXT, D2D1::RectF(x1 - 180.0f, by, x1, by + 38.0f),
-           tr(st, st.setupUpdatesOnly ? "setup.ok" : setupAtEnd(st) ? "setup.start" : "setup.next"), true);
+           tr(st, !setupAtEnd(st) ? "setup.next" : st.setupUpdatesOnly || st.setupMinimapOnly ? "setup.ok" : "setup.start"), true);
 }
 
 void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,

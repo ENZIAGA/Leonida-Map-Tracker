@@ -792,6 +792,13 @@ void OverlayWindow::threadMain() {
             startSetup(m_state, false);
             setMenuMode(true);
         }
+        // An installation from before 1.29: the minimap's pages, once, the same way
+        if (m_state.cfg.setupDone && !m_state.cfg.minimapAsked && !setupOffered && mapOpenSec > 0.8 && m_visible &&
+            !m_state.menuOpen && !m_state.setupOpen) {
+            setupOffered = true;
+            startSetupMinimap(m_state);
+            setMenuMode(true);
+        }
         // A message still up when the map closes would keep the window over the game
         if (wasOverlayOpen && !overlayOpen()) m_state.toastTimer = 0.0;
         wasOverlayOpen = overlayOpen();

@@ -88,6 +88,7 @@ struct Config {
     bool autoSync          = false;  // delay worked out from the game's frame time instead of syncDelayMs
     int updateCheck        = -1;     // look for a newer version at each start: 1 yes, 0 no, -1 never asked
     bool setupDone         = true;   // false: new installation, the setup guide opens by itself
+    bool minimapAsked      = false;  // the guide's minimap pages were seen (an installation from before 1.29: once)
     bool trueKeysTold      = false;  // the keys shared with TrueKeys were named once
     double offsetWx        = 0.0;
     double offsetWy        = 0.0;

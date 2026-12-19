@@ -519,11 +519,13 @@ int main(int argc, char** argv) {
         CHECK(again.load(ini) && !again.setupDone && again.updateCheck == -1);  // left before the end: offered again
         again.setupDone = true;
         again.updateCheck = 1;
+        again.minimapAsked = true;
         again.save(ini);
         lmap::Config kept;
-        CHECK(kept.load(ini) && kept.setupDone && kept.updateCheck == 1);
+        CHECK(kept.load(ini) && kept.setupDone && kept.updateCheck == 1 && kept.minimapAsked);
         { std::ofstream old(ini, std::ios::trunc); old << "[overlay]\nui_language=fr\n"; }
         CHECK(before.load(ini) && before.setupDone && before.updateCheck == -1);
+        CHECK(!before.minimapAsked);  // the minimap's pages, once
         std::filesystem::remove(ini);
         std::printf("[PASS] Setup guide: new installation told from an older one\n");
     }
@@ -2415,6 +2417,9 @@ int main(int argc, char** argv) {
         st.cfg.setupDone = false;
         st.cfg.updateCheck = -1;
         st.cfg.minimapBlips = 0;
+        st.cfg.minimapMode = lmap::MinimapMode::Game;
+        st.cfg.minimapSize = lmap::MinimapSize::Normal;
+        st.cfg.minimapAsked = false;
         st.cfg.autoSync = false;
         lmap::startSetup(st, false);
         CHECK(st.setupLanguages.size() >= 4 && !click(lmap::BTN_SETUP_BACK) && !click(lmap::BTN_TAB_FILTERS));
@@ -2501,14 +2506,20 @@ int main(int argc, char** argv) {
             lmap::startSetup(st, false);
             st.setupStep = static_cast<int>(Step::Minimap);
         }
+        // The minimap: the mod's icons, the game's blips or nothing; then its size, or how many blips
+        CHECK(lmap::setupChoices(st).size() == 3 && lmap::setupChoices(st)[2].active);  // no blips yet: nothing
+        CHECK(click(C0 + 1) && st.cfg.minimapMode == lmap::MinimapMode::Game && st.cfg.minimapBlips == 5);
+        CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::MinimapBlips && lmap::setupChoices(st)[0].active);
         input.onKeyDown(st, bridge, tel, VK_DOWN);
-        CHECK(st.cfg.minimapBlips == 5);
-        input.onKeyDown(st, bridge, tel, VK_UP);
-        input.onKeyDown(st, bridge, tel, VK_UP);
-        CHECK(st.cfg.minimapBlips == 0 && click(C0 + 2) && st.cfg.minimapBlips == 10);
+        CHECK(st.cfg.minimapBlips == 10);
         CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Sync && click(C0) && st.cfg.autoSync);
-        CHECK(click(lmap::BTN_SETUP_BACK) && page() == Step::Minimap && st.cfg.minimapBlips == 10);
-        CHECK(click(lmap::BTN_SETUP_NEXT) && click(lmap::BTN_SETUP_NEXT) && page() == Step::Sound);
+        CHECK(click(lmap::BTN_SETUP_BACK) && page() == Step::MinimapBlips && st.cfg.minimapBlips == 10);
+        CHECK(click(lmap::BTN_SETUP_BACK) && page() == Step::Minimap);
+        CHECK(click(C0) && st.cfg.minimapMode == lmap::MinimapMode::Mod);
+        CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::MinimapSize && lmap::setupChoices(st)[0].active);
+        CHECK(click(C0 + 1) && st.cfg.minimapSize == lmap::MinimapSize::Large);
+        CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Sync);
+        CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Sound);
         CHECK(click(lmap::BTN_SETUP_NEXT) && page() == Step::Updates);
         for (const auto& c : lmap::setupChoices(st)) CHECK(!c.active);  // the player answers, nothing ticked for them
         CHECK(click(C0) && st.cfg.updateCheck == 1);
@@ -2517,6 +2528,7 @@ int main(int argc, char** argv) {
         {
             lmap::Config kept;
             CHECK(kept.load(st.iniPath) && kept.setupDone && kept.updateCheck == 1 && kept.minimapBlips == 10 && kept.autoSync);
+            CHECK(kept.minimapMode == lmap::MinimapMode::Mod && kept.minimapSize == lmap::MinimapSize::Large && kept.minimapAsked);
         }
 
         // Closed half-way without an answer: no update check, and not asked again
@@ -2531,6 +2543,26 @@ int main(int argc, char** argv) {
         lmap::startSetup(st, true);
         CHECK(page() == Step::Updates && !click(lmap::BTN_SETUP_BACK) && click(C0 + 1));
         CHECK(click(lmap::BTN_SETUP_NEXT) && !st.setupOpen && st.cfg.updateCheck == 0 && closed == 2);
+
+        // An installation from before 1.29: the minimap's pages once, by themselves
+        st.cfg.minimapAsked = false;
+        st.cfg.minimapMode = lmap::MinimapMode::Game;
+        st.cfg.minimapBlips = 0;
+        st.cfg.minimapSize = lmap::MinimapSize::Normal;
+        lmap::startSetupMinimap(st);
+        CHECK(page() == Step::Minimap && !click(lmap::BTN_SETUP_BACK) && lmap::setupPageCount(st) == 1);
+        CHECK(click(C0) && lmap::setupPageCount(st) == 2 && click(lmap::BTN_SETUP_NEXT) && page() == Step::MinimapSize);
+        CHECK(click(lmap::BTN_SETUP_BACK) && page() == Step::Minimap && lmap::setupPageIndex(st) == 0);
+        CHECK(click(lmap::BTN_SETUP_NEXT) && click(C0 + 1) && click(lmap::BTN_SETUP_NEXT));
+        CHECK(!st.setupOpen && st.cfg.minimapAsked && st.cfg.minimapSize == lmap::MinimapSize::Large && closed == 3);
+        {
+            lmap::Config kept;
+            CHECK(kept.load(st.iniPath) && kept.minimapAsked && kept.minimapMode == lmap::MinimapMode::Mod);
+        }
+        st.cfg.minimapAsked = false;  // closed at once: not asked again either
+        lmap::startSetupMinimap(st);
+        input.onKeyDown(st, bridge, tel, VK_ESCAPE);
+        CHECK(!st.setupOpen && st.cfg.minimapAsked);
         CHECK(click(lmap::BTN_TAB_FILTERS));
         lmap::startSetup(st, false);
         st.setupStep = static_cast<int>(Step::Markers);

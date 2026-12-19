@@ -9,8 +9,12 @@ namespace lmap {
 
 // The setup guide: one question per page, each answer applied at once. Opened by itself on a new
 // installation, again from the settings. An installation from before the guide only gets the
-// question about updates, once.
-enum class SetupStep : int { Language, Markers, Filter, Style, Minimap, Sync, Sound, Updates, Keys, Count };
+// question about updates, once; one from before 1.29 the minimap's pages, once.
+// Some pages only follow an answer: Filter (create my filter), MinimapSize (the mod's icons),
+// MinimapBlips (the game's blips).
+enum class SetupStep : int {
+    Language, Markers, Filter, Style, Minimap, MinimapSize, MinimapBlips, Sync, Sound, Updates, Keys, Count
+};
 
 // Answers of the markers page, in the order shown. Create opens the Filter page, skipped otherwise.
 enum SetupMarkers : int { kMarkersCore = 0, kMarkersAll = 1, kMarkersCreate = 2, kMarkersKeep = 3 };
@@ -27,6 +31,8 @@ inline SetupPage setupPage(SetupStep step) {
         case SetupStep::Filter: return {"setup.filter.title", "setup.filter.text"};
         case SetupStep::Style: return {"setup.style.title", "setup.style.text"};
         case SetupStep::Minimap: return {"setup.minimap.title", "setup.minimap.text"};
+        case SetupStep::MinimapSize: return {"setup.minimap_size.title", "setup.minimap_size.text"};
+        case SetupStep::MinimapBlips: return {"setup.minimap_blips.title", "setup.minimap_blips.text"};
         case SetupStep::Sync: return {"setup.sync.title", "setup.sync.text"};
         case SetupStep::Sound: return {"setup.sound.title", "setup.sound.text"};
         case SetupStep::Updates: return {"setup.updates.title", "setup.updates.text"};
@@ -97,6 +103,7 @@ inline std::wstring freeFilterName(const OverlayAppState& st) {
 inline void startSetup(OverlayAppState& st, bool updatesOnly) {
     st.setupOpen = true;
     st.setupUpdatesOnly = updatesOnly;
+    st.setupMinimapOnly = false;
     st.setupStep = static_cast<int>(updatesOnly ? SetupStep::Updates : SetupStep::Language);
     st.searchFocused = false;
     st.leavePresetEditing();
@@ -114,6 +121,18 @@ inline void startSetup(OverlayAppState& st, bool updatesOnly) {
             st.setupLanguages.push_back({code, file.name.empty() ? std::wstring(code.begin(), code.end()) : file.name});
         }
     }
+}
+
+// An installation from before 1.29: the minimap's pages only
+inline void startSetupMinimap(OverlayAppState& st) {
+    startSetup(st, false);
+    st.setupMinimapOnly = true;
+    st.setupStep = static_cast<int>(SetupStep::Minimap);
+}
+
+// Nothing on the minimap: off, or the game's blips with none asked for
+inline bool minimapShowsNothing(const OverlayAppState& st) {
+    return st.cfg.minimapMode == MinimapMode::Off || (st.cfg.minimapMode == MinimapMode::Game && st.cfg.minimapBlips == 0);
 }
 
 inline std::vector<SetupChoice> setupChoices(OverlayAppState& st) {
@@ -137,10 +156,19 @@ inline std::vector<SetupChoice> setupChoices(OverlayAppState& st) {
                 out.push_back({tr((std::string("icon_style.") + Config::iconStyleName(i)).c_str()), st.cfg.iconStyle == i});
             }
             break;
-        case SetupStep::Minimap:
-            for (int n : {0, 5, 10, 20}) {
-                out.push_back({n == 0 ? tr("ui.off") : std::to_wstring(n), st.cfg.minimapBlips == n});
-            }
+        case SetupStep::Minimap: {
+            const bool nothing = minimapShowsNothing(st);
+            out = {{tr("setup.minimap.mod"), st.cfg.minimapMode == MinimapMode::Mod},
+                   {tr("setup.minimap.game"), st.cfg.minimapMode == MinimapMode::Game && !nothing},
+                   {tr("setup.minimap.none"), nothing}};
+            break;
+        }
+        case SetupStep::MinimapSize:
+            out = {{tr("ui.minimap_size.normal"), st.cfg.minimapSize == MinimapSize::Normal},
+                   {tr("ui.minimap_size.large"), st.cfg.minimapSize == MinimapSize::Large}};
+            break;
+        case SetupStep::MinimapBlips:
+            for (int n : {5, 10, 20}) out.push_back({std::to_wstring(n), st.cfg.minimapBlips == n});
             break;
         case SetupStep::Sync:
             out = {{tr("setup.sync.auto"), st.cfg.autoSync}, {tr("setup.sync.fixed"), !st.cfg.autoSync}};
@@ -188,8 +216,15 @@ inline void applySetupChoice(OverlayAppState& st, int index) {
         case SetupStep::Style:
             st.cfg.iconStyle = index;
             break;
-        case SetupStep::Minimap: {
-            const int counts[] = {0, 5, 10, 20};
+        case SetupStep::Minimap:
+            st.cfg.minimapMode = index == 0 ? MinimapMode::Mod : index == 1 ? MinimapMode::Game : MinimapMode::Off;
+            if (index == 1 && st.cfg.minimapBlips == 0) st.cfg.minimapBlips = 5;  // the game's blips: some
+            break;
+        case SetupStep::MinimapSize:
+            st.cfg.minimapSize = index == 0 ? MinimapSize::Normal : MinimapSize::Large;
+            break;
+        case SetupStep::MinimapBlips: {
+            const int counts[] = {5, 10, 20};
             st.cfg.minimapBlips = counts[index];
             break;
         }
@@ -228,12 +263,33 @@ inline void finishSetup(OverlayAppState& st) {
     if (st.setupMarkers == kMarkersCreate && !anyFamilyShown(st)) restoreSetupFilters(st);  // given up: no empty map
     st.saveFilters();
     st.cfg.setupDone = true;
+    if (!st.setupUpdatesOnly) st.cfg.minimapAsked = true;
     if (st.cfg.updateCheck < 0) st.cfg.updateCheck = 0;
     st.saveConfig();
 }
 
+// Pages of this run: the part opened, and the pages that follow an answer only when it was given
+inline bool setupStepShown(const OverlayAppState& st, int step) {
+    if (step < 0 || step >= static_cast<int>(SetupStep::Count)) return false;
+    const auto s = static_cast<SetupStep>(step);
+    if (st.setupUpdatesOnly) return s == SetupStep::Updates;
+    if (st.setupMinimapOnly && (s < SetupStep::Minimap || s > SetupStep::MinimapBlips)) return false;
+    switch (s) {
+        case SetupStep::Filter: return st.setupMarkers == kMarkersCreate;
+        case SetupStep::MinimapSize: return st.cfg.minimapMode == MinimapMode::Mod;
+        case SetupStep::MinimapBlips: return st.cfg.minimapMode == MinimapMode::Game && st.cfg.minimapBlips > 0;
+        default: return true;
+    }
+}
+
 inline bool setupAtEnd(const OverlayAppState& st) {
-    return st.setupUpdatesOnly || st.setupStep + 1 >= static_cast<int>(SetupStep::Count);
+    for (int i = st.setupStep + 1; i < static_cast<int>(SetupStep::Count); ++i) if (setupStepShown(st, i)) return false;
+    return true;
+}
+
+inline bool setupHasPrevious(const OverlayAppState& st) {
+    for (int i = st.setupStep - 1; i >= 0; --i) if (setupStepShown(st, i)) return true;
+    return false;
 }
 
 // Keeps what is ticked under its name, with the player's presets. False: nothing ticked, stay here.
@@ -259,13 +315,16 @@ inline bool keepSetupFilter(OverlayAppState& st) {
     return true;
 }
 
-// Pages of this run, and which one is shown (the Filter page counts only when it is wanted)
+// How many pages this run has, and which one is shown
 inline int setupPageCount(const OverlayAppState& st) {
-    return static_cast<int>(SetupStep::Count) - (st.setupMarkers == kMarkersCreate ? 0 : 1);
+    int n = 0;
+    for (int i = 0; i < static_cast<int>(SetupStep::Count); ++i) n += setupStepShown(st, i) ? 1 : 0;
+    return n;
 }
 inline int setupPageIndex(const OverlayAppState& st) {
-    const bool skipped = st.setupMarkers != kMarkersCreate && st.setupStep > static_cast<int>(SetupStep::Filter);
-    return st.setupStep - (skipped ? 1 : 0);
+    int n = 0;
+    for (int i = 0; i < st.setupStep; ++i) n += setupStepShown(st, i) ? 1 : 0;
+    return n;
 }
 
 // False when that was the last page: the guide is finished.
@@ -275,19 +334,17 @@ inline bool nextSetupStep(OverlayAppState& st) {
         return false;
     }
     if (static_cast<SetupStep>(st.setupStep) == SetupStep::Filter && !keepSetupFilter(st)) return true;
-    ++st.setupStep;
-    if (static_cast<SetupStep>(st.setupStep) == SetupStep::Filter) {
-        if (st.setupMarkers != kMarkersCreate) ++st.setupStep;
-        else if (st.setupFilterName.empty()) st.setupFilterName = freeFilterName(st);
+    do ++st.setupStep; while (!setupStepShown(st, st.setupStep));
+    if (static_cast<SetupStep>(st.setupStep) == SetupStep::Filter && st.setupFilterName.empty()) {
+        st.setupFilterName = freeFilterName(st);
     }
     return true;
 }
 
 inline void previousSetupStep(OverlayAppState& st) {
-    if (st.setupUpdatesOnly || st.setupStep <= 0) return;
+    if (!setupHasPrevious(st)) return;
     st.setupNaming = false;
-    --st.setupStep;
-    if (static_cast<SetupStep>(st.setupStep) == SetupStep::Filter && st.setupMarkers != kMarkersCreate) --st.setupStep;
+    do --st.setupStep; while (!setupStepShown(st, st.setupStep));
 }
 
 }  // namespace lmap

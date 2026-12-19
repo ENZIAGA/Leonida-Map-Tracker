@@ -166,6 +166,7 @@ struct OverlayAppState {
     // Setup guide, shown instead of the menu (setup_guide.h)
     bool setupOpen = false;
     bool setupUpdatesOnly = false;
+    bool setupMinimapOnly = false;  // an installation from before 1.29: only the minimap's pages
     bool setupKeepFilters = false;
     int setupStep = 0;
     int setupMarkers = 0;                  // SetupMarkers
