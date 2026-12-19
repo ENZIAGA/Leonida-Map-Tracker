@@ -496,6 +496,54 @@ ProgressLoad ProgressStore::load(const std::filesystem::path& jsonPath, DWORD wa
     return ProgressLoad::Damaged;
 }
 
+std::string ProgressStore::today() {
+    SYSTEMTIME t{};
+    GetLocalTime(&t);
+    char day[16];
+    std::snprintf(day, sizeof(day), "%04u%02u%02u", static_cast<unsigned>(t.wYear), static_cast<unsigned>(t.wMonth),
+                  static_cast<unsigned>(t.wDay));
+    return day;
+}
+
+bool ProgressStore::keepDatedCopy(const std::filesystem::path& jsonPath, const std::string& day, int keep) {
+    namespace fs = std::filesystem;
+    static const std::string head = "progress-", tail = ".json";
+    const auto dated = [](const std::string& name) {
+        if (name.size() != head.size() + 8 + tail.size()) return false;
+        if (name.compare(0, head.size(), head) != 0 || name.compare(head.size() + 8, tail.size(), tail) != 0) return false;
+        for (size_t i = 0; i < 8; ++i) {
+            if (name[head.size() + i] < '0' || name[head.size() + i] > '9') return false;
+        }
+        return true;
+    };
+    const fs::path dir = jsonPath.parent_path() / "backups";
+    const std::string name = head + day + tail;
+    if (!dated(name)) return false;
+    std::error_code ec;
+    if (fs::exists(dir / name, ec)) return false;
+    fs::create_directories(dir, ec);
+    // Copied under another name first: a copy cut short is never taken for the copy of that day
+    const fs::path target = dir / name, part = dir / (name + ".tmp");
+    if (!CopyFileW(jsonPath.c_str(), part.c_str(), FALSE)) return false;
+    SetFileAttributesW(part.c_str(), FILE_ATTRIBUTE_NORMAL);  // a copy of a protected file is protected too
+    if (!MoveFileExW(part.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+        DeleteFileW(part.c_str());
+        return false;
+    }
+    // Only the names this function gives are ever deleted: what the player puts there stays
+    std::vector<std::string> copies;
+    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+        const std::string found = it->path().filename().string();
+        if (dated(found)) copies.push_back(found);
+    }
+    std::sort(copies.begin(), copies.end());
+    for (size_t i = 0; i + static_cast<size_t>(keep > 1 ? keep : 1) < copies.size(); ++i) {
+        const fs::path old = dir / copies[i];
+        DeleteFileW(old.c_str());
+    }
+    return true;
+}
+
 std::string ProgressStore::text() const {
     std::string out = "{\"collected\":[";
     bool first = true;

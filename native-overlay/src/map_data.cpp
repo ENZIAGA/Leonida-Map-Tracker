@@ -371,6 +371,11 @@ bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
         m_progressUnsaved = true;  // read, then saved, as soon as it can be
         vh::log("Progress: progress.json is held by another program, nothing is written over it");
     }
+    // After a file found damaged, the copies of the days before are worth more than what was saved of it
+    if ((read == ProgressLoad::Read || read == ProgressLoad::Restored) && !progress.collected.empty() &&
+        ProgressStore::keepDatedCopy(progressPath, ProgressStore::today())) {
+        vh::log("Progress: copy of the day kept in the backups folder");
+    }
     bool ok1 = gamersky.loadFromJson(baseDir / "data" / "gamersky.json", MapSource::Gamersky, progress);
     bool ok2 = mapgenie.loadFromJson(baseDir / "data" / "mapgenie.json", MapSource::MapGenie, progress);
     vh::log("Own icons: %d categories", loadOwnIcons(baseDir / "data" / "arcade_icons.txt"));

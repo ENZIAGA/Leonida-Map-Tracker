@@ -1910,6 +1910,33 @@ int main(int argc, char** argv) {
         }
         fs::remove(bak);
 
+        // Dated copies: one a day, the first of the day stays, the five last days kept, other files left alone
+        {
+            const auto backups = dir / "backups";
+            auto copies = [&] {
+                std::vector<std::string> names;
+                std::error_code none;
+                for (fs::directory_iterator it(backups, none), end; !none && it != end; it.increment(none)) names.push_back(it->path().filename().string());
+                std::sort(names.begin(), names.end());
+                return names;
+            };
+            CHECK(!lmap::ProgressStore::keepDatedCopy(file, "20261219") && copies().empty());  // no progress: no copy
+            put(file, good);
+            CHECK(!lmap::ProgressStore::keepDatedCopy(file, "2026-12-19") && !lmap::ProgressStore::keepDatedCopy(file, "../../x") && copies().empty());
+            CHECK(lmap::ProgressStore::keepDatedCopy(file, "20261219") && get(backups / "progress-20261219.json") == good);
+            put(file, "{\"collected\":[\"mg:1\"]}");
+            CHECK(!lmap::ProgressStore::keepDatedCopy(file, "20261219") && get(backups / "progress-20261219.json") == good);
+            put(backups / "mine.json", "x");
+            put(backups / "progress-old.json", "x");
+            for (const char* day : {"20261220", "20261221", "20261222", "20261223", "20270101"}) CHECK(lmap::ProgressStore::keepDatedCopy(file, day));
+            CHECK((copies() == std::vector<std::string>{"mine.json", "progress-20261220.json", "progress-20261221.json", "progress-20261222.json",
+                                                         "progress-20261223.json", "progress-20270101.json", "progress-old.json"}));
+            CHECK(get(backups / "progress-20270101.json") == "{\"collected\":[\"mg:1\"]}" && get(file) == "{\"collected\":[\"mg:1\"]}");
+            CHECK(lmap::ProgressStore::today().size() == 8);
+            fs::remove_all(backups);
+            fs::remove(file);
+        }
+
         // Settings held at the start: neither read nor replaced with the defaults
         {
             const auto ini = dir / "test.ini";

@@ -156,6 +156,13 @@ struct ProgressStore {
     // True once after a save that first had to take in a file locked until then.
     bool takeMerged() { return std::exchange(m_merged, false); }
 
+    // A copy of the progress as it is at the first start of each day, in "backups" beside it
+    // ("progress-20261219.json"), the last `keep` days kept. The .bak is replaced at every mark, so it does
+    // not protect from many marks set by mistake; these do. Never read by the mod: to take one back, the
+    // player copies it over progress.json. False: no copy made (there is one for that day, or it failed).
+    static bool keepDatedCopy(const std::filesystem::path& jsonPath, const std::string& day, int keep = 5);
+    static std::string today();  // "20261219"
+
     static bool parse(const std::string& text, std::unordered_set<std::string>& out);
     // The whole keys still readable in a cut or damaged file
     static void salvage(const std::string& text, std::unordered_set<std::string>& out);
