@@ -2,7 +2,7 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
-## Prochaine version
+## 1.31 — 20 décembre 2026
 
 - **Réglages mieux protégés** : si le fichier de réglages est tenu par un autre programme au lancement (antivirus, synchronisation), un message le dit et le guide ne repose plus ses questions. Un fichier de réglages illisible est gardé à côté (`LeonidaNativeMap.ini.unreadable`) avant que les valeurs par défaut soient écrites, et chaque enregistrement garde les réglages d'avant dans `LeonidaNativeMap.ini.bak`. Un fichier réenregistré par le Bloc-notes (UTF-16 ou marque UTF-8) est lu normalement.
 - **Filtres gardés** : si un fichier de données est tenu au lancement, le mod l'attend 2 secondes, et les lignes de `filters.txt` des catégories qui n'ont pas pu être chargées ne sont plus effacées.
@@ -11,6 +11,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 - **Journal** : il n'écrit plus le chemin complet du dossier du mod, qui contenait le nom d'utilisateur Windows.
 - **Chinois complet** : les 122 textes qui manquaient (guide, onglet 100 %, touches, messages) sont traduits ; corrections bienvenues.
 - **Version PengVIn** : sans la protection des lectures mémoire de PengVIn, la mémoire du jeu n'est plus lue du tout (avant : lue sans protection) ; plus d'appel au jeu pendant l'arrêt ; aucune erreur ne sort vers PengVIn ; la police chinoise n'est cherchée qu'au premier caractère chinois ; un glyphe n'est plus placé deux fois ; livrée avec ses licences.
+- Vérifié en jeu sous VODKA 0.8.1 : chinois (menu, réglages, touches), copie `.ini.bak`, message et fichier intact quand les réglages sont verrouillés, journal sans le nom d'utilisateur, fermeture normale du jeu.
 - **Dépôt** : pas d'artefact compilé pour les pull requests, vérification de version entre `mod.toml` et le code, scripts d'import qui écrivent par fichier temporaire, icônes de Gamersky téléchargées en HTTPS seulement.
 
 ## 1.30 — 19 décembre 2026
