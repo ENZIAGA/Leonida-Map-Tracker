@@ -1114,7 +1114,6 @@ int main(int argc, char** argv) {
         ti.performRoute(st, tb, pt, true);
         lmap::RouteRequest req;
         CHECK(st.tourActive() && st.tourStops.size() == 5 && st.tourIndex == 0 && tb.takeRoute(req) && !req.clear);
-        const auto stops = st.tourStops;
         auto step = [&](double x, double y) {  // the player somewhere, a few seconds later
             pt.wx = x;
             pt.wy = y;
@@ -1123,26 +1122,45 @@ int main(int argc, char** argv) {
             pt.waypointWy = st.routeWy;
             ti.updateFrame(st, tb, pt, nullptr, 96.0f, 2.5);
         };
-        // At stop 1, then 200 m from it: on to stop 2
+        // The nearest stop left from where the player is (not the order planned at the start)
+        auto nearestLeft = [&](double x, double y) {
+            lmap::MarkerRef best;
+            double bestD = -1.0;
+            for (size_t i = st.tourIndex; i < st.tourStops.size(); ++i) {
+                const auto& c = ds.markers[st.tourStops[i].index];
+                if (c.collectedCached) continue;
+                const double d = std::hypot(c.wx + st.cfg.offsetWx - x, c.wy + st.cfg.offsetWy - y);
+                if (bestD < 0.0 || d < bestD) { best = st.tourStops[i]; bestD = d; }
+            }
+            return best;
+        };
+        CHECK(st.routeMarker == st.tourStops[0]);
+        // At stop 1, then 200 m from it: on to the nearest stop left from there
         step(st.routeWx, st.routeWy);
         CHECK(st.tourIndex == 0 && st.tourReached && !tb.takeRoute(req));
         const double s1x = st.routeWx, s1y = st.routeWy;
+        st.tourIndex = 1;  // what nearestLeft looks at: the stops after the first
+        const lmap::MarkerRef expected = nearestLeft(s1x + 200.0, s1y);
+        st.tourIndex = 0;
         step(s1x + 200.0, s1y);
-        CHECK(st.tourIndex == 1 && !st.tourReached && tb.takeRoute(req) && st.routeMarker == stops[1]);
-        // Stop 2 found where it is (ticked), stop 3 found meanwhile: straight on to stop 4
-        ds.markers[stops[1].index].collectedCached = true;
-        ds.markers[stops[2].index].collectedCached = true;
+        CHECK(st.tourIndex == 1 && !st.tourReached && tb.takeRoute(req) && st.routeMarker == expected);
+        // The stop routed to found where it is, and the next one in the list found meanwhile: both skipped
+        const lmap::MarkerRef a = st.tourStops[1], b = st.tourStops[2];
+        ds.markers[a.index].collectedCached = true;
+        ds.markers[b.index].collectedCached = true;
         step(pt.wx, pt.wy);
-        CHECK(st.tourIndex == 3 && tb.takeRoute(req) && st.routeMarker == stops[3]);
-        ds.markers[stops[1].index].collectedCached = false;
-        ds.markers[stops[2].index].collectedCached = false;
+        CHECK(st.tourIndex == 3 && tb.takeRoute(req) && st.routeMarker != a && st.routeMarker != b &&
+              !ds.markers[st.routeMarker.index].collectedCached);
+        ds.markers[a.index].collectedCached = false;
+        ds.markers[b.index].collectedCached = false;
         // The last ones found: the tour ends and the game's destination is taken off
-        ds.markers[stops[3].index].collectedCached = true;
-        ds.markers[stops[4].index].collectedCached = true;
+        const lmap::MarkerRef c3 = st.tourStops[3], c4 = st.tourStops[4];
+        ds.markers[c3.index].collectedCached = true;
+        ds.markers[c4.index].collectedCached = true;
         step(pt.wx, pt.wy);
         CHECK(!st.tourActive() && !st.routeMarker.valid() && tb.takeRoute(req) && req.clear);
-        ds.markers[stops[3].index].collectedCached = false;
-        ds.markers[stops[4].index].collectedCached = false;
+        ds.markers[c3.index].collectedCached = false;
+        ds.markers[c4.index].collectedCached = false;
         // A destination of the player's own ends a tour too
         pt.wx = any->wx + st.cfg.offsetWx;
         pt.wy = any->wy + st.cfg.offsetWy;

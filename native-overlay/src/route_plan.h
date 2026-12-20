@@ -1,7 +1,8 @@
 #pragma once
 // A tour: the stops nearest to the player, in an order without needless back and forth. The idea and the
 // method (always the next nearest, then every stretch that is shorter the other way round is turned) come from
-// CompletionistVI (github.com/bigFloofster/completionistVI, MIT), written again here.
+// CompletionistVI (github.com/bigFloofster/completionistVI, MIT), written again here. While the tour runs,
+// InputController::goToTourStop still goes to the nearest stop left from where the player is.
 #include <algorithm>
 #include <cmath>
 #include <cstddef>

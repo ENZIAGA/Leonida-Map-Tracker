@@ -176,6 +176,22 @@ void InputController::goToTourStop(OverlayAppState& st, SharedBridge& bridge, co
         endTour(st, bridge, tel, "input.tour_done");
         return;
     }
+    // The nearest of the stops left, from where the player is now: the order planned at the start is the shortest
+    // walk in all, but from a stop it may send the player past a nearer one (seen in game, 195 m instead of 137)
+    if (tel.valid) {
+        size_t best = st.tourIndex;
+        double bestD = -1.0;
+        for (size_t i = st.tourIndex; i < st.tourStops.size(); ++i) {
+            const Marker* c = st.data.getMarker(st.tourStops[i]);
+            if (!c || c->collectedCached) continue;
+            const double d = std::hypot(c->wx + st.cfg.offsetWx - tel.wx, c->wy + st.cfg.offsetWy - tel.wy);
+            if (bestD < 0.0 || d < bestD) {
+                best = i;
+                bestD = d;
+            }
+        }
+        std::swap(st.tourStops[st.tourIndex], st.tourStops[best]);
+    }
     st.tourReached = false;
     const MarkerRef stop = st.tourStops[st.tourIndex];
     routeTo(st, bridge, tel, stop, nullptr);
