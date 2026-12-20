@@ -206,6 +206,10 @@ Du brauchst die Visual Studio Build Tools 2022 (MSVC x64).
 
 Wie du eine weitere Sprache hinzufügst, steht in [TRADUIRE.md](TRADUIRE.md#translating-leonida-map-tracker) (Englisch und Französisch).
 
+## Community
+
+Sprich mit uns über den Mod auf dem **[Fluxer-Server](https://fluxer.gg/3ryuSGXq)**: Ankündigungen, Hilfe, Fehler, Ideen, Entwicklung und Übersetzungen. Fehler kannst du weiterhin in den [Issues](https://github.com/dimouch-design/Leonida-Map-Tracker/issues) melden.
+
 ## Lizenzen und Dank
 
 Der Code steht unter der [MIT-Lizenz](LICENSE): ursprüngliches Projekt © LeonidaInteractiveMap Contributors, Leonida-Map-Tracker © Dimouch-Mod. `assets/data/game_items.txt` beruht auf [Save Garage](https://github.com/NotHGM/save-garage) und steht unter [GPL-3.0](assets/data/game_items.LICENSE.md).

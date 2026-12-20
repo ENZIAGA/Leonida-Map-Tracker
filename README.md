@@ -493,6 +493,10 @@ PengVIn build on Linux (g++ 12+ or clang++ 15+): `native-overlay/leonida-map-tra
 
 ---
 
+## Community
+
+Come and talk about the mod on the **[Fluxer server](https://fluxer.gg/3ryuSGXq)**: announcements, help, bugs, ideas, development and translations. Bugs can still be reported in the [issues](https://github.com/dimouch-design/Leonida-Map-Tracker/issues).
+
 ## Contributors
 
 - [Mathieux83](https://github.com/Mathieux83) (Star_Lore): faster pause map rendering ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4), [pull request 6](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/6)), smoother start of the map and smoother zoom ([issue 5](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/5)) and the VISE install instructions ([issue 2](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/2)).

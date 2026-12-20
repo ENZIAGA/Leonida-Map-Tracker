@@ -350,6 +350,10 @@ Désactivés par défaut, à activer dans `LeonidaNativeMap.ini` le temps d'une 
 | `cursor_probe=4` | **compilation locale seulement** : idem dix fois par seconde (1200 fichiers au plus, environ 131 Mo, heures dans `times.txt`), et relève la rotation de la mini-carte à chaque lecture dans `minimap_probe\track.csv` (200 000 lignes au plus) |
 | fichier `probe_names.txt` | interroge le jeu sur chaque nom ou code (`0x…`) et écrit ses réponses dans `probe_results.txt` |
 
+## Communauté
+
+Viens parler du mod sur le **[serveur Fluxer](https://fluxer.gg/3ryuSGXq)** : annonces, aide, bugs, idées, développement et traductions. Les bugs peuvent toujours être signalés dans les [issues](https://github.com/dimouch-design/Leonida-Map-Tracker/issues).
+
 ## Contributeurs
 
 - [Mathieux83](https://github.com/Mathieux83) (Star_Lore) : affichage plus rapide de la grande carte ([pull request 4](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/4), [pull request 6](https://github.com/dimouch-design/Leonida-Map-Tracker/pull/6)), départ de la carte plus doux et zoom sans à-coups ([signalement 5](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/5)) et installation avec VISE ([signalement 2](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/2)).
