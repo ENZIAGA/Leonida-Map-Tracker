@@ -1247,7 +1247,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
             float valueW = 66.0f;
             wchar_t vbuf[64];
             if (const int a = row.settingId - SET_KEY_0; a >= 0 && a < kKeyActions) {
-                const char* names[] = {"ui.key_menu", "ui.key_overlay", "ui.key_collect", "ui.key_teleport", "ui.key_source"};
+                const char* names[] = {"ui.key_menu", "ui.key_overlay", "ui.key_collect", "ui.key_teleport", "ui.key_source",
+                                       "ui.key_route"};
+                static_assert(std::size(names) == kKeyActions, "a name for each key");
                 const auto action = static_cast<KeyAction>(a);
                 name = tr(st, names[a]);
                 on = st.keyCapture == a;
@@ -1476,7 +1478,7 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
     dc->DrawLine(D2D1::Point2F(x0, y), D2D1::Point2F(x1, y), m_brush.Get(), 1.0f);
     y += 8.0f;
 
-    float bottomReserved = st.menuOpen ? 76.0f : 34.0f;
+    float bottomReserved = st.menuOpen ? 110.0f : 34.0f;
     D2D1_RECT_F descClip = D2D1::RectF(x0, y, x1, st.detailRect.bottom - bottomReserved - 8.0f);
     dc->PushAxisAlignedClip(descClip, D2D1_ANTIALIAS_MODE_ALIASED);
     const auto& description = m->displayDescription();
@@ -1501,7 +1503,20 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
                        st.withKey(tr(st, "ui.teleport_here_g"), KeyAction::Teleport),
                        true, ptIn(tpR, st.mouseX, st.mouseY), 0xFF4DA6);
 
-        float by2 = by1 + 38.0f;
+        // The game's destination on this marker, or taken off it
+        float byRoute = by1 + 38.0f;
+        D2D1_RECT_F routeR = D2D1::RectF(x0, byRoute, x0 + halfW, byRoute + 28.0f);
+        D2D1_RECT_F tourR = D2D1::RectF(x0 + halfW + 8.0f, byRoute, x1, byRoute + 28.0f);
+        const bool routed = st.routeMarker == st.activeDetailMarker() && st.routeMarker.valid();
+        drawPillButton(dc, st, BTN_DETAIL_ROUTE, routeR,
+                       st.withKey(tr(st, routed ? "ui.route_clear" : "ui.route_here"), KeyAction::Route),
+                       routed, ptIn(routeR, st.mouseX, st.mouseY), 0x4DA6FF);
+        // A tour of this marker's category, from the player
+        drawPillButton(dc, st, BTN_DETAIL_TOUR, tourR,
+                       st.withShiftKey(tr(st, "ui.tour_here"), tr(st, "ui.shift"), KeyAction::Route),
+                       st.tourActive(), ptIn(tourR, st.mouseX, st.mouseY), 0x9B7BFF);
+
+        float by2 = byRoute + 34.0f;
         D2D1_RECT_F calR = D2D1::RectF(x0, by2, x1, by2 + 26.0f);
         drawPillButton(dc, st, BTN_DETAIL_ALIGN_PLAYER, calR,
                        tr(st, "ui.calibrate_align_this_pin_to_player"),
@@ -1511,9 +1526,10 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
         D2D1_RECT_F hr = D2D1::RectF(x0, st.detailRect.bottom - 30.0f, x1, st.detailRect.bottom - 6.0f);
         m_brush->SetColor(rgba(0x162033, 0.90f));
         dc->FillRoundedRectangle(round(hr, 5.0f), m_brush.Get());
-        wchar_t qh[128];
-        std::swprintf(qh, 128, tr(st, "ui.ls_toggle_collected_ls_teleport"),
+        wchar_t qh[192];
+        std::swprintf(qh, 192, tr(st, "ui.hint_collect_route_teleport"),
                       st.actionLabel(KeyAction::Collect).c_str(),
+                      st.actionLabel(KeyAction::Route).c_str(),
                       st.actionLabel(KeyAction::Teleport).c_str());
         m_brush->SetColor(rgba(0x38E8FF, 0.96f));
         dc->DrawText(qh, static_cast<UINT32>(std::wcslen(qh)), m_fontSmallCenter.Get(), hr, m_brush.Get());

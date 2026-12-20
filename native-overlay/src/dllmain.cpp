@@ -56,6 +56,11 @@ void onViceHookKey(DWORD key, WORD /*repeats*/, BYTE /*scanCode*/, BOOL /*isExte
             g_bridge.quickTeleportRequested.store(true, std::memory_order_release);
         } else if (cfg.quickSourceKey != 0 && key == cfg.quickSourceKey) {
             g_bridge.quickSourceRequested.store(true, std::memory_order_release);
+        } else if (cfg.routeKey != 0 && key == cfg.routeKey) {
+            // Only on the map: under VISE the keys come through here once the game's scripts run again, after the
+            // map has closed, and the same press would then ask for the nearest marker. While playing, the overlay
+            // reads the key itself.
+            g_bridge.routeKeyRequested.store(true, std::memory_order_release);
         } else if (const lmap::DelayKeys delay = lmap::delayKeys(); key == delay.minus) {
             g_bridge.syncDelayNudge.fetch_sub(1, std::memory_order_relaxed);
         } else if (key == delay.plus) {
@@ -528,6 +533,13 @@ void scriptLoop() {
     const bool hasBlips = g_bridge.gameVersion == kSyncBuild && vh::nativeAvailable(ID_BLIP_ADD_FOR_COORDS) &&
                           vh::nativeAvailable(ID_REMOVE_BLIP) && vh::nativeAvailable(ID_DOES_BLIP_EXIST);
     vh::log("Minimap blips: game natives %s", hasBlips ? "available" : "not available on this build");
+    // Routes: the four destination natives, checked on the known build only
+    const bool hasRoute = g_bridge.gameVersion == kSyncBuild && vh::nativeAvailable(ID_SET_NEW_WAYPOINT_AT_COORD) &&
+                          vh::nativeAvailable(ID_SET_WAYPOINT_OFF) && vh::nativeAvailable(ID_IS_WAYPOINT_ACTIVE) &&
+                          vh::nativeAvailable(ID_GET_WAYPOINT_COORDS);
+    g_bridge.routesAvailable.store(hasRoute, std::memory_order_release);
+    bool waypointActive = false;
+    double waypointWx = 0.0, waypointWy = 0.0;
     if (hasBlips && g_viseIcons.attach()) {
         g_bridge.viseIcons.store(true, std::memory_order_release);
         vh::log("Minimap blips: VISE found, the blips can show the mod's own icons");
@@ -605,6 +617,32 @@ void scriptLoop() {
                 tel.speedMs = hasSpeed ? getEntitySpeed(ped) : 0.0f;
                 tel.inVehicle = hasInVeh ? (isPedSittingInAnyVehicle(ped) != FALSE) : false;
             }
+        }
+        // Routes: the game's destination, asked for by the overlay and read back for it
+        if (hasRoute) {
+            lmap::RouteRequest route;
+            if (g_bridge.takeRoute(route)) {
+                if (route.clear) {
+                    setWaypointOff();
+                    vh::log("Route: cleared");
+                } else {
+                    setNewWaypointAtCoord(static_cast<float>(route.wx), static_cast<float>(route.wy),
+                                          static_cast<float>(tel.valid ? tel.wz : 0.0));
+                    vh::log("Route: destination set at (%.0f, %.0f), the game has one: %d", route.wx, route.wy,
+                            isWaypointActive() != FALSE ? 1 : 0);
+                }
+            }
+            if (ticks % 10 == 0) {
+                waypointActive = isWaypointActive() != FALSE;
+                if (waypointActive) {
+                    const vh::Vector3 w = getWaypointCoords();
+                    waypointWx = w.x;
+                    waypointWy = w.y;
+                }
+            }
+            tel.waypointActive = waypointActive;
+            tel.waypointWx = waypointWx;
+            tel.waypointWy = waypointWy;
         }
 
         g_bridge.updateTelemetry(tel);

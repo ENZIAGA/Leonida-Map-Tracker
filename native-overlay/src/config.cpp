@@ -96,6 +96,7 @@ constexpr KeySlot kKeySlots[kKeyActions] = {
     {&Config::quickCollectKey, &Config::quickCollectKeyName, "quick_collect_key"},
     {&Config::quickTeleportKey, &Config::quickTeleportKeyName, "quick_teleport_key"},
     {&Config::quickSourceKey, &Config::quickSourceKeyName, "quick_source_key"},
+    {&Config::routeKey, &Config::routeKeyName, "route_key"},
 };
 const KeySlot& slotOf(KeyAction a) { return kKeySlots[static_cast<int>(a)]; }
 }  // namespace
@@ -122,6 +123,7 @@ void Config::parseKeys() {
     quickCollectKey  = parseKeyName(quickCollectKeyName, 'C');
     quickTeleportKey = parseKeyName(quickTeleportKeyName, 'G');
     quickSourceKey   = parseKeyName(quickSourceKeyName, VK_TAB);
+    routeKey         = parseKeyName(routeKeyName, 'U');
 }
 
 std::string Config::normalizeLanguage(const std::string& value) {
@@ -253,6 +255,10 @@ bool Config::load(const std::filesystem::path& iniPath) {
             }
         } else if (k == "minimap_icon_scale") {
             minimapIconScale = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.4f, 2.0f);
+        } else if (k == "route_next") {
+            routeNext = parseBool(v, true);
+        } else if (k == "tour_length") {
+            tourLength = std::clamp(std::atoi(v.c_str()), 5, 20);
         } else if (k == "vise_icons") {
             viseIcons = parseBool(v, true);
         } else if (k == "minimap_blips") {
@@ -425,6 +431,8 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "minimap_anchor=" << minimapAnchorX << " " << minimapAnchorY << "\n";
     f << "minimap_sway=" << minimapSwayX << " " << minimapSwayY << "\n";
     if (!viseIcons) f << "vise_icons=0\n";
+    if (!routeNext) f << "route_next=0\n";
+    if (tourLength != 10) f << "tour_length=" << tourLength << "\n";
     f << "minimap_blips=" << minimapBlips << "\n";
     f << "minimap_blip_range=" << minimapBlipRange << "\n";
     f << "minimap_blip_style=" << minimapBlipStyle << "\n";

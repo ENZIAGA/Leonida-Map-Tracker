@@ -203,6 +203,13 @@ public:
     };
     void nearestUncollected(MapSource activeSource, double wx, double wy, double maxDist,
                             size_t maxCount, std::vector<NearbyMarker>& out) const;
+    // The uncollected marker nearest to (wx, wy) for a route: among the enabled categories of the active
+    // source, or only in one category (onlySource and onlyCat, any category with onlyCat -1, enabled or not),
+    // never `skip`. Not valid when there is none. outDist receives its distance.
+    MarkerRef nearestUncollectedRef(MapSource activeSource, double wx, double wy, MapSource onlySource, int onlyCat,
+                                    const MarkerRef& skip = {}, double* outDist = nullptr) const;
+    // Every uncollected marker the same choice gives (for a tour), in no particular order.
+    void uncollectedRefs(MapSource activeSource, MapSource onlySource, int onlyCat, std::vector<MarkerRef>& out) const;
     // Add-only: marks the markers owning these progress keys, never unmarks. Returns how many were new.
     int markCollectedKeys(const std::vector<std::string>& keys, bool saveToDisk = true);
 

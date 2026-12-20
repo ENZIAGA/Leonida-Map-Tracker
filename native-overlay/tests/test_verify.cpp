@@ -29,6 +29,7 @@
 #include "../src/game_build.h"
 #include "../src/native_map_cam.h"
 #include "../src/vise_icons.h"
+#include "../src/route_plan.h"
 #include "../src/tile_manager.h"
 #include "../src/collect_notice.h"
 #include "../src/overlay_style.h"
@@ -1008,6 +1009,162 @@ int main(int argc, char** argv) {
     CHECK(st.data.loadAll(assetsDir));
     CHECK(st.data.gamersky.markers.size() > 4000);
     CHECK(st.data.mapgenie.markers.size() > 4000);
+    {
+        // Routes: the key while playing goes to the nearest marker left in the filters; found, on to the next of its
+        // category; a destination of the player's own ends it; without the game's functions, only a message
+        auto& ds = st.data.datasetFor(st.cfg.source == lmap::MapSource::Gamersky ? lmap::MapSource::Gamersky
+                                                                                   : lmap::MapSource::MapGenie);
+        int first = -1;
+        for (int i = 0; i < static_cast<int>(ds.markers.size()) && first < 0; ++i) {
+            const auto& m = ds.markers[i];
+            if (m.catIndex < 0 || m.collectedCached || !ds.categories[m.catIndex].enabled) continue;
+            int sameCat = 0;
+            for (const auto& o : ds.markers) sameCat += o.catIndex == m.catIndex && !o.collectedCached;
+            if (sameCat >= 3) first = i;
+        }
+        CHECK(first >= 0);
+        const lmap::MarkerRef firstRef{ds.source, first};
+        const auto& m0 = ds.markers[first];
+        double d = -1.0;
+        CHECK(st.data.nearestUncollectedRef(st.cfg.source, m0.wx, m0.wy, ds.source, m0.catIndex, {}, &d) == firstRef && d == 0.0);
+        const lmap::MarkerRef other = st.data.nearestUncollectedRef(st.cfg.source, m0.wx, m0.wy, ds.source, m0.catIndex, firstRef);
+        CHECK(other.valid() && other != firstRef && ds.markers[other.index].catIndex == m0.catIndex);
+
+        const bool savedMap = st.nativeMap.active, savedMenu = st.menuOpen;
+        st.nativeMap.active = false;
+        st.menuOpen = false;
+        lmap::SharedBridge rb;
+        lmap::InputController ri;
+        lmap::PlayerTelemetry pt{};
+        pt.valid = true;
+        pt.wx = m0.wx + st.cfg.offsetWx;
+        pt.wy = m0.wy + st.cfg.offsetWy;
+        lmap::RouteRequest req;
+        ri.performRoute(st, rb, pt);  // the game's functions not there: nothing asked of it
+        CHECK(!rb.takeRoute(req) && !st.routeMarker.valid());
+        rb.routesAvailable = true;
+        rb.routeKeyRequested = true;  // through ViceHook, map closed: ignored (under VISE it comes late, after the map)
+        ri.updateFrame(st, rb, pt, nullptr, 96.0f, 0.016);
+        CHECK(!rb.takeRoute(req) && !st.routeMarker.valid());
+        ri.performRoute(st, rb, pt);  // the key read by the overlay while playing
+        CHECK(rb.takeRoute(req) && !req.clear && st.routeMarker.valid());
+        const lmap::MarkerRef routed = st.routeMarker;
+        CHECK(ds.markers[routed.index].catIndex >= 0 && std::hypot(req.wx - pt.wx, req.wy - pt.wy) < 1.0);
+        // Found: on to the nearest one left of the same category
+        pt.waypointActive = true;
+        pt.waypointWx = req.wx;
+        pt.waypointWy = req.wy;
+        const int routedCat = ds.markers[routed.index].catIndex;
+        ds.markers[routed.index].collectedCached = true;
+        ri.updateFrame(st, rb, pt, nullptr, 96.0f, 2.5);
+        CHECK(rb.takeRoute(req) && !req.clear && st.routeMarker.valid() && st.routeMarker != routed &&
+              ds.markers[st.routeMarker.index].catIndex == routedCat);
+        // A destination of the player's own somewhere else: the mod's route ends, nothing is asked
+        pt.waypointWx = req.wx + 500.0;
+        ri.updateFrame(st, rb, pt, nullptr, 96.0f, 2.5);
+        CHECK(!st.routeMarker.valid() && !rb.takeRoute(req));
+        ds.markers[routed.index].collectedCached = false;
+        st.nativeMap.active = savedMap;
+        st.menuOpen = savedMenu;
+        // route_key and route_next are kept
+        lmap::Config rc;
+        CHECK(rc.routeKey == 'U' && rc.routeNext && rc.key(lmap::KeyAction::Route) == 'U');
+        rc.setKey(lmap::KeyAction::Route, 'Y');
+        rc.routeNext = false;
+        CHECK(rc.save(tmpIni));
+        lmap::Config rr;
+        CHECK(rr.load(tmpIni) && rr.routeKey == 'Y' && !rr.routeNext);
+    }
+    std::printf("[PASS] Routes: the nearest one left, the next of its category once found, the player's own destination respected\n");
+    {
+        // Tours: the nearest points, in an order with no needless back and forth
+        std::vector<lmap::TourPoint> line;
+        for (int i = 0; i < 8; ++i) line.push_back({static_cast<double>((i * 5) % 8) * 100.0, 0.0, i});  // shuffled
+        auto order = lmap::planTour(line, -50.0, 0.0, 5);
+        CHECK(order.size() == 5);
+        for (size_t i = 0; i < order.size(); ++i) CHECK(order[i].x == static_cast<double>(i) * 100.0);  // 0..400 in a row
+        // A zigzag the greedy walk would cross is untangled: never longer than the greedy one
+        std::vector<lmap::TourPoint> square = {{0, 0, 0}, {100, 100, 1}, {100, 0, 2}, {0, 100, 3}, {50, 210, 4}};
+        auto sq = lmap::planTour(square, -10.0, -10.0, 5);
+        double best = 1e18;  // every order of the five
+        std::vector<lmap::TourPoint> perm = square;
+        std::sort(perm.begin(), perm.end(), [](const auto& a, const auto& b) { return a.id < b.id; });
+        do best = std::min(best, lmap::tourLength(perm, -10.0, -10.0));
+        while (std::next_permutation(perm.begin(), perm.end(), [](const auto& a, const auto& b) { return a.id < b.id; }));
+        CHECK(sq.size() == 5 && lmap::tourLength(sq, -10.0, -10.0) <= best + 1.0);
+        CHECK(lmap::planTour({}, 0.0, 0.0, 5).empty() && lmap::planTour(line, 0.0, 0.0, 0).empty());
+
+        // A tour of the filters while playing: stop after stop, reached then left behind, or found
+        const bool savedMap = st.nativeMap.active, savedMenu = st.menuOpen;
+        st.nativeMap.active = false;
+        st.menuOpen = false;
+        lmap::SharedBridge tb;
+        tb.routesAvailable = true;
+        lmap::InputController ti;
+        auto& ds = st.data.datasetFor(st.cfg.source == lmap::MapSource::Gamersky ? lmap::MapSource::Gamersky
+                                                                                   : lmap::MapSource::MapGenie);
+        const lmap::Marker* any = nullptr;
+        for (const auto& m : ds.markers) if (m.catIndex >= 0 && !m.collectedCached && ds.categories[m.catIndex].enabled) { any = &m; break; }
+        CHECK(any != nullptr);
+        lmap::PlayerTelemetry pt{};
+        pt.valid = true;
+        pt.wx = any->wx + st.cfg.offsetWx;
+        pt.wy = any->wy + st.cfg.offsetWy;
+        st.cfg.tourLength = 5;
+        ti.performRoute(st, tb, pt, true);
+        lmap::RouteRequest req;
+        CHECK(st.tourActive() && st.tourStops.size() == 5 && st.tourIndex == 0 && tb.takeRoute(req) && !req.clear);
+        const auto stops = st.tourStops;
+        auto step = [&](double x, double y) {  // the player somewhere, a few seconds later
+            pt.wx = x;
+            pt.wy = y;
+            pt.waypointActive = true;
+            pt.waypointWx = st.routeWx;
+            pt.waypointWy = st.routeWy;
+            ti.updateFrame(st, tb, pt, nullptr, 96.0f, 2.5);
+        };
+        // At stop 1, then 200 m from it: on to stop 2
+        step(st.routeWx, st.routeWy);
+        CHECK(st.tourIndex == 0 && st.tourReached && !tb.takeRoute(req));
+        const double s1x = st.routeWx, s1y = st.routeWy;
+        step(s1x + 200.0, s1y);
+        CHECK(st.tourIndex == 1 && !st.tourReached && tb.takeRoute(req) && st.routeMarker == stops[1]);
+        // Stop 2 found where it is (ticked), stop 3 found meanwhile: straight on to stop 4
+        ds.markers[stops[1].index].collectedCached = true;
+        ds.markers[stops[2].index].collectedCached = true;
+        step(pt.wx, pt.wy);
+        CHECK(st.tourIndex == 3 && tb.takeRoute(req) && st.routeMarker == stops[3]);
+        ds.markers[stops[1].index].collectedCached = false;
+        ds.markers[stops[2].index].collectedCached = false;
+        // The last ones found: the tour ends and the game's destination is taken off
+        ds.markers[stops[3].index].collectedCached = true;
+        ds.markers[stops[4].index].collectedCached = true;
+        step(pt.wx, pt.wy);
+        CHECK(!st.tourActive() && !st.routeMarker.valid() && tb.takeRoute(req) && req.clear);
+        ds.markers[stops[3].index].collectedCached = false;
+        ds.markers[stops[4].index].collectedCached = false;
+        // A destination of the player's own ends a tour too
+        pt.wx = any->wx + st.cfg.offsetWx;
+        pt.wy = any->wy + st.cfg.offsetWy;
+        pt.waypointActive = false;
+        ti.performRoute(st, tb, pt, true);
+        CHECK(st.tourActive() && tb.takeRoute(req));
+        pt.waypointActive = true;
+        pt.waypointWx = st.routeWx + 400.0;
+        pt.waypointWy = st.routeWy;
+        ti.updateFrame(st, tb, pt, nullptr, 96.0f, 2.5);
+        CHECK(!st.tourActive() && !tb.takeRoute(req));
+        st.cfg.tourLength = 10;
+        st.nativeMap.active = savedMap;
+        st.menuOpen = savedMenu;
+        lmap::Config tc;
+        CHECK(tc.tourLength == 10);
+        tc.tourLength = 7;
+        CHECK(tc.save(tmpIni));
+        lmap::Config tr2;
+        CHECK(tr2.load(tmpIni) && tr2.tourLength == 7);
+    }
+    std::printf("[PASS] Tours: nearest stops in a sensible order, on when reached and left or found, ended by the player\n");
     {
         // The pins fade while the pointer rests off them (the game's card is read there), back when it moves
         auto restOwned = std::make_unique<lmap::OverlayAppState>();  // too large for the stack
@@ -3608,7 +3765,7 @@ int main(int argc, char** argv) {
         CHECK(settings() == atFirst);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 31);  // none lost
+        CHECK(settings() == 32);  // none lost (the Route key: 32)
 
         // What is written can be read in every theme
         const auto light = [](uint32_t rgb) {

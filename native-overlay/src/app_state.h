@@ -75,6 +75,8 @@ enum ButtonId : int {
     BTN_DETAIL_TELEPORT = 31,
     BTN_DETAIL_UNPIN = 32,
     BTN_DETAIL_ALIGN_PLAYER = 33,
+    BTN_DETAIL_ROUTE = 34,
+    BTN_DETAIL_TOUR = 35,
 
     // Settings items (clickable + keyboard adjustable)
     SET_OVERLAY_ENABLED = 40,
@@ -211,6 +213,17 @@ struct OverlayAppState {
     double pointerStillSec = 0.0;
     float stillX = 0.0f, stillY = 0.0f, stillCx = 0.0f, stillCy = 0.0f, stillZoom = 0.0f;
     MarkerRef pinnedMarker{};
+    // The marker the mod put the game's destination on (key Route, the card's button), to follow it: when it is
+    // found, on to the nearest one left of its category (cfg.routeNext). Not valid: no route of the mod's.
+    MarkerRef routeMarker{};
+    double routeWx = 0.0, routeWy = 0.0;
+    double routeSetAt = -1.0;  // animTime of the request: the game's destination is read back a little later
+    // A tour (Shift + Route key): its stops in order, the one routed to now, and whether the player reached it
+    // (then went on: the stop is left behind, found or not, and the route goes to the next).
+    std::vector<MarkerRef> tourStops;
+    size_t tourIndex = 0;
+    bool tourReached = false;
+    bool tourActive() const { return !tourStops.empty(); }
     float detailScroll = 0.0f;
 
     // Sections of the settings: look, map, keys, game sync, advanced
@@ -242,6 +255,10 @@ struct OverlayAppState {
     // "Teleport Here (G)"
     std::wstring withKey(const wchar_t* text, KeyAction a) const {
         return cfg.key(a) == 0 ? std::wstring(text) : text + (L" (" + actionLabel(a) + L")");
+    }
+    // The same with Shift before the key (a tour: Shift + Route key)
+    std::wstring withShiftKey(const wchar_t* text, const wchar_t* shiftName, KeyAction a) const {
+        return cfg.key(a) == 0 ? std::wstring(text) : text + (L" (" + std::wstring(shiftName) + L"+" + actionLabel(a) + L")");
     }
 
     bool typingText() const {
@@ -459,7 +476,8 @@ struct OverlayAppState {
                  SET_MINIMAP_MODE, SET_MINIMAP_SIZE, SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
                 {SET_KEY_0 + static_cast<int>(KeyAction::Menu), SET_KEY_0 + static_cast<int>(KeyAction::Collect),
                  SET_KEY_0 + static_cast<int>(KeyAction::Teleport), SET_KEY_0 + static_cast<int>(KeyAction::Overlay),
-                 SET_KEY_0 + static_cast<int>(KeyAction::Source), SET_KEYS_RESET},
+                 SET_KEY_0 + static_cast<int>(KeyAction::Source), SET_KEY_0 + static_cast<int>(KeyAction::Route),
+                 SET_KEYS_RESET},
                 {SET_GAME_SYNC, SET_COLLECT_SOUND},
                 {SET_AUTO_SYNC, SET_SYNC_DELAY_PLUS, SET_OFFSET_X_PLUS, SET_OFFSET_Y_PLUS, SET_OFFSET_RESET,
                  SET_UPDATE_CHECK, SET_SETUP_GUIDE},

@@ -147,6 +147,9 @@ constexpr uint64_t ID_GET_WATER_HEIGHT_NO_WAVES         = 0x5D9D3FC0230C96F5ull;
 constexpr uint64_t ID_IS_WAYPOINT_ACTIVE                = 0x3954A11BDFD4E440ull;
 constexpr uint64_t ID_GET_WAYPOINT_COORDS               = 0x3C0878C4D64CF2F8ull;
 constexpr uint64_t ID_SET_WAYPOINT_OFF                  = 0xFDF2CBC60573BE17ull;
+// HUD::_SET_NEW_WAYPOINT_AT_COORD(float x, float y, float z, int) on build 1794606036: the player's destination,
+// as the map's "Set destination" puts it (named by VISE's game_ui and CompletionistVI, which call it so)
+constexpr uint64_t ID_SET_NEW_WAYPOINT_AT_COORD         = 0x43D5F41AED047FF0ull;
 constexpr uint64_t ID_IS_SCREEN_FADED_OUT               = 0x20D007B80AB8D37Full;
 // CAM::IS_CINEMATIC_IDLE_CAM_RENDERING() -> BOOL: the camera that circles the idle player, HUD hidden
 constexpr uint64_t ID_IS_CINEMATIC_IDLE_CAM_RENDERING   = 0xE140157F368C1995ull;
@@ -210,6 +213,8 @@ inline BOOL getGroundZAndNormal(Vector3 pos, float* outZ, Vector3* outNormal) {
 }
 inline BOOL isWaypointActive() { return invoke<BOOL>(ID_IS_WAYPOINT_ACTIVE); }
 inline Vector3 getWaypointCoords() { return invoke<Vector3>(ID_GET_WAYPOINT_COORDS); }
+inline void setWaypointOff() { invoke<void>(ID_SET_WAYPOINT_OFF); }
+inline void setNewWaypointAtCoord(float x, float y, float z) { invoke<void>(ID_SET_NEW_WAYPOINT_AT_COORD, x, y, z, 0); }
 inline BOOL isScreenFadedOut() { return invoke<BOOL>(ID_IS_SCREEN_FADED_OUT); }
 inline BOOL isIdleCamRendering() { return invoke<BOOL>(ID_IS_CINEMATIC_IDLE_CAM_RENDERING); }
 inline float getControlNormal(int pad, uint32_t control) { return invoke<float>(ID_GET_CONTROL_NORMAL, pad, control); }
