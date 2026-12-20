@@ -14,6 +14,10 @@
 </p>
 
 <p align="center">
+  <a href="https://www.codefactor.io/repository/github/dimouch-design/leonida-map-tracker"><img src="https://www.codefactor.io/repository/github/dimouch-design/leonida-map-tracker/badge" alt="CodeFactor"></a>
+</p>
+
+<p align="center">
   <sub>Stand: Version 1.34 · Spiel-Build <code>1794606036</code> · VODKA + ViceHook oder VISE · Mod von <b>Dimouch-Mod</b><br>
   Inoffizielle Weiterentwicklung von LeonidaInteractiveMap 1.0.0 (<a href="#lizenzen-und-dank">Dank</a>)</sub>
 </p>
