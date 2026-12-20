@@ -14,6 +14,7 @@
 #include "map_data.h"
 #include "minimap_cam.h"
 #include "native_map_cam.h"
+#include "pad_menu.h"
 #include "shared_state.h"
 #include "ui_strings.h"
 
@@ -77,6 +78,7 @@ enum ButtonId : int {
     BTN_DETAIL_ALIGN_PLAYER = 33,
     BTN_DETAIL_ROUTE = 34,
     BTN_DETAIL_TOUR = 35,
+    BTN_DETAIL_REVEAL = 36,  // the exact spot of a marker shown in a search circle
 
     // Settings items (clickable + keyboard adjustable)
     SET_OVERLAY_ENABLED = 40,
@@ -102,6 +104,7 @@ enum ButtonId : int {
     SET_COLLECT_SOUND = 60,
     SET_UPDATE_CHECK = 61,
     SET_SETUP_GUIDE = 62,
+    SET_PAD_MENU = 69,      // the controller menu while playing, and its shortcut
     SET_KEY_0 = 170,  // one for each KeyAction
     SET_KEYS_RESET = 179,
     BTN_THEME_0 = 180,  // one for each icon style
@@ -109,6 +112,7 @@ enum ButtonId : int {
     SET_ICON_SET = 68,      // the icons, apart from the theme
     SET_UI_SCALE = 64,
     SET_PIN_REST = 65,
+    SET_SEARCH_CIRCLE = 74,  // anti-spoiler: uncollected markers as a circle that holds them
     SET_MINIMAP_SIZE = 67,  // the game's minimap size, for the mod's icons on it
     SET_MINIMAP_MODE = 66,  // game blips, the mod's icons or nothing on the minimap  // delay before the pins fade under a resting pointer  // size of the menu, card, tracker and messages
 
@@ -224,6 +228,25 @@ struct OverlayAppState {
     size_t tourIndex = 0;
     bool tourReached = false;
     bool tourActive() const { return !tourStops.empty(); }
+    // The controller menu while playing (pad_menu.h): open and its line, as the script thread has them, and the
+    // category its route, tour and "found" are about (padCat -1: the filters)
+    bool padMenuAvailable = false;
+    bool padMenuOpen = false;
+    int padMenuRow = 0;
+    MapSource padCatSource = MapSource::MapGenie;
+    int padCat = -1;
+    // The controller menu's lines not shown now (padRowBit): Reveal only while the route goes to a search circle
+    uint32_t padHiddenRows(bool waypointActive) const {
+        const Marker* m = waypointActive && routeMarker.valid() ? data.getMarker(routeMarker) : nullptr;
+        return m && data.vague(*m) ? 0u : padRowBit(PadRow::Reveal);
+    }
+    // padCat, or -1 when it is not a category of the source shown (the source changed meanwhile)
+    const Category* padCategory() const {
+        if (padCat < 0) return nullptr;
+        if (cfg.source != MapSource::Both && padCatSource != cfg.source) return nullptr;
+        const Dataset& ds = data.datasetFor(padCatSource);
+        return padCat < static_cast<int>(ds.categories.size()) ? &ds.categories[padCat] : nullptr;
+    }
     float detailScroll = 0.0f;
 
     // Sections of the settings: look, map, keys, game sync, advanced
@@ -290,9 +313,11 @@ struct OverlayAppState {
         return hover ? hoveredMarker : MarkerRef{};
     }
 
+    // Where the player is shown the marker: its search circle's centre while it is vague (MapDataStore::shownPos)
     void markerWorldPos(const Marker& m, double& wx, double& wy) const {
-        wx = m.wx + cfg.offsetWx;
-        wy = m.wy + cfg.offsetWy;
+        data.shownPos(m, wx, wy);
+        wx += cfg.offsetWx;
+        wy += cfg.offsetWy;
     }
 
     void showToast(const std::wstring& msg, double seconds = 2.4) {
@@ -472,12 +497,12 @@ struct OverlayAppState {
             // Settings rows, by section; the icon style has its own buttons above the list
             const std::vector<int> sections[kSettingSections] = {
                 {SET_ICON_SET, SET_UI_SCALE, SET_ICON_SCALE, SET_OVERLAY_OPACITY, SET_SHOW_BANNER, SET_UI_LANGUAGE},
-                {SET_OVERLAY_ENABLED, SET_DETAIL_ON_HOVER, SET_PIN_REST, SET_HIDE_COLLECTED, SET_SHOW_TRACKER, SET_TRACKER_CORNER,
+                {SET_OVERLAY_ENABLED, SET_DETAIL_ON_HOVER, SET_PIN_REST, SET_HIDE_COLLECTED, SET_SEARCH_CIRCLE, SET_SHOW_TRACKER, SET_TRACKER_CORNER,
                  SET_MINIMAP_MODE, SET_MINIMAP_SIZE, SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
                 {SET_KEY_0 + static_cast<int>(KeyAction::Menu), SET_KEY_0 + static_cast<int>(KeyAction::Collect),
                  SET_KEY_0 + static_cast<int>(KeyAction::Teleport), SET_KEY_0 + static_cast<int>(KeyAction::Overlay),
                  SET_KEY_0 + static_cast<int>(KeyAction::Source), SET_KEY_0 + static_cast<int>(KeyAction::Route),
-                 SET_KEYS_RESET},
+                 SET_PAD_MENU, SET_KEYS_RESET},
                 {SET_GAME_SYNC, SET_COLLECT_SOUND},
                 {SET_AUTO_SYNC, SET_SYNC_DELAY_PLUS, SET_OFFSET_X_PLUS, SET_OFFSET_Y_PLUS, SET_OFFSET_RESET,
                  SET_UPDATE_CHECK, SET_SETUP_GUIDE},

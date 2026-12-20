@@ -41,6 +41,12 @@ struct Config {
     std::string routeKeyName         = "U";
     bool routeNext = true;  // the marker routed to is found: a route to the nearest one left of its category
     int tourLength = 10;    // stops of a tour (Shift + Route key), 5 to 20
+    bool padMenu = true;    // the controller menu while playing (pad_menu.h)
+    int padMenuCombo = 0;   // its shortcut, PadCombo: R3 + down, up, left, right, or L3 + R3
+    // Anti-spoiler: an uncollected marker shows only a circle of this many metres that holds it, never in its
+    // middle; 0 = the exact spot. The card's button shows one marker's exact spot.
+    int searchCircleM = 0;
+    static constexpr int kSearchCircles[] = {0, 25, 50, 100, 150};
 
     // Overlay display & motion-sync settings
     // Code of a data/lang/<code>.txt file ("en", "fr", "zh", "pt-BR"…); empty until chosen

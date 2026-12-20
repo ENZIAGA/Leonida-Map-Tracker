@@ -1,6 +1,6 @@
 # Leonida-Map-Tracker — documentation technique
 
-**Version `1.33`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
+**Version `1.34`**, par Dimouch-Mod — édition française de Leonida Interactive Map, version dérivée, **basée sur le projet original LeonidaInteractiveMap 1.0.0** (licence MIT, © LeonidaInteractiveMap Contributors ; voir `LICENSE` et `docs/README-upstream.md`). Ce n'est pas le projet original et il n'est pas maintenu par ses auteurs.
 
 Le numéro de version apparaît dans `ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui de la base suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`. Le détail de chaque version est dans `CHANGELOG.md`.
 
@@ -176,6 +176,18 @@ Le mod demande au jeu de poser ses propres repères sur les objets non collecté
 - Suivi (`followRoute`) : l'objet trouvé (`collectedCached`), le plus proche restant de sa catégorie (`route_next`) ; une destination du joueur à plus de 15 m de la nôtre arrête le suivi.
 - Tournée (`Maj` + U, `startTour`) : `route_plan.h` choisit les plus proches (et les ordonne : glouton puis 2-opt, méthode de CompletionistVI) ; en cours de route, `goToTourStop` prend toujours le plus proche des arrêts restants depuis le joueur ; arrêt suivant si trouvé, ou atteint (`kTourReachM` 40 m) puis quitté (`kTourLeftM` 90 m) ; `tour_length` 5 à 20.
 
+### Menu à la manette (1.34)
+
+- `pad_menu.h` : la méthode de CompletionistVI, réécrite. Le fil du jeu lit les boutons par les commandes du jeu (`PAD::IS_CONTROL_PRESSED`, puis `GET_CONTROL_UNBOUND_NORMAL`, qui bouge encore là où le jeu a coupé la commande) ; menu fermé, seulement les deux boutons du raccourci. Ouvert, il coupe chaque image `PAD::DISABLE_CONTROL_ACTION` sur la liste à pied ou en véhicule (noms de commandes de CompletionistVI), et le tir à pied (`DISABLE_PLAYER_FIRING`). Pas sur la carte de pause ni le menu du mod ; seulement sur le build connu (`padMenuNativesPresent`).
+- `PadMenu::update` donne une `PadCommand` au fil de l'interface (`SharedBridge::pushPadCommand`), qui la fait par `InputController::onPadCommand` avec les mêmes fonctions que le clavier (`routeFromPlayer`, `startTour`, `teleportTo`, `collectMarker`, `executeButton` pour les réglages d'affichage). L'interface dit au fil du jeu les lignes cachées (`padHiddenRows` : « Montrer l'endroit exact » seulement quand l'itinéraire vise un cercle).
+- `.ini` : `pad_menu` (1), `pad_menu_combo` (`down`, `up`, `left`, `right`, `sticks`).
+
+### Cercle de recherche (1.34)
+
+- `search_circle.h` : le centre du cercle d'un objet, calculé depuis sa place (FNV-1a au décimètre) : un angle et une distance entre 0,2 et 0,8 du rayon. `MapDataStore::shownPos`, `vague` et `reveal` ; `Marker::revealed` ne dure que la session. `OverlayAppState::markerWorldPos` passe par `shownPos` : carte, mini-carte, repères du jeu, itinéraire, tournée, téléportation et distances suivent. « Marquer comme trouvé » à la manette cherche, lui, l'objet réel (`nearestUncollectedRef(..., exact=true)`).
+- Repères du jeu : sous chaque repère, une zone ronde `MAP::BLIP_ADD_FOR_RADIUS` (0x15C345EFBC2ED6F4) avec le style de zone de recherche du jeu (0xDE4F6F5C, celui de CompletionistVI). Tournée : un arrêt est atteint dans le cercle, quitté au-delà du rayon + 50 m.
+- `.ini` : `search_circle` (0, 25, 50, 100, 150).
+
 ## Reprendre ce qui a été collecté avant le mod
 
 Le jeu ne connaît les objets que par un code interne, sans position. `data/game_items.txt` relie ces codes aux marqueurs MapGenie, avec des règles vérifiées chacune en jeu sur des points déjà cochés à la main :
@@ -333,6 +345,7 @@ Ne pas toucher aux réglages graphiques du jeu ni aux autres mods pour corriger 
 | O | Afficher ou masquer les marqueurs |
 | C | Marquer le point survolé comme collecté |
 | G | Se téléporter au point survolé |
+| R3 + ↓ (manette) | En jeu, ouvrir ou fermer le menu à la manette (`pad_menu_combo`) |
 | Tab | Changer de source (MapGenie, Gamersky, les deux) ; toutes ces touches se changent dans le menu, onglet Réglages |
 | [ / ] | Ajuster le délai de synchronisation (±5 ms) ; coupe le délai automatique (`auto_sync` dans le `.ini`) |
 

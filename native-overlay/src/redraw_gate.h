@@ -16,7 +16,8 @@ public:
 
     bool needed(double nowSec, const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
         // While playing too only what changes is drawn: the minimap keeps the window shown (#10)
-        const bool live = st.menuOpen || st.pinnedMarker.valid() || st.toastTimer > 0.0 || st.cfg.cursorProbe > 0;
+        const bool live = st.menuOpen || st.padMenuOpen || st.pinnedMarker.valid() || st.toastTimer > 0.0 ||
+                          st.cfg.cursorProbe > 0;
         Picture now = live ? Picture{} : picture(st, tel, viewW, viewH);
         // The picture below lists everything the still map draws (pins, banner,
         // tracker, detail card): while it is unchanged the screen already shows

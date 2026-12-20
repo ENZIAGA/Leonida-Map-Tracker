@@ -17,6 +17,7 @@
 #include "game_build.h"
 #include "game_sync.h"
 #include "overlay_window.h"
+#include "pad_menu.h"
 #include "shared_state.h"
 #include "teleport_plan.h"
 #include "update_check.h"
@@ -269,6 +270,7 @@ struct LiveBlip {
     int handle = 0;
     uint64_t targetId = 0;
     bool keep = false;
+    int area = 0;  // anti-spoiler: the search circle drawn under it, 0: none
 };
 
 void removeBlip(int handle) {
@@ -279,6 +281,14 @@ void removeBlip(int handle) {
 
 bool blipExists(int handle) {
     return handle != 0 && vh::invoke<int>(vh::natives::ID_DOES_BLIP_EXIST, static_cast<uint64_t>(static_cast<uint32_t>(handle))) != 0;
+}
+
+// A blip and its search circle
+void removeLiveBlip(LiveBlip& b) {
+    if (blipExists(b.handle)) removeBlip(b.handle);
+    if (blipExists(b.area)) removeBlip(b.area);
+    b.handle = 0;
+    b.area = 0;
 }
 
 // What the mod changed in the game. Not inside the script: ViceHook ends it where it waits.
@@ -294,7 +304,7 @@ void leaveGame() {
         holdAt(g_teleport, g_teleport.origin);
         releaseTeleport(g_teleport);
     }
-    for (const auto& b : g_blips) if (blipExists(b.handle)) removeBlip(b.handle);
+    for (auto& b : g_blips) removeLiveBlip(b);
     for (const int handle : g_catalogBlips) if (blipExists(handle)) removeBlip(handle);
     g_blips.clear();
     g_catalogBlips.clear();
@@ -533,11 +543,23 @@ void scriptLoop() {
     const bool hasBlips = g_bridge.gameVersion == kSyncBuild && vh::nativeAvailable(ID_BLIP_ADD_FOR_COORDS) &&
                           vh::nativeAvailable(ID_REMOVE_BLIP) && vh::nativeAvailable(ID_DOES_BLIP_EXIST);
     vh::log("Minimap blips: game natives %s", hasBlips ? "available" : "not available on this build");
+    // Anti-spoiler: search circles on the game's maps; without it the blip alone, at the circle's centre
+    const bool hasBlipRadius = hasBlips && vh::nativeAvailable(ID_BLIP_ADD_FOR_RADIUS);
+    bool blipRadiusLogged = false;
     // Routes: the four destination natives, checked on the known build only
     const bool hasRoute = g_bridge.gameVersion == kSyncBuild && vh::nativeAvailable(ID_SET_NEW_WAYPOINT_AT_COORD) &&
                           vh::nativeAvailable(ID_SET_WAYPOINT_OFF) && vh::nativeAvailable(ID_IS_WAYPOINT_ACTIVE) &&
                           vh::nativeAvailable(ID_GET_WAYPOINT_COORDS);
     g_bridge.routesAvailable.store(hasRoute, std::memory_order_release);
+    // The controller menu while playing (pad_menu.h): the button natives, on the known build only
+    const bool hasPadMenu = lmap::padMenuNativesPresent(g_bridge.gameVersion);
+    const bool hasPadFiring = hasPadMenu && lmap::padFiringNativesPresent();
+    g_bridge.padMenuAvailable.store(hasPadMenu, std::memory_order_release);
+    vh::log("Controller menu: %s", hasPadMenu ? (hasPadFiring ? "available" : "available, shooting not held")
+                                              : "not available on this build");
+    const lmap::PadControls padControls;
+    lmap::PadMenu padMenu;
+    bool padMenuLogged = false;
     bool waypointActive = false;
     double waypointWx = 0.0, waypointWy = 0.0;
     if (hasBlips && g_viseIcons.attach()) {
@@ -646,6 +668,26 @@ void scriptLoop() {
         }
 
         g_bridge.updateTelemetry(tel);
+
+        // The controller menu: the buttons read first, then, open, the game's uses of them off for this frame
+        if (hasPadMenu) {
+            const int combo = g_bridge.padMenuCombo.load(std::memory_order_relaxed);
+            const bool allowed = combo >= 0 && tel.valid && !tel.screenFadedOut &&
+                                 !g_bridge.menuOpen.load(std::memory_order_acquire) &&
+                                 !g_bridge.nativeMapOpen.load(std::memory_order_relaxed);
+            const uint32_t which = !allowed ? 0u : padMenu.open() ? lmap::kPadAllButtons : lmap::padComboMask(combo);
+            const lmap::PadState pad = which ? lmap::readPad(padControls, tel.inVehicle, which) : lmap::PadState{};
+            const lmap::PadCommand command =
+                padMenu.update(pad, combo, allowed, g_bridge.padHiddenRows.load(std::memory_order_acquire));
+            if (command != lmap::PadCommand::None) g_bridge.pushPadCommand(static_cast<int>(command));
+            if (padMenu.open() != g_bridge.padMenuOpen.load(std::memory_order_relaxed) && !padMenuLogged) {
+                padMenuLogged = true;
+                vh::log("Controller menu: opened (%s)", tel.inVehicle ? "in a vehicle" : "on foot");
+            }
+            g_bridge.padMenuRow.store(padMenu.row(), std::memory_order_release);
+            g_bridge.padMenuOpen.store(padMenu.open(), std::memory_order_release);
+            if (padMenu.open()) lmap::holdGameControls(padControls, tel.inVehicle, hasPadFiring);
+        }
 
         // Another save may have been loaded: what it holds is asked again from the start, as at the first load
         auto restartSync = [&](bool whereKnown) {
@@ -1049,9 +1091,7 @@ void scriptLoop() {
             catalogShown = true;
             catalogActive = true;
             catalogEndMs = GetTickCount64() + 300000;
-            for (auto& b : blips) {
-                if (blipExists(b.handle)) removeBlip(b.handle);
-            }
+            for (auto& b : blips) removeLiveBlip(b);
             blips.clear();
             const float z = static_cast<float>(tel.wz);
             for (size_t i = 0; i < catalogNames.size() && i < 48; ++i) {
@@ -1105,7 +1145,7 @@ void scriptLoop() {
                 b.keep = false;
                 // A blip the game dropped by itself (another save loaded) is simply forgotten
                 if (!blipExists(b.handle)) {
-                    b.handle = 0;
+                    removeLiveBlip(b);
                     continue;
                 }
                 for (size_t i = 0; i < blipTargets.size(); ++i) {
@@ -1115,10 +1155,7 @@ void scriptLoop() {
                         break;
                     }
                 }
-                if (!b.keep) {
-                    removeBlip(b.handle);
-                    b.handle = 0;
-                }
+                if (!b.keep) removeLiveBlip(b);
             }
             blips.erase(std::remove_if(blips.begin(), blips.end(), [](const LiveBlip& b) { return b.handle == 0; }),
                         blips.end());
@@ -1134,6 +1171,18 @@ void scriptLoop() {
                     vh::log("Minimap blips: VISE: %s; the game's icon instead", viseLoggedError.c_str());
                 }
                 if (ownStyle) style = ownStyle;
+                // The search circle first, under the blip
+                int area = 0;
+                if (target.radius > 0.0f && hasBlipRadius) {
+                    area = vh::invoke<int>(ID_BLIP_ADD_FOR_RADIUS, static_cast<uint64_t>(kSearchAreaStyle), pos,
+                                           target.radius, static_cast<uint64_t>(0));
+                    if (!blipExists(area)) area = 0;
+                    if (!blipRadiusLogged) {
+                        blipRadiusLogged = true;
+                        vh::log("Minimap blips: search circle of %.0f m at (%.0f, %.0f) -> handle=%d", target.radius, pos.x,
+                                pos.y, area);
+                    }
+                }
                 int handle = vh::invoke<int>(ID_BLIP_ADD_FOR_COORDS, static_cast<uint64_t>(style), pos);
                 bool exists = blipExists(handle);
                 if (!exists && style != defaultStyle) {
@@ -1156,11 +1205,12 @@ void scriptLoop() {
                             target.label, ownStyle ? " icon=" : "", ownStyle ? target.iconName.c_str() : "");
                 }
                 if (!exists) {
+                    if (area) removeBlip(area);
                     blipFailed = true;
                     vh::log("Minimap blips: the game refused the blip, feature stopped for this session");
                     break;
                 }
-                blips.push_back({handle, target.id, true});
+                blips.push_back({handle, target.id, true, area});
             }
         }
 

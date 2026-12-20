@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <sub>Stand: Version 1.33 · Spiel-Build <code>1794606036</code> · VODKA + ViceHook oder VISE · Mod von <b>Dimouch-Mod</b><br>
+  <sub>Stand: Version 1.34 · Spiel-Build <code>1794606036</code> · VODKA + ViceHook oder VISE · Mod von <b>Dimouch-Mod</b><br>
   Inoffizielle Weiterentwicklung von LeonidaInteractiveMap 1.0.0 (<a href="#lizenzen-und-dank">Dank</a>)</sub>
 </p>
 
@@ -33,6 +33,8 @@ Ein `.asi`-Plugin, das Sammelobjekte und interessante Orte **auf der Karte des S
 - 📍 **Minimap:** Die nächsten fehlenden Objekte, mit den Symbolen des Spiels oder der Mod. Das schaltest du im Menü ein.
 - 🔎 **Filter, Suche, eigene Vorlagen** und Teleport, alles im Menü im Spiel.
 - 🧭 **Route und Tour:** das GPS des Spiels zum nächsten Objekt, oder eine Tour durch die 10 nächsten, ein Halt nach dem anderen.
+- 🎮 **Controller-Menü im Spiel** (R3 + ↓): Route, Tour, Teleport, Kategorien und Anzeige, ohne den Controller loszulassen.
+- 🙈 **Suchkreis:** ohne Spoiler, jedes fehlende Objekt erscheint nur in einem Kreis von 25 bis 150 m.
 - 🇩🇪 **Deutsch:** Menü, Kategorien, Titel und Ortsbeschreibungen. Die Namen folgen dem deutschen Spieltext, soweit es dort einen gibt.
 
 **Direkt zu:** [Installation](#installation) · [Deutsch einstellen](#deutsch-einstellen) · [Tasten](#tasten) · [Funktionen](#funktionen) · [Was wird automatisch abgehakt?](#was-wird-automatisch-abgehakt) · [Bekannte Probleme](#bekannte-probleme)
@@ -65,7 +67,7 @@ Getestet ist die Mod mit ViceHook 0.10.0 und 0.3.3.
 <summary><b>Aktualisieren, prüfen, entfernen, VISE</b></summary>
 
 - **Mit VISE** (empfohlen): Kopiere dieselben Dateien in den Ordner `plugins` statt `mods`. Das Protokoll ist dann `vise.log` neben `vodka.exe`; die Zeilen der Mod beginnen mit `[ViceHook] [LeonidaMap]`. Getestet mit VISE 0.9.1.
-- **Prüfen, ob es läuft:** In `mods\ViceHook.log` steht eine Zeile `Initializing LeonidaNativeMap v1.33`.
+- **Prüfen, ob es läuft:** In `mods\ViceHook.log` steht eine Zeile `Initializing LeonidaNativeMap v1.34`.
 - **Aktualisieren:** Beende das Spiel und ersetze `LeonidaNativeMap.asi` sowie die Ordner `data` und `icons`. Behalte `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` und `learned_items.txt`. Darin stecken deine Einstellungen, Filter, Vorlagen, dein Fortschritt und die gelernten Zuordnungen.
 - **Nur eine Karten-Mod auf einmal:** Entferne `LeonidaMap.asi` (die ursprüngliche Ausgabe) und ältere Kopien dieser Mod unter anderem Namen. Sie würden sonst mitgeladen.
 - **Dein Fortschritt** liegt in `LeonidaMap\progress.json`, daneben eine Sicherung (`progress.json.bak`). Um bei null zu beginnen, beende das Spiel und lösche beide.
@@ -95,6 +97,7 @@ Einen Fehler in der Übersetzung gefunden? Eröffne gern ein [Issue](https://git
 | `G` | Zum Punkt unter dem Mauszeiger teleportieren |
 | `U` | Route: im Spiel zum nächsten fehlenden Objekt deiner Filter, auf der Karte zum Punkt unter dem Mauszeiger (nochmal: löschen). Nach jedem Fund geht es zum nächsten |
 | `Umschalt` + `U` | Tour: die 10 nächsten Objekte (im Spiel aus deinen Filtern, auf der Karte aus der Kategorie des Punkts), ein Halt nach dem anderen |
+| R3 + ↓ (Controller) | Im Spiel: das Controller-Menü öffnen oder schließen |
 | `Tab` | Quelle wechseln (MapGenie, Gamersky, beide) |
 | `[` / `]` | Abgleich mit der Karte um 5 ms verschieben. Im Spiel gilt das für die Minimap, wenn sie Mod-Symbole zeigt |
 
@@ -116,6 +119,8 @@ Laufen die Symbole beim Verschieben der Karte voraus oder hinterher? Dann probie
 - **Auf der Pausenkarte:** über 4.000 Markierungen von MapGenie, dazu die von Gamersky. Sie sitzen auch im Ultrawide-Format richtig. Beim Überfahren erscheint eine Detailkarte mit Titel, Ort, Entfernung und Status, **mit der Maus oder dem Auswahlkreis des Controllers**.
 - **Filter und Vorlagen:** Filter bleiben bis zur nächsten Sitzung erhalten. Bis zu acht eigene Zusammenstellungen speicherst du unter einem Namen.
 - **Route und Tour:** `U` setzt das Ziel des Spiels samt GPS-Route auf das nächste fehlende Objekt deiner Filter (auf der Karte: auf den Punkt unter dem Mauszeiger). Ist es gefunden, springt das Ziel zum nächsten seiner Kategorie. `Umschalt` + `U` startet eine Tour durch die 10 nächsten Objekte (5 bis 20); das Ziel rückt von selbst weiter, wenn das Objekt gefunden ist oder du nah dran warst und weitergehst. Beides geht auch über die Knöpfe der Detailkarte bei offenem Menü.
+- **Controller-Menü:** R3 + Steuerkreuz unten öffnet im Spiel (nicht auf der Pausenkarte) ein kleines Menü: dein Fortschritt, das nächste Objekt (oder der Halt der Tour) und wie viele im Umkreis von 200 m fehlen; Route, Tour und Teleport zum nächsten, für alle Filter oder eine Kategorie; Länge der Tour; Suchkreis; als gefunden markieren; dazu der Abschnitt **Anzeige** (Symbole auf der Karte, Modus der Minimap bis „Nichts“, gefundene Objekte zeigen oder ausblenden). Hoch und runter zum Wählen, links und rechts zum Ändern, A/✕ bestätigt, B/○ beendet. Solange es offen ist, nimmt es dem Spiel seine Tasten; im Auto bleibt das Fahren beim Spiel. Die Tastenkombination änderst du in den Einstellungen (Abschnitt Tasten); `pad_menu=0` in der `.ini` schaltet es ab.
+- **Suchkreis (ohne Spoiler):** Einstellung „Suchkreis“ (Abschnitt Auf der Karte, oder im Controller-Menü): 25, 50, 100 oder 150 m. Jedes noch nicht gefundene Objekt erscheint nur als Kreis, der es enthält, immer derselbe; das Objekt liegt nie in seiner Mitte. Route, Tour, Teleport und Minimap zielen auf den Kreis; die Detailkarte blendet den Text des Guides aus. Kommst du nicht weiter? „Genauen Ort zeigen“, auf der Detailkarte oder im Controller-Menü.
 
 <p align="center">
   <img src="docs/images/itineraire.webp" alt="Ziel des Spiels, von der Mod auf einen Eimer in 83 m gesetzt" width="70%">
@@ -185,7 +190,7 @@ Nach einem Fund kann es ein paar Sekunden bis eine Minute dauern. Bleib so lange
 |---|---|
 | Spiel | nur Build `1794606036` (Xbox Series 1.0.2.1) |
 | Umgebung | VODKA mit ViceHook 0.10.0 oder 0.3.3, oder **VISE 0.9.1 (empfohlen)** |
-| Steuerung | Tastatur und Maus, Controller zum Ansehen der Karte |
+| Steuerung | Tastatur und Maus, Controller zum Ansehen der Karte und für das Menü im Spiel |
 | Andere Mods | mit Kerosene und Dispatch Life benutzt, ohne Konflikt. Gemeinsame Tasten mit TrueKeys, siehe oben |
 
 Mit einem anderen Build schalten sich Kartenanzeige, Abgleich und Minimap-Symbole selbst ab.

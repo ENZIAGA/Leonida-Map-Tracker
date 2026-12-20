@@ -463,7 +463,7 @@ void OverlayWindow::syncToGameWindow() {
     }
 
     bool needDraw = m_state.nativeMap.active || m_state.menuOpen || m_state.minimapSnap.active ||
-                    m_state.cfg.showNearbyHud || m_state.toastTimer > 0.0;
+                    m_state.cfg.showNearbyHud || m_state.toastTimer > 0.0 || m_state.padMenuOpen;
     // Without its graphics the window is not see-through but white, over the whole game (Proton, #8)
     bool shouldShow = ourProcActive && needDraw && graphicsReady();
     if (shouldShow != m_visible) {
@@ -977,6 +977,8 @@ void OverlayWindow::threadMain() {
                 probePrevMgr.clear();
             }
         }
+        // Anti-spoiler: the data shows uncollected markers in search circles of the chosen size
+        m_state.data.searchCircleM = m_state.cfg.searchCircleM;
         // Minimap blips: nearest uncollected markers, refreshed about once a second
         if (m_bridge && nowSec >= minimapNextSec) {
             minimapNextSec = nowSec + 1.0;
@@ -1024,6 +1026,10 @@ void OverlayWindow::threadMain() {
                     }
                     t.wx = n.wx;
                     t.wy = n.wy;
+                    if (n.vague) {
+                        t.radius = static_cast<float>(m_state.data.searchCircleM);
+                        t.id = std::hash<std::string>{}(std::to_string(t.id) + "|circle" + std::to_string(m_state.data.searchCircleM));
+                    }
                     const auto item = itemOfKey.find(n.progressKey);
                     t.label = item != itemOfKey.end() ? iconRules.labelFor(item->second.first, item->second.second)
                                                       : iconRules.labelFor(0, 0);

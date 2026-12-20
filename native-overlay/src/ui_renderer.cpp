@@ -1,4 +1,5 @@
 #include "ui_renderer.h"
+#include "pad_menu.h"
 #include "setup_guide.h"
 #include <algorithm>
 #include <cmath>
@@ -189,6 +190,9 @@ void UiRenderer::render(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasMa
         if (!st.nativeMap.active && !st.menuOpen && st.cfg.showNearbyHud && tel.valid) {
             renderNearbyHud(dc, st, icons, tel);
         }
+        if (!st.nativeMap.active && !st.menuOpen && st.padMenuOpen) {
+            renderPadMenu(dc, st, icons, tel);
+        }
 
         // 2. Floating Walkthrough Detail Card (shown when hovering a pin on native map OR pinning from menu)
         if (!(st.menuOpen && st.setupOpen) && st.activeDetailMarker().valid() &&
@@ -242,6 +246,14 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
         return radar.projectToFrame(wx, wy, wz, st.cfg.minimapAnchorX, st.cfg.minimapAnchorY, viewW, viewH, viewX0, viewY0, fx, fy);
     };
     const float radius = frameH * 0.057f * st.cfg.minimapIconScale;  // follows the minimap's size, not the menu's
+    // A search circle's radius on the minimap: from a point that far east of the player
+    float circlePx = 0.0f;
+    if (st.data.searchCircleM > 0) {
+        float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
+        if (toFrame(tel.wx, tel.wy, ax, ay) && toFrame(tel.wx + st.data.searchCircleM, tel.wy, bx, by)) {
+            circlePx = std::hypot((bx - ax) * frameW, (by - ay) * frameH);
+        }
+    }
     const float alpha = std::clamp(st.cfg.overlayOpacity, 0.25f, 1.0f);
     dc->PushAxisAlignedClip(frame, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     // Farthest first: the nearest ones end up on top
@@ -250,6 +262,10 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
         if (!toFrame(it->wx + st.cfg.offsetWx + radar.shiftWx, it->wy + st.cfg.offsetWy + radar.shiftWy, nx, ny)) continue;
         if (nx < 0.0f || nx > 1.0f || ny < 0.0f || ny > 1.0f) continue;
         const MapSource src = it->category ? it->category->source : st.cfg.source;
+        if (it->vague) {
+            drawSearchCircle(dc, frame.left + nx * frameW, frame.top + ny * frameH, circlePx,
+                             it->category ? it->category->rgb : 0x38E8FF, alpha);
+        }
         renderMarkerIcon(dc, icons, src, it->category, frame.left + nx * frameW, frame.top + ny * frameH, radius,
                          false, false, alpha);
         ++st.minimapPinsDrawn;
@@ -278,6 +294,15 @@ void UiRenderer::renderMinimapIcons(ID2D1DeviceContext* dc, OverlayAppState& st,
         m_brush->SetColor(raw(0x38E8FF, 0.95f));
         dc->DrawRectangle(frame, m_brush.Get(), 1.5f);
     }
+}
+
+void UiRenderer::drawSearchCircle(ID2D1DeviceContext* dc, float x, float y, float radius, uint32_t rgb, float alpha) {
+    if (radius < 2.0f) return;
+    const auto e = D2D1::Ellipse(D2D1::Point2F(x, y), radius, radius);
+    m_brush->SetColor(raw(rgb, 0.13f * alpha));
+    dc->FillEllipse(e, m_brush.Get());
+    m_brush->SetColor(raw(rgb, 0.80f * alpha));
+    dc->DrawEllipse(e, m_brush.Get(), 1.6f);
 }
 
 void UiRenderer::renderMarkerIcon(ID2D1DeviceContext* dc, IconAtlasManager& icons, MapSource src,
@@ -331,12 +356,15 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
     double rectMinWx = 0.0, rectMinWy = 0.0, rectMaxWx = 0.0, rectMaxWy = 0.0;
     const bool haveRect = st.nativeMap.visibleWorldRect(st.viewW, st.viewH, margin,
                                                         rectMinWx, rectMinWy, rectMaxWx, rectMaxWy);
+    // Markers in search circles are shown up to the radius away from their spot
+    const double circleM = static_cast<double>(st.data.searchCircleM);
     if (haveRect) {
-        rectMinWx -= st.cfg.offsetWx;
-        rectMaxWx -= st.cfg.offsetWx;
-        rectMinWy -= st.cfg.offsetWy;
-        rectMaxWy -= st.cfg.offsetWy;
+        rectMinWx -= st.cfg.offsetWx + circleM;
+        rectMaxWx -= st.cfg.offsetWx - circleM;
+        rectMinWy -= st.cfg.offsetWy + circleM;
+        rectMaxWy -= st.cfg.offsetWy - circleM;
     }
+    const float circlePx = static_cast<float>(circleM) * pxPer100m / 100.0f;
 
     // Reused across frames and datasets (queryWorldRect and the fallback clear it).
     std::vector<int>& candidates = m_candidatesScratch;
@@ -364,8 +392,9 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
             MarkerRef ref{ds.source, i};
             st.visiblePins.push_back({ref, sx, sy, coll});
 
-            if (ref == st.hoveredMarker || ref == st.pinnedMarker) continue;  // draw highlighted on top later
             const Category* cat = (m.catIndex >= 0) ? &ds.categories[m.catIndex] : nullptr;
+            if (st.data.vague(m)) drawSearchCircle(dc, sx, sy, circlePx, cat ? cat->rgb : 0x38E8FF, alpha);
+            if (ref == st.hoveredMarker || ref == st.pinnedMarker) continue;  // draw highlighted on top later
             // One DrawBitmap per pin once its sprite exists (point 2 of #3);
             // the frame that first needs a sprite draws the pin directly.
             const IconArt art = icons.art(ds.source, cat);
@@ -1279,6 +1308,12 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                     on = st.cfg.minimapSize == MinimapSize::Large;
                     val = tr(st, on ? "ui.minimap_size.large" : "ui.minimap_size.normal");
                     break;
+                case SET_SEARCH_CIRCLE:
+                    name = tr(st, "ui.search_circle");
+                    on = st.cfg.searchCircleM > 0;
+                    if (on) { std::swprintf(vbuf, 64, L"%d m", st.cfg.searchCircleM); val = vbuf; }
+                    else val = tr(st, "ui.search_circle.exact");
+                    break;
                 case SET_PIN_REST:
                     name = tr(st, "ui.pin_rest");
                     on = st.cfg.pinRestSec > 0.0f;
@@ -1300,6 +1335,11 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 case SET_UPDATE_CHECK:
                     name = tr(st, "ui.update_check");
                     on = st.cfg.updateCheck == 1; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
+                case SET_PAD_MENU:
+                    name = tr(st, "ui.pad_menu");
+                    on = st.cfg.padMenu;
+                    val = on ? padComboLabel(st.cfg.padMenuCombo) : tr(st, "ui.off");
+                    break;
                 case SET_KEYS_RESET:
                     name = tr(st, "ui.keys_reset");
                     on = false; val = tr(st, "ui.reset"); break;
@@ -1480,6 +1520,27 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
 
     float bottomReserved = st.menuOpen ? 110.0f : 34.0f;
     D2D1_RECT_F descClip = D2D1::RectF(x0, y, x1, st.detailRect.bottom - bottomReserved - 8.0f);
+    if (st.data.vague(*m)) {
+        // Anti-spoiler: neither the spot nor the guide's text, which tells where it is
+        wchar_t hint[320];
+        std::swprintf(hint, 320, tr(st, "ui.search_circle_card"), st.data.searchCircleM);
+        std::wstring text = hint;
+        if (!st.menuOpen) {
+            wchar_t more[160];
+            std::swprintf(more, 160, tr(st, "ui.search_circle_card_menu"), st.actionLabel(KeyAction::Menu).c_str());
+            text += L"\n\n";
+            text += more;
+        }
+        m_brush->SetColor(rgba(0xDCE8F8, 0.96f));
+        dc->DrawText(text.c_str(), static_cast<UINT32>(text.size()), m_fontDesc.Get(),
+                     D2D1::RectF(descClip.left, descClip.top, descClip.right, descClip.bottom), m_brush.Get());
+        if (st.menuOpen) {
+            const float ry = std::min(descClip.top + 76.0f, descClip.bottom - 30.0f);
+            const D2D1_RECT_F revR = D2D1::RectF(x0, ry, x1, ry + 28.0f);
+            drawPillButton(dc, st, BTN_DETAIL_REVEAL, revR, tr(st, "ui.search_circle_reveal"), false,
+                           ptIn(revR, st.mouseX, st.mouseY), 0xFFD43B);
+        }
+    } else {
     dc->PushAxisAlignedClip(descClip, D2D1_ANTIALIAS_MODE_ALIASED);
     const auto& description = m->displayDescription();
     std::wstring body = description.empty()
@@ -1490,6 +1551,7 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
                  D2D1::RectF(descClip.left, descClip.top - st.detailScroll, descClip.right, descClip.top - st.detailScroll + 1200.0f),
                  m_brush.Get());
     dc->PopAxisAlignedClip();
+    }
 
     if (st.menuOpen) {
         float by1 = st.detailRect.bottom - bottomReserved;
@@ -1703,6 +1765,190 @@ void UiRenderer::renderNearbyHud(ID2D1DeviceContext* dc, OverlayAppState& st, Ic
         dc->DrawText(ds.c_str(), static_cast<UINT32>(ds.size()), m_fontSmallCenter.Get(),
                      D2D1::RectF(r.right - 58.0f, ry, r.right - 6.0f, ry + 26.0f), m_brush.Get());
     }
+}
+
+// A short list on the left, mid-height, read with the D-pad: the line chosen is lit
+void UiRenderer::renderPadMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
+                               const PlayerTelemetry& tel) {
+    constexpr float kW = 380.0f, kLineH = 32.0f, kGap = 5.0f, kPad = 14.0f;
+    const bool routing = st.routeMarker.valid() && tel.waypointActive;
+    const Marker* target = routing ? st.data.getMarker(st.routeMarker) : nullptr;
+    const Category* cat = st.padCategory();
+    const uint32_t hidden = st.padHiddenRows(tel.waypointActive);
+    int shown = 0;
+    for (int i = 0; i < kPadRows; ++i) shown += (hidden & (1u << i)) ? 0 : 1;
+
+    // What is left: of the chosen category, or of all the categories shown
+    int found = 0, total = 0;
+    if (cat) {
+        found = cat->collectedCount;
+        total = cat->totalCount;
+    } else {
+        std::vector<MapDataStore::TrackerEntry> entries;
+        st.data.trackerEntries(st.cfg.source, entries, found, total);
+    }
+    // The line under it: the route's marker, or the nearest one left of the choice
+    wchar_t info[256] = L"";
+    if (target) {
+        const double d = tel.valid ? std::hypot(st.routeWx - tel.wx, st.routeWy - tel.wy) : 0.0;
+        if (st.tourActive()) {
+            std::swprintf(info, 256, tr(st, "pad.tour_target"), static_cast<int>(st.tourIndex + 1),
+                          static_cast<int>(st.tourStops.size()), target->displayTitle().c_str(), d);
+        } else {
+            std::swprintf(info, 256, tr(st, "pad.target"), target->displayTitle().c_str(), d);
+        }
+    } else if (tel.valid) {
+        const MarkerRef nearRef = st.data.nearestUncollectedRef(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy,
+                                                             cat ? st.padCatSource : st.cfg.source, cat ? st.padCat : -1);
+        if (const Marker* m = st.data.getMarker(nearRef)) {
+            double wx = 0.0, wy = 0.0;
+            st.markerWorldPos(*m, wx, wy);
+            std::swprintf(info, 256, tr(st, "pad.nearest"), m->displayTitle().c_str(), std::hypot(wx - tel.wx, wy - tel.wy));
+        }
+    }
+    const bool hasInfo = info[0] != L'\0';
+    // How many are left close by, of the choice
+    wchar_t nearby[160] = L"";
+    if (tel.valid) {
+        st.data.nearestUncollected(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy, kPadNearbyM, 999,
+                                   m_padNearby);
+        int n = 0;
+        for (const auto& it : m_padNearby) n += !cat || it.category == cat;
+        std::swprintf(nearby, 160, tr(st, "pad.nearby"), n, kPadNearbyM);
+    }
+    const bool hasNearby = nearby[0] != L'\0';
+    constexpr float kSectionH = 24.0f;
+
+    const float top = std::max(16.0f, st.viewH * 0.5f - 300.0f);
+    const float h = kPad + 26.0f + 30.0f + (hasInfo ? 20.0f : 0.0f) + (hasNearby ? 20.0f : 0.0f) + kSectionH +
+                    shown * (kLineH + kGap) + 42.0f + kPad;
+    const D2D1_RECT_F r = D2D1::RectF(28.0f, top, 28.0f + kW, top + h);
+    drawPanel(dc, r, 12.0f, 0.94f, 0xFF4DA6);
+
+    float y = r.top + kPad;
+    const std::wstring title = tr(st, "pad.title");
+    m_brush->SetColor(rgba(0xFFFFFF, 1.0f));
+    dc->DrawText(title.c_str(), static_cast<UINT32>(title.size()), m_fontBody.Get(),
+                 D2D1::RectF(r.left + kPad, y, r.right - kPad, y + 22.0f), m_brush.Get());
+    y += 26.0f;
+    {
+        wchar_t prog[160];
+        std::swprintf(prog, 160, tr(st, "pad.progress"), found, total, std::max(0, total - found));
+        m_brush->SetColor(rgba(0xDCE8F8, 0.96f));
+        dc->DrawText(prog, static_cast<UINT32>(std::wcslen(prog)), m_fontSmall.Get(),
+                     D2D1::RectF(r.left + kPad, y, r.right - kPad, y + 16.0f), m_brush.Get());
+        const D2D1_RECT_F bar = D2D1::RectF(r.left + kPad, y + 19.0f, r.right - kPad, y + 24.0f);
+        m_brush->SetColor(rgba(0x24314A, 1.0f));
+        dc->FillRoundedRectangle(D2D1::RoundedRect(bar, 2.5f, 2.5f), m_brush.Get());
+        if (total > 0 && found > 0) {
+            const float f = std::clamp(static_cast<float>(found) / static_cast<float>(total), 0.0f, 1.0f);
+            m_brush->SetColor(raw(cat ? cat->rgb : 0x38D9A9, 0.95f));
+            dc->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(bar.left, bar.top, bar.left + (bar.right - bar.left) * f, bar.bottom),
+                                                       2.5f, 2.5f), m_brush.Get());
+        }
+        y += 30.0f;
+    }
+    if (hasInfo) {
+        m_brush->SetColor(rgba(0x9BB0CE, 0.95f));
+        dc->DrawText(info, static_cast<UINT32>(std::wcslen(info)), m_fontSmall.Get(),
+                     D2D1::RectF(r.left + kPad, y, r.right - kPad, y + 18.0f), m_brush.Get());
+        y += 20.0f;
+    }
+    if (hasNearby) {
+        m_brush->SetColor(rgba(0x9BB0CE, 0.95f));
+        dc->DrawText(nearby, static_cast<UINT32>(std::wcslen(nearby)), m_fontSmall.Get(),
+                     D2D1::RectF(r.left + kPad, y, r.right - kPad, y + 18.0f), m_brush.Get());
+        y += 20.0f;
+    }
+    y += 2.0f;
+
+    for (int i = 0; i < kPadRows; ++i) {
+        if (hidden & (1u << i)) continue;
+        if (i == static_cast<int>(PadRow::MapIcons)) {  // the display section: what the mod shows
+            const std::wstring head = tr(st, "pad.display");
+            m_brush->SetColor(rgba(0x7C8CA8, 0.95f));
+            dc->DrawText(head.c_str(), static_cast<UINT32>(head.size()), m_fontSmall.Get(),
+                         D2D1::RectF(r.left + kPad + 2.0f, y + 4.0f, r.right - kPad, y + 20.0f), m_brush.Get());
+            m_brush->SetColor(rgba(0x24314A, 1.0f));
+            dc->DrawLine(D2D1::Point2F(r.left + kPad, y + kSectionH - 2.0f), D2D1::Point2F(r.right - kPad, y + kSectionH - 2.0f),
+                         m_brush.Get(), 1.0f);
+            y += kSectionH;
+        }
+        const D2D1_RECT_F row = D2D1::RectF(r.left + kPad, y, r.right - kPad, y + kLineH);
+        const bool chosen = i == st.padMenuRow;
+        std::wstring label;
+        uint32_t accent = 0xFF4DA6;
+        wchar_t buf[160];
+        switch (static_cast<PadRow>(i)) {
+            case PadRow::Route: label = routing ? tr(st, "ui.route_clear") : tr(st, "pad.route"); break;
+            case PadRow::Tour: label = tr(st, "pad.tour"); break;
+            case PadRow::Teleport:
+                label = tr(st, routing ? "pad.teleport_target" : "pad.teleport");
+                accent = 0xFF4DA6;
+                break;
+            case PadRow::Category: {
+                std::wstring name = cat ? cat->displayName() : std::wstring(tr(st, "pad.all_filters"));
+                if (cat) name += L"  " + std::to_wstring(cat->collectedCount) + L"/" + std::to_wstring(cat->totalCount);
+                label = L"◀   " + name + L"   ▶";
+                accent = cat ? cat->rgb : 0x38E8FF;
+                break;
+            }
+            case PadRow::TourLength:
+                std::swprintf(buf, 160, tr(st, "pad.tour_length"), std::clamp(st.cfg.tourLength, 5, 20));
+                label = L"◀   " + std::wstring(buf) + L"   ▶";
+                accent = 0x9B7BFF;
+                break;
+            case PadRow::SearchCircle: {
+                std::wstring v;
+                if (st.cfg.searchCircleM > 0) {
+                    wchar_t m[32];
+                    std::swprintf(m, 32, L"%d m", st.cfg.searchCircleM);
+                    v = m;
+                } else {
+                    v = tr(st, "ui.search_circle.exact");
+                }
+                label = L"◀   " + std::wstring(tr(st, "ui.search_circle")) + L" : " + v + L"   ▶";
+                accent = 0xFFD43B;
+                break;
+            }
+            case PadRow::Reveal: label = tr(st, "pad.reveal"); accent = 0xFFD43B; break;
+            case PadRow::Collect: label = tr(st, "pad.collect"); accent = 0x38D9A9; break;
+            case PadRow::MapIcons:
+                label = L"◀   " + std::wstring(tr(st, "pad.map_icons")) + L" : " +
+                        tr(st, st.cfg.overlayEnabled ? "pad.icons_shown" : "pad.icons_hidden") + L"   ▶";
+                accent = 0x38E8FF;
+                break;
+            case PadRow::Minimap: {
+                const char* keys[] = {st.viseFound ? "ui.minimap_mode.game_vise" : "ui.minimap_mode.game",
+                                      "ui.minimap_mode.mod", "ui.minimap_mode.off"};
+                label = L"◀   " + std::wstring(tr(st, "ui.minimap_mode")) + L" : " +
+                        tr(st, keys[std::clamp(static_cast<int>(st.cfg.minimapMode), 0, 2)]) + L"   ▶";
+                accent = 0x38E8FF;
+                break;
+            }
+            case PadRow::Collected:
+                label = L"◀   " + std::wstring(tr(st, "pad.collected")) + L" : " +
+                        tr(st, st.cfg.hideCollected ? "pad.found_hidden" : "pad.found_shown") + L"   ▶";
+                accent = 0x38E8FF;
+                break;
+            case PadRow::Close: label = tr(st, "pad.close"); accent = 0xFF5E7E; break;
+        }
+        drawPillButton(dc, st, BTN_NONE, row, label, chosen, chosen, accent);
+        if (i == static_cast<int>(PadRow::Category) && cat) {
+            renderMarkerIcon(dc, icons, st.padCatSource, cat, row.left + 18.0f, (row.top + row.bottom) * 0.5f, 9.0f,
+                             false, false, 1.0f);
+        }
+        y += kLineH + kGap;
+    }
+    const std::wstring hint = tr(st, "pad.hint");
+    m_brush->SetColor(rgba(0x7C8CA8, 0.95f));
+    dc->DrawText(hint.c_str(), static_cast<UINT32>(hint.size()), m_fontSmallCenter.Get(),
+                 D2D1::RectF(r.left + 6.0f, y, r.right - 6.0f, y + 20.0f), m_brush.Get());
+    // The whole mod: its menu, at the keyboard
+    wchar_t kb[160];
+    std::swprintf(kb, 160, tr(st, "pad.keyboard"), st.actionLabel(KeyAction::Menu).c_str());
+    dc->DrawText(kb, static_cast<UINT32>(std::wcslen(kb)), m_fontSmallCenter.Get(),
+                 D2D1::RectF(r.left + 6.0f, y + 19.0f, r.right - 6.0f, y + 38.0f), m_brush.Get());
 }
 
 void UiRenderer::renderToast(ID2D1DeviceContext* dc, const OverlayAppState& st) {

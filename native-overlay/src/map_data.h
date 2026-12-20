@@ -70,6 +70,8 @@ struct Marker {
     // progress mutation (load, toggleCollected, markCollectedKeys,
     // recountCollected) so per-frame render paths never hash the key string.
     bool collectedCached = false;
+    // The player asked for its exact spot (the card's button): no search circle for it this session
+    bool revealed = false;
 
     const std::wstring& displayTitle() const { return wtitleLocal.empty() ? wtitle : wtitleLocal; }
     const std::wstring& displayDescription() const { return wdescLocal.empty() ? wdesc : wdescLocal; }
@@ -122,6 +124,14 @@ public:
     ProgressStore progress;
     std::filesystem::path progressPath;
     std::filesystem::path filtersPath;  // baseDir/filters.txt, the categories shown on the map
+    // Anti-spoiler (Config::searchCircleM, copied here by the overlay): an uncollected marker that is not revealed
+    // is shown at the centre of a circle of this radius that holds it. Everything the player sees of a marker's
+    // place (the map, the minimap, routes, tours, distances) goes through shownPos; 0 = the exact spot.
+    int searchCircleM = 0;
+    bool vague(const Marker& m) const { return searchCircleM > 0 && !m.collectedCached && !m.revealed; }
+    void shownPos(const Marker& m, double& wx, double& wy) const;
+    // Shows this marker's exact spot from now on (this session); false when it is not one shown in a circle
+    bool reveal(const MarkerRef& ref);
 
     bool loadAll(const std::filesystem::path& baseDir);
     // The mod's own icons: "<mg|gs> <category id> <x> <y> <w> <h>" per line, places in
@@ -200,14 +210,16 @@ public:
         double dist = 0.0;
         const Category* category = nullptr;
         const CategoryGroup* group = nullptr;
+        bool vague = false;  // wx, wy are the centre of its search circle (searchCircleM)
     };
     void nearestUncollected(MapSource activeSource, double wx, double wy, double maxDist,
                             size_t maxCount, std::vector<NearbyMarker>& out) const;
     // The uncollected marker nearest to (wx, wy) for a route: among the enabled categories of the active
     // source, or only in one category (onlySource and onlyCat, any category with onlyCat -1, enabled or not),
-    // never `skip`. Not valid when there is none. outDist receives its distance.
+    // never `skip`. Not valid when there is none. outDist receives its distance. From the places the player is
+    // shown (search circles' centres), or from the exact spots with `exact` (ticking what the player stands on).
     MarkerRef nearestUncollectedRef(MapSource activeSource, double wx, double wy, MapSource onlySource, int onlyCat,
-                                    const MarkerRef& skip = {}, double* outDist = nullptr) const;
+                                    const MarkerRef& skip = {}, double* outDist = nullptr, bool exact = false) const;
     // Every uncollected marker the same choice gives (for a tour), in no particular order.
     void uncollectedRefs(MapSource activeSource, MapSource onlySource, int onlyCat, std::vector<MarkerRef>& out) const;
     // Add-only: marks the markers owning these progress keys, never unmarks. Returns how many were new.

@@ -40,7 +40,11 @@ private:
                          const PlayerTelemetry& tel);
     void renderCollectTracker(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons);
     void renderToast(ID2D1DeviceContext* dc, const OverlayAppState& st);
+    // The controller menu while playing (pad_menu.h)
+    void renderPadMenu(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons, const PlayerTelemetry& tel);
 
+    // Anti-spoiler: the search circle of a marker shown vaguely, radius in view units
+    void drawSearchCircle(ID2D1DeviceContext* dc, float x, float y, float radius, uint32_t rgb, float alpha);
     void renderMarkerIcon(ID2D1DeviceContext* dc, IconAtlasManager& icons, MapSource src,
                           const Category* cat, float x, float y, float radius,
                           bool collected, bool highlighted, float alpha = 1.0f);
@@ -93,6 +97,8 @@ private:
     // Scratch buffer for grid query results in renderNativeMapPins (reused per frame).
     std::vector<int> m_candidatesScratch;
     std::vector<MapDataStore::NearbyMarker> m_minimapNear;
+    std::vector<MapDataStore::NearbyMarker> m_padNearby;  // the controller menu's count of those close by
+    static constexpr double kPadNearbyM = 200.0;
 
     // Pre-rendered pins for the native map hot loop (point 2 of issue #3).
     // Menu, detail card and HUD icons keep the direct drawing: a handful

@@ -1,4 +1,5 @@
 #include "map_data.h"
+#include "search_circle.h"
 #include "json_mini.h"
 #include "safe_file.h"
 #include "vicehook_dyn.h"
@@ -733,12 +734,14 @@ void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double 
             const Marker& m = ds->markers[idx];
             if (m.catIndex < 0 || m.catIndex >= static_cast<int>(ds->categories.size())) continue;
             if (!ds->categories[m.catIndex].enabled || m.collectedCached) continue;
-            const double dist = std::hypot(m.wx - wx, m.wy - wy);
+            double sx = 0.0, sy = 0.0;
+            shownPos(m, sx, sy);
+            const double dist = std::hypot(sx - wx, sy - wy);
             if (dist > maxDist) continue;
             const Category& cat = ds->categories[m.catIndex];
             const CategoryGroup* group = cat.groupIndex >= 0 && cat.groupIndex < static_cast<int>(ds->groups.size())
                 ? &ds->groups[cat.groupIndex] : nullptr;
-            out.push_back({m.progressKey, m.wx, m.wy, dist, &cat, group});
+            out.push_back({m.progressKey, sx, sy, dist, &cat, group, vague(m)});
         }
     }
     const auto nearer = [](const NearbyMarker& a, const NearbyMarker& b) {
@@ -752,7 +755,7 @@ void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double 
 }
 
 MarkerRef MapDataStore::nearestUncollectedRef(MapSource activeSource, double wx, double wy, MapSource onlySource,
-                                              int onlyCat, const MarkerRef& skip, double* outDist) const {
+                                              int onlyCat, const MarkerRef& skip, double* outDist, bool exact) const {
     MarkerRef best;
     double bestDist = 0.0;
     for (const Dataset* ds : {&gamersky, &mapgenie}) {
@@ -765,7 +768,9 @@ MarkerRef MapDataStore::nearestUncollectedRef(MapSource activeSource, double wx,
             if (onlyCat >= 0 ? m.catIndex != onlyCat : !ds->categories[m.catIndex].enabled) continue;
             const MarkerRef ref{ds->source, idx};
             if (ref == skip) continue;
-            const double dist = std::hypot(m.wx - wx, m.wy - wy);
+            double sx = m.wx, sy = m.wy;
+            if (!exact) shownPos(m, sx, sy);
+            const double dist = std::hypot(sx - wx, sy - wy);
             if (!best.valid() || dist < bestDist) {
                 best = ref;
                 bestDist = dist;
@@ -815,6 +820,23 @@ int MapDataStore::markCollectedKeys(const std::vector<std::string>& keys, bool s
 bool MapDataStore::isCollected(const MarkerRef& ref) const {
     const Marker* m = getMarker(ref);
     return m && m->collectedCached;
+}
+
+void MapDataStore::shownPos(const Marker& m, double& wx, double& wy) const {
+    if (vague(m)) {
+        searchCircleCenter(m.wx, m.wy, static_cast<double>(searchCircleM), wx, wy);
+    } else {
+        wx = m.wx;
+        wy = m.wy;
+    }
+}
+
+bool MapDataStore::reveal(const MarkerRef& ref) {
+    if (!getMarker(ref)) return false;
+    Marker& m = datasetFor(ref.source).markers[static_cast<size_t>(ref.index)];
+    const bool was = vague(m);
+    m.revealed = true;
+    return was;
 }
 
 const Marker* MapDataStore::getMarker(const MarkerRef& ref) const {

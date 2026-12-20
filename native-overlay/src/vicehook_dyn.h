@@ -155,6 +155,15 @@ constexpr uint64_t ID_IS_SCREEN_FADED_OUT               = 0x20D007B80AB8D37Full;
 constexpr uint64_t ID_IS_CINEMATIC_IDLE_CAM_RENDERING   = 0xE140157F368C1995ull;
 // PAD::GET_CONTROL_NORMAL(int pad, uint control hash) -> float, build 1794606036
 constexpr uint64_t ID_GET_CONTROL_NORMAL                 = 0xACD84A9C13C36472ull;
+// The controller menu (pad_menu.h), build 1794606036: PAD::IS_CONTROL_PRESSED(int pad, uint control) -> bool,
+// PAD::GET_CONTROL_UNBOUND_NORMAL(int pad, uint control) -> float, PAD::DISABLE_CONTROL_ACTION(int pad, uint control,
+// bool) for this frame only, PLAYER::PLAYER_ID() -> int (unnamed in our table, named by VISE's), and
+// PLAYER::DISABLE_PLAYER_FIRING(int player, bool) for this frame only. Called so by CompletionistVI.
+constexpr uint64_t ID_IS_CONTROL_PRESSED                = 0x6A8DA5B50C5DE432ull;
+constexpr uint64_t ID_GET_CONTROL_UNBOUND_NORMAL        = 0x13ADF63AA47B2F63ull;
+constexpr uint64_t ID_DISABLE_CONTROL_ACTION            = 0xF863094301664992ull;
+constexpr uint64_t ID_PLAYER_ID                         = 0xBE0F39BFDF49C015ull;
+constexpr uint64_t ID_DISABLE_PLAYER_FIRING             = 0x2A060376D68F6D60ull;
 // COLLECTABLE::_COLLECTABLE_GET_NUM_FOUND(uint itemHash) -> int, build 1794606036
 constexpr uint64_t ID_COLLECTABLE_GET_NUM_FOUND         = 0xB2C37E9607C2C225ull;
 // Research probe only: other read-only questions about a collectable (all take ids by value)
@@ -179,6 +188,10 @@ constexpr uint64_t ID_BLIP_ADD_FOR_COORDS               = 0x09692FFDAAB262ACull;
 constexpr uint64_t ID_DOES_BLIP_EXIST                   = 0xBF7F4C4E327D05E8ull;
 constexpr uint64_t ID_GET_BLIP_COORDS                   = 0x684259FCDFE3CE68ull;
 constexpr uint64_t ID_SET_BLIP_COORDS                   = 0x1DC2B631B0098B0Aull;
+// BLIP_ADD_FOR_RADIUS(styleHash, vector3, float radius, bool) -> int handle: a round area on the maps
+constexpr uint64_t ID_BLIP_ADD_FOR_RADIUS               = 0x15C345EFBC2ED6F4ull;
+// The game's own style of a search area (purple), as CompletionistVI uses it
+constexpr uint32_t kSearchAreaStyle                     = 0xDE4F6F5Cu;
 // SET_BLIP_SPRITE(handle, spriteHash, bool): all by value
 constexpr uint64_t ID_SET_BLIP_SPRITE                   = 0xF812ADA38B08B2CDull;
 // _SET_BLIP_LABEL_KEY(handle, text key): by value; the text of the game's card on the blip
@@ -218,6 +231,13 @@ inline void setNewWaypointAtCoord(float x, float y, float z) { invoke<void>(ID_S
 inline BOOL isScreenFadedOut() { return invoke<BOOL>(ID_IS_SCREEN_FADED_OUT); }
 inline BOOL isIdleCamRendering() { return invoke<BOOL>(ID_IS_CINEMATIC_IDLE_CAM_RENDERING); }
 inline float getControlNormal(int pad, uint32_t control) { return invoke<float>(ID_GET_CONTROL_NORMAL, pad, control); }
+inline bool isControlPressed(int pad, uint32_t control) { return invoke<bool>(ID_IS_CONTROL_PRESSED, pad, control); }
+inline float getControlUnboundNormal(int pad, uint32_t control) {
+    return invoke<float>(ID_GET_CONTROL_UNBOUND_NORMAL, pad, control);
+}
+inline void disableControlAction(int pad, uint32_t control) { invoke<void>(ID_DISABLE_CONTROL_ACTION, pad, control, false); }
+inline int playerId() { return invoke<int>(ID_PLAYER_ID); }
+inline void disablePlayerFiring(int player) { invoke<void>(ID_DISABLE_PLAYER_FIRING, player, true); }
 }  // namespace natives
 
 }  // namespace vh

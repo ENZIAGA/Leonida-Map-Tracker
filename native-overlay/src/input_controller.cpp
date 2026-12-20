@@ -96,7 +96,10 @@ void InputController::nudgeSyncDelay(OverlayAppState& st, int steps) {
 }
 
 void InputController::performQuickCollect(OverlayAppState& st) {
-    MarkerRef target = st.activeDetailMarker();
+    collectMarker(st, st.activeDetailMarker());
+}
+
+void InputController::collectMarker(OverlayAppState& st, const MarkerRef& target) {
     if (!target.valid()) return;
     bool nowC = st.data.toggleCollected(target);
     const Marker* m = st.data.getMarker(target);
@@ -108,7 +111,11 @@ void InputController::performQuickCollect(OverlayAppState& st) {
 }
 
 void InputController::performQuickTeleport(OverlayAppState& st, SharedBridge& bridge) {
-    MarkerRef target = st.activeDetailMarker();
+    teleportTo(st, bridge, st.activeDetailMarker());
+}
+
+// To a marker's place as the player is shown it: a search circle's centre while it is in one
+void InputController::teleportTo(OverlayAppState& st, SharedBridge& bridge, const MarkerRef& target) {
     if (!target.valid()) return;
     if (st.unsupportedGame) {  // the ground and collision functions were only checked on the known build
         st.showToast(tr(st, "game.unsupported"), 4.0);
@@ -152,7 +159,11 @@ void InputController::startTour(OverlayAppState& st, SharedBridge& bridge, const
     std::vector<TourPoint> pts;
     pts.reserve(refs.size());
     for (size_t i = 0; i < refs.size(); ++i) {
-        if (const Marker* m = st.data.getMarker(refs[i])) pts.push_back({m->wx, m->wy, static_cast<int>(i)});
+        if (const Marker* m = st.data.getMarker(refs[i])) {
+            double wx = 0.0, wy = 0.0;
+            st.data.shownPos(*m, wx, wy);  // a search circle's centre: its order gives nothing away
+            pts.push_back({wx, wy, static_cast<int>(i)});
+        }
     }
     const auto plan = planTour(std::move(pts), sx, sy, static_cast<size_t>(std::clamp(st.cfg.tourLength, 5, 20)));
     if (plan.empty()) {
@@ -184,7 +195,9 @@ void InputController::goToTourStop(OverlayAppState& st, SharedBridge& bridge, co
         for (size_t i = st.tourIndex; i < st.tourStops.size(); ++i) {
             const Marker* c = st.data.getMarker(st.tourStops[i]);
             if (!c || c->collectedCached) continue;
-            const double d = std::hypot(c->wx + st.cfg.offsetWx - tel.wx, c->wy + st.cfg.offsetWy - tel.wy);
+            double wx = 0.0, wy = 0.0;
+            st.markerWorldPos(*c, wx, wy);
+            const double d = std::hypot(wx - tel.wx, wy - tel.wy);
             if (bestD < 0.0 || d < bestD) {
                 best = i;
                 bestD = d;
@@ -222,10 +235,12 @@ void InputController::followTour(OverlayAppState& st, SharedBridge& bridge, cons
     const Marker* m = st.data.getMarker(st.tourStops[st.tourIndex]);
     bool next = !m || m->collectedCached;
     if (!next && tel.valid) {
-        // Reached, then left: the stop is behind the player, found or not (many have nothing the game reports)
+        // Reached, then left: the stop is behind the player, found or not (many have nothing the game reports).
+        // A stop in a search circle is reached inside the circle, and left past its edge.
         const double d = std::hypot(st.routeWx - tel.wx, st.routeWy - tel.wy);
-        if (d < kTourReachM) st.tourReached = true;
-        else if (st.tourReached && d > kTourLeftM) next = true;
+        const double circle = m && st.data.vague(*m) ? static_cast<double>(st.data.searchCircleM) : 0.0;
+        if (d < std::max(kTourReachM, circle)) st.tourReached = true;
+        else if (st.tourReached && d > std::max(kTourLeftM, circle + 50.0)) next = true;
     }
     if (next) {
         ++st.tourIndex;
@@ -264,19 +279,159 @@ void InputController::performRoute(OverlayAppState& st, SharedBridge& bridge, co
         routeTo(st, bridge, tel, target, st.nativeMap.active ? "input.route_to_on_close" : "input.route_to");
         return;
     }
+    routeFromPlayer(st, bridge, tel, tour, st.cfg.source, -1);  // while playing: the filters
+}
+
+void InputController::routeFromPlayer(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, bool tour,
+                                      MapSource onlySource, int onlyCat) {
     if (!tel.valid) return;
-    if (tour) {  // while playing: the filters, from the player
-        startTour(st, bridge, tel, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy, st.cfg.source, -1);
+    const double sx = tel.wx - st.cfg.offsetWx, sy = tel.wy - st.cfg.offsetWy;
+    if (tour) {
+        startTour(st, bridge, tel, sx, sy, onlySource, onlyCat);
         return;
     }
     st.tourStops.clear();
-    const MarkerRef closest = st.data.nearestUncollectedRef(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy,
-                                                           st.cfg.source, -1);
+    const MarkerRef closest = st.data.nearestUncollectedRef(st.cfg.source, sx, sy, onlySource, onlyCat);
     if (!closest.valid()) {
         st.showToast(tr(st, "input.route_none"), 3.0);
         return;
     }
     routeTo(st, bridge, tel, closest, "input.route_to");
+}
+
+void InputController::setSearchCircle(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int metres) {
+    st.cfg.searchCircleM = metres;
+    st.data.searchCircleM = metres;
+    st.saveConfig();
+    // The game's destination follows: on the new circle, or on the exact spot
+    if (st.routeMarker.valid() && tel.waypointActive) routeTo(st, bridge, tel, st.routeMarker, nullptr);
+}
+
+void InputController::revealMarker(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel,
+                                   const MarkerRef& target) {
+    if (!st.data.reveal(target)) return;
+    const Marker* m = st.data.getMarker(target);
+    st.showToast(std::wstring(tr(st, "input.revealed")) + (m ? m->displayTitle() : L""), 2.6);
+    // The game's destination on it goes to the exact spot too
+    if (target == st.routeMarker && tel.waypointActive) routeTo(st, bridge, tel, target, nullptr);
+}
+
+void InputController::onPadCommand(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel,
+                                   PadCommand command) {
+    const Category* cat = st.padCategory();
+    if (!cat) st.padCat = -1;
+    switch (command) {
+        case PadCommand::Route:
+        case PadCommand::Tour: {
+            if (!bridge.routesAvailable.load(std::memory_order_acquire)) {
+                st.showToast(tr(st, "game.unsupported"), 4.0);
+                return;
+            }
+            // A route of the mod's already: this line takes it off (the menu shows it so)
+            if (command == PadCommand::Route && st.routeMarker.valid() && tel.waypointActive) {
+                if (st.tourActive()) {
+                    endTour(st, bridge, tel, "input.tour_stopped");
+                    return;
+                }
+                bridge.requestRouteClear();
+                st.routeMarker = {};
+                st.showToast(tr(st, "input.route_cleared"), 2.2);
+                return;
+            }
+            routeFromPlayer(st, bridge, tel, command == PadCommand::Tour, cat ? st.padCatSource : st.cfg.source,
+                            cat ? st.padCat : -1);
+            return;
+        }
+        case PadCommand::CategoryPrev:
+        case PadCommand::CategoryNext: {
+            // The filters, then each category shown with something left to find, in the menu's order
+            std::vector<std::pair<MapSource, int>> cats{{st.cfg.source, -1}};
+            const auto addFrom = [&](const Dataset& ds) {
+                if (!ds.loaded) return;
+                for (const auto& g : ds.groups) {
+                    for (int ci : g.categoryIndices) {
+                        const Category& c = ds.categories[ci];
+                        if (c.enabled && c.collectedCount < c.totalCount) cats.push_back({ds.source, ci});
+                    }
+                }
+            };
+            if (st.cfg.source == MapSource::Gamersky || st.cfg.source == MapSource::Both) addFrom(st.data.gamersky);
+            if (st.cfg.source == MapSource::MapGenie || st.cfg.source == MapSource::Both) addFrom(st.data.mapgenie);
+            size_t at = 0;
+            for (size_t i = 1; i < cats.size(); ++i) {
+                if (st.padCat >= 0 && cats[i].first == st.padCatSource && cats[i].second == st.padCat) at = i;
+            }
+            const size_t n = cats.size();
+            at = command == PadCommand::CategoryNext ? (at + 1) % n : (at + n - 1) % n;
+            st.padCatSource = cats[at].first;
+            st.padCat = cats[at].second;
+            return;
+        }
+        case PadCommand::Collect: {
+            MarkerRef target = st.routeMarker;
+            if (!target.valid() && tel.valid) {
+                double d = 0.0;
+                target = st.data.nearestUncollectedRef(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy,
+                                                       cat ? st.padCatSource : st.cfg.source, cat ? st.padCat : -1, {}, &d,
+                                                       true);  // where the player stands: the exact spot, circle or not
+                if (d > kPadCollectM) target = {};
+            }
+            if (!target.valid()) {
+                wchar_t buf[160];
+                std::swprintf(buf, 160, tr(st, "input.pad_nothing_near"), kPadCollectM);
+                st.showToast(buf, 3.0);
+                return;
+            }
+            const Marker* m = st.data.getMarker(target);
+            if (m && !m->collectedCached) collectMarker(st, target);  // only ever ticks: the toast says which
+            return;
+        }
+        case PadCommand::TourShorter:
+        case PadCommand::TourLonger: {  // 5, 10, 15, 20, round
+            const int now = std::clamp((st.cfg.tourLength + 2) / 5 * 5, 5, 20);
+            st.cfg.tourLength = command == PadCommand::TourLonger ? (now >= 20 ? 5 : now + 5) : (now <= 5 ? 20 : now - 5);
+            st.saveConfig();
+            return;
+        }
+        case PadCommand::CircleSmaller:
+        case PadCommand::CircleLarger: {
+            constexpr int n = static_cast<int>(std::size(Config::kSearchCircles));
+            int cur = 0;
+            for (int i = 0; i < n; ++i) if (st.cfg.searchCircleM == Config::kSearchCircles[i]) cur = i;
+            cur = (cur + (command == PadCommand::CircleLarger ? 1 : n - 1)) % n;
+            setSearchCircle(st, bridge, tel, Config::kSearchCircles[cur]);
+            return;
+        }
+        case PadCommand::Reveal:
+            revealMarker(st, bridge, tel, st.routeMarker);
+            return;
+        case PadCommand::Teleport: {  // the route's marker, or the nearest one left of the choice
+            MarkerRef target = st.routeMarker.valid() && tel.waypointActive ? st.routeMarker : MarkerRef{};
+            if (!target.valid() && tel.valid) {
+                target = st.data.nearestUncollectedRef(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy,
+                                                       cat ? st.padCatSource : st.cfg.source, cat ? st.padCat : -1);
+            }
+            if (!target.valid()) {
+                st.showToast(tr(st, "input.route_none"), 3.0);
+                return;
+            }
+            teleportTo(st, bridge, target);
+            return;
+        }
+        // The display section: the same settings as in the mod's menu
+        case PadCommand::ToggleMapIcons:
+            executeButton(st, bridge, tel, SET_OVERLAY_ENABLED);
+            return;
+        case PadCommand::MinimapPrev:
+        case PadCommand::MinimapNext:
+            executeButton(st, bridge, tel, SET_MINIMAP_MODE, command == PadCommand::MinimapNext ? 1 : -1);
+            return;
+        case PadCommand::ToggleCollected:
+            executeButton(st, bridge, tel, SET_HIDE_COLLECTED);
+            return;
+        case PadCommand::None:
+            return;
+    }
 }
 
 void InputController::followRoute(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel) {
@@ -508,6 +663,9 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         case BTN_DETAIL_TELEPORT:
             performQuickTeleport(st, bridge);
             break;
+        case BTN_DETAIL_REVEAL:
+            revealMarker(st, bridge, tel, st.activeDetailMarker());
+            break;
         case BTN_DETAIL_UNPIN:
             st.pinnedMarker = {};
             break;
@@ -553,6 +711,24 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.cfg.updateCheck = st.cfg.updateCheck == 1 ? 0 : 1;
             st.saveConfig();
             break;
+        case SET_PAD_MENU: {
+            // Off, then each shortcut in turn (backwards with a negative step)
+            const int now = st.cfg.padMenu ? std::clamp(st.cfg.padMenuCombo, 0, kPadCombos - 1) + 1 : 0;
+            const int next = (now + (dir >= 0 ? 1 : kPadCombos)) % (kPadCombos + 1);
+            st.cfg.padMenu = next > 0;
+            if (next > 0) st.cfg.padMenuCombo = next - 1;
+            st.saveConfig();
+            if (!st.cfg.padMenu) {
+                st.showToast(tr(st, "input.pad_menu_off"));
+            } else if (!st.padMenuAvailable) {
+                st.showToast(tr(st, "game.unsupported"), 4.0);
+            } else {
+                wchar_t buf[160];
+                std::swprintf(buf, 160, tr(st, "input.pad_menu_on"), padComboLabel(st.cfg.padMenuCombo));
+                st.showToast(buf, 3.0);
+            }
+            break;
+        }
         case SET_KEYS_RESET:
             st.cfg.resetKeys();
             st.saveConfig();
@@ -634,6 +810,14 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.saveConfig();
             if (st.cfg.minimapMode == MinimapMode::Mod) st.showToast(tr(st, "input.minimap_mod_experimental"), 5.0);
             break;
+        case SET_SEARCH_CIRCLE: {
+            constexpr int n = static_cast<int>(std::size(Config::kSearchCircles));
+            int cur = 0;
+            for (int i = 0; i < n; ++i) if (st.cfg.searchCircleM == Config::kSearchCircles[i]) cur = i;
+            cur = (cur + (dir >= 0 ? 1 : n - 1)) % n;
+            setSearchCircle(st, bridge, tel, Config::kSearchCircles[cur]);
+            break;
+        }
         case SET_PIN_REST: {
             constexpr int n = static_cast<int>(std::size(Config::kPinRests));
             int cur = 2;
@@ -796,6 +980,18 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
     if (bridge.routeKeyRequested.exchange(false) && st.nativeMap.active && !st.menuOpen &&
         m_waysRoute.take(KeyWays::ViceHook, st.animTime)) {
         performRoute(st, bridge, tel, (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0);
+    }
+    // The controller menu: its shortcut to the script thread, what it shows and asks back from it
+    bridge.padMenuCombo.store(st.cfg.padMenu ? std::clamp(st.cfg.padMenuCombo, 0, kPadCombos - 1) : -1,
+                              std::memory_order_relaxed);
+    st.padMenuAvailable = bridge.padMenuAvailable.load(std::memory_order_acquire);
+    st.padMenuOpen = bridge.padMenuOpen.load(std::memory_order_acquire);
+    st.padMenuRow = std::clamp(bridge.padMenuRow.load(std::memory_order_acquire), 0, kPadRows - 1);
+    bridge.padHiddenRows.store(st.padHiddenRows(tel.waypointActive), std::memory_order_release);
+    m_padCommands.clear();
+    bridge.takePadCommands(m_padCommands);
+    for (int c : m_padCommands) {
+        if (!st.nativeMap.active && !st.menuOpen) onPadCommand(st, bridge, tel, static_cast<PadCommand>(c));
     }
     followRoute(st, bridge, tel);
     if (bridge.quickSourceRequested.exchange(false) && st.nativeMap.active && !st.menuOpen) {

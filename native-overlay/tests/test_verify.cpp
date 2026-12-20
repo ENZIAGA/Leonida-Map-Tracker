@@ -30,6 +30,8 @@
 #include "../src/native_map_cam.h"
 #include "../src/vise_icons.h"
 #include "../src/route_plan.h"
+#include "../src/pad_menu.h"
+#include "../src/search_circle.h"
 #include "../src/tile_manager.h"
 #include "../src/collect_notice.h"
 #include "../src/overlay_style.h"
@@ -601,6 +603,217 @@ int main(int argc, char** argv) {
         vh::api() = saved;
         std::printf("[PASS] Ground native: aligned buffers for any caller\n");
     }
+
+    // The controller menu (pad_menu.h): opened by its shortcut, moved and closed on presses
+    {
+        using lmap::PadCommand;
+        lmap::PadMenu menu;
+        uint32_t hidden = 0;  // the lines the overlay hides now
+        const auto look = [&](std::initializer_list<lmap::PadButton> held, int combo = 0, bool allowed = true) {
+            lmap::PadState s;
+            for (auto b : held) s.down[b] = true;
+            return menu.update(s, combo, allowed, hidden);
+        };
+        CHECK(look({lmap::kPadDown}) == PadCommand::None && !menu.open());  // the D-pad alone: nothing
+        CHECK(look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadR3}) == PadCommand::None && !menu.open());
+        CHECK(look({lmap::kPadR3, lmap::kPadDown}) == PadCommand::None && menu.open() && menu.row() == 0);
+        CHECK(look({lmap::kPadR3, lmap::kPadDown}) == PadCommand::None && menu.open());  // held: no second toggle
+        CHECK(look({lmap::kPadR3}) == PadCommand::None && menu.row() == 0);  // down released, R3 still held
+        CHECK(look({lmap::kPadR3, lmap::kPadUp}) == PadCommand::None && menu.row() == 0);  // R3 held: no move
+        CHECK(look({}) == PadCommand::None && menu.open());
+        CHECK(look({lmap::kPadDown}) == PadCommand::None && menu.row() == 1);
+        CHECK(look({lmap::kPadDown}) == PadCommand::None && menu.row() == 1);  // held: one step only
+        CHECK(look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadUp}) == PadCommand::None && menu.row() == 0);
+        CHECK(look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadUp}) == PadCommand::None && menu.row() == lmap::kPadRows - 1);  // round to the bottom
+        CHECK(look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadAccept}) == PadCommand::None && !menu.open());  // Close
+        // Route and tour close it: the player drives off
+        look({lmap::kPadR3, lmap::kPadDown});
+        CHECK(menu.open() && look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadAccept}) == PadCommand::Route && !menu.open());
+        look({});
+        look({lmap::kPadR3, lmap::kPadDown});
+        look({});
+        look({lmap::kPadDown});
+        look({});
+        CHECK(menu.row() == 1 && look({lmap::kPadAccept}) == PadCommand::Tour && !menu.open());
+        // The category line: left and right change it, Accept too, the menu stays
+        look({lmap::kPadR3, lmap::kPadDown});
+        for (int i = 0; i < 2; ++i) { look({}); look({lmap::kPadDown}); }
+        look({});
+        // Teleport: off to the item, the menu closes
+        CHECK(menu.row() == static_cast<int>(lmap::PadRow::Teleport));
+        CHECK(look({lmap::kPadAccept}) == PadCommand::Teleport && !menu.open());
+        look({});
+        look({lmap::kPadR3, lmap::kPadDown});
+        for (int i = 0; i < 3; ++i) { look({}); look({lmap::kPadDown}); }
+        look({});
+        CHECK(menu.row() == static_cast<int>(lmap::PadRow::Category));
+        CHECK(look({lmap::kPadRight}) == PadCommand::CategoryNext && look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadLeft}) == PadCommand::CategoryPrev && look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadAccept}) == PadCommand::CategoryNext && menu.open());
+        // The tour's length and the search circle: left and right change them, Accept goes up, the menu stays
+        look({});
+        look({lmap::kPadDown});
+        look({});
+        CHECK(menu.row() == static_cast<int>(lmap::PadRow::TourLength));
+        CHECK(look({lmap::kPadRight}) == PadCommand::TourLonger && look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadLeft}) == PadCommand::TourShorter && look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadAccept}) == PadCommand::TourLonger && menu.open());
+        look({});
+        look({lmap::kPadDown});
+        look({});
+        CHECK(menu.row() == static_cast<int>(lmap::PadRow::SearchCircle));
+        CHECK(look({lmap::kPadRight}) == PadCommand::CircleLarger && look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadLeft}) == PadCommand::CircleSmaller && look({}) == PadCommand::None);
+        // "Exact spot" hidden (no route to a circle): the move goes past it
+        hidden = lmap::padRowBit(lmap::PadRow::Reveal);
+        look({lmap::kPadDown});
+        look({});
+        CHECK(menu.row() == static_cast<int>(lmap::PadRow::Collect));
+        CHECK(look({lmap::kPadAccept}) == PadCommand::Collect && menu.open());  // found: stays open
+        look({});
+        CHECK(look({lmap::kPadLeft}) == PadCommand::None);  // left and right only on the lines with a value
+        look({});
+        // Shown: it can be chosen; hidden again while on it, the menu goes to the next line
+        hidden = 0;
+        look({lmap::kPadUp});
+        look({});
+        CHECK(menu.row() == static_cast<int>(lmap::PadRow::Reveal) && look({lmap::kPadAccept}) == PadCommand::Reveal && menu.open());
+        look({});
+        hidden = lmap::padRowBit(lmap::PadRow::Reveal) | lmap::padRowBit(lmap::PadRow::Route);  // never the first
+        look({});
+        CHECK(menu.row() == static_cast<int>(lmap::PadRow::Collect));
+        hidden = 0;
+        // The display section: the icons on the map and the found ones shown or hidden, the minimap's mode
+        look({lmap::kPadDown});
+        look({});
+        CHECK(menu.row() == static_cast<int>(lmap::PadRow::MapIcons));
+        CHECK(look({lmap::kPadLeft}) == PadCommand::ToggleMapIcons && look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadAccept}) == PadCommand::ToggleMapIcons && menu.open());
+        look({});
+        look({lmap::kPadDown});
+        look({});
+        CHECK(look({lmap::kPadLeft}) == PadCommand::MinimapPrev && look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadRight}) == PadCommand::MinimapNext && look({}) == PadCommand::None);
+        look({lmap::kPadDown});
+        look({});
+        CHECK(menu.row() == static_cast<int>(lmap::PadRow::Collected) && look({lmap::kPadRight}) == PadCommand::ToggleCollected);
+        look({});
+        look({lmap::kPadDown});
+        look({});
+        CHECK(menu.row() == static_cast<int>(lmap::PadRow::Close));
+        for (int i = 0; i < 4; ++i) { look({lmap::kPadUp}); look({}); }  // back on "found"
+        CHECK(menu.row() == static_cast<int>(lmap::PadRow::Collect));
+        CHECK(look({lmap::kPadBack}) == PadCommand::None && !menu.open());
+        // Opened, then the mod's menu or the game's map: closed
+        look({lmap::kPadR3, lmap::kPadDown});
+        CHECK(menu.open() && look({}, 0, false) == PadCommand::None && !menu.open());
+        CHECK(look({lmap::kPadR3, lmap::kPadDown}, 0, false) == PadCommand::None && !menu.open());
+        look({}, 0, true);
+        // The shortcut again closes it; other shortcuts
+        look({lmap::kPadR3, lmap::kPadDown});
+        look({});
+        CHECK(menu.open() && look({lmap::kPadR3, lmap::kPadDown}) == PadCommand::None && !menu.open());
+        look({});
+        const int sticks = static_cast<int>(lmap::PadCombo::L3R3);
+        CHECK(look({lmap::kPadR3, lmap::kPadDown}, sticks) == PadCommand::None && !menu.open());
+        look({}, sticks);
+        CHECK(look({lmap::kPadL3, lmap::kPadR3}, sticks) == PadCommand::None && menu.open());
+        look({}, sticks);
+        const int left = static_cast<int>(lmap::PadCombo::R3Left);
+        CHECK(look({lmap::kPadR3, lmap::kPadLeft}, left) == PadCommand::None && !menu.open());
+        // Names in the .ini
+        for (int c = 0; c < lmap::kPadCombos; ++c) CHECK(lmap::padComboFromName(lmap::padComboName(c), -1) == c);
+        CHECK(lmap::padComboFromName("x", 3) == 3 && std::string(lmap::padComboName(9)) == "down");
+        CHECK(lmap::padComboMask(0) == ((1u << lmap::kPadR3) | (1u << lmap::kPadDown)) &&
+              lmap::padComboMask(sticks) == ((1u << lmap::kPadR3) | (1u << lmap::kPadL3)));
+        // The game's names of its controls: joaat, lower case
+        static_assert(lmap::controlHash("ganglocationcleared") == 0x7B9F9321u);
+        CHECK(lmap::controlHash("INPUT_JUMP") == lmap::controlHash("input_jump"));
+    }
+    std::printf("[PASS] Controller menu: shortcut, moves, lines and closing\n");
+    {
+        // Through stand-ins for the game: which natives are there, the buttons read, the game's controls switched off
+        struct Call { uint64_t id; std::vector<uint64_t> args; };
+        static std::vector<Call> calls;
+        static std::set<uint64_t> present;
+        static std::set<uint32_t> pressed, moved;  // IS_CONTROL_PRESSED, GET_CONTROL_UNBOUND_NORMAL
+        static uint64_t ret[2];
+        const vh::Api saved = vh::api();
+        vh::api().nativeExists = [](uint64_t id) -> BOOL { return present.count(id) ? TRUE : FALSE; };
+        vh::api().nativeInit = [](uint64_t id) { calls.push_back({id, {}}); };
+        vh::api().nativePush64 = [](uint64_t v) { calls.back().args.push_back(v); };
+        vh::api().nativeCall = []() -> uint64_t* {
+            using namespace vh::natives;
+            const Call& c = calls.back();
+            ret[0] = ret[1] = 0;
+            if (c.id == ID_IS_CONTROL_PRESSED) ret[0] = pressed.count(static_cast<uint32_t>(c.args.at(1))) ? 1 : 0;
+            if (c.id == ID_GET_CONTROL_UNBOUND_NORMAL && moved.count(static_cast<uint32_t>(c.args.at(1)))) {
+                const float one = -1.0f;  // a stick or trigger value, either way
+                std::memcpy(ret, &one, sizeof(one));
+            }
+            if (c.id == ID_PLAYER_ID) ret[0] = 3;
+            return ret;
+        };
+        using namespace vh::natives;
+        present = {ID_IS_CONTROL_PRESSED, ID_GET_CONTROL_UNBOUND_NORMAL, ID_DISABLE_CONTROL_ACTION};
+        CHECK(lmap::padMenuNativesPresent(lmap::kKnownGameBuild) && !lmap::padFiringNativesPresent());
+        CHECK(!lmap::padMenuNativesPresent(lmap::kKnownGameBuild + 1));  // another build: off, as the routes
+        present.erase(ID_DISABLE_CONTROL_ACTION);
+        CHECK(!lmap::padMenuNativesPresent(lmap::kKnownGameBuild));
+        present = {ID_PLAYER_ID, ID_DISABLE_PLAYER_FIRING};
+        CHECK(lmap::padFiringNativesPresent());
+
+        const lmap::PadControls controls;
+        pressed = {lmap::controlHash("INPUT_FRONTEND_ACCEPT")};
+        moved = {lmap::controlHash("INPUT_REVEAL_HUD"), lmap::controlHash("INPUT_SCRIPT_RS")};
+        calls.clear();
+        lmap::PadState pad = lmap::readPad(controls, false, lmap::kPadAllButtons);
+        CHECK(pad.down[lmap::kPadAccept] && pad.down[lmap::kPadR3] && !pad.down[lmap::kPadDown] && !pad.down[lmap::kPadBack]);
+        for (const auto& c : calls) CHECK(c.args.size() == 2 && c.args[0] == 0);  // pad 0, the control's hash
+        pad = lmap::readPad(controls, true, lmap::kPadAllButtons);  // in a vehicle the D-pad has other names
+        CHECK(pad.down[lmap::kPadDown] && pad.down[lmap::kPadAccept]);
+        // Menu closed: only the shortcut's two buttons are asked
+        calls.clear();
+        pad = lmap::readPad(controls, false, lmap::padComboMask(0));
+        CHECK(pad.down[lmap::kPadR3] && !pad.down[lmap::kPadAccept] && !calls.empty());
+        for (const auto& c : calls) {
+            const uint32_t h = static_cast<uint32_t>(c.args.at(1));
+            const auto in = [&](const std::vector<uint32_t>& v) { return std::find(v.begin(), v.end(), h) != v.end(); };
+            CHECK(in(controls.read[lmap::kPadR3]) || in(controls.read[lmap::kPadDown]));
+        }
+        // Open: the game's uses of the buttons off for this frame, shooting too on foot
+        calls.clear();
+        lmap::holdGameControls(controls, false, true);
+        size_t off = 0, firing = 0;
+        for (const auto& c : calls) {
+            if (c.id == ID_DISABLE_CONTROL_ACTION) {
+                CHECK(c.args.size() == 3 && c.args[0] == 0 && c.args[2] == 0);
+                CHECK(std::find(controls.blockFoot.begin(), controls.blockFoot.end(), static_cast<uint32_t>(c.args[1])) !=
+                      controls.blockFoot.end());
+                ++off;
+            } else if (c.id == ID_DISABLE_PLAYER_FIRING) {
+                CHECK(c.args.size() == 2 && c.args[0] == 3 && c.args[1] == 1);  // the player PLAYER_ID gave
+                ++firing;
+            }
+        }
+        CHECK(off == controls.blockFoot.size() && firing == 1);
+        CHECK(std::find(controls.blockFoot.begin(), controls.blockFoot.end(), lmap::controlHash("INPUT_ATTACK")) !=
+              controls.blockFoot.end());
+        calls.clear();
+        lmap::holdGameControls(controls, true, true);  // in a vehicle: the vehicle's list, no shooting held
+        CHECK(calls.size() == controls.blockCar.size());
+        for (const auto& c : calls) CHECK(c.id == ID_DISABLE_CONTROL_ACTION);
+        calls.clear();
+        lmap::holdGameControls(controls, false, false);  // the shooting natives not there
+        CHECK(calls.size() == controls.blockFoot.size());
+        vh::api() = saved;
+    }
+    std::printf("[PASS] Controller menu natives: presence checked, buttons read, game controls held while open\n");
 
     // Teleport: when to look for the ground, when to give up
     {
@@ -1183,6 +1396,316 @@ int main(int argc, char** argv) {
         CHECK(tr2.load(tmpIni) && tr2.tourLength == 7);
     }
     std::printf("[PASS] Tours: nearest stops in a sensible order, on when reached and left or found, ended by the player\n");
+    {
+        // The controller menu's lines, through InputController: route, tour, category, found
+        const bool savedMap = st.nativeMap.active, savedMenu = st.menuOpen;
+        const auto savedProgress = st.data.progressPath;  // "found" writes it: not in the assets
+        st.data.progressPath = std::filesystem::temp_directory_path() / "leonidanativemap_test_progress.json";
+        st.nativeMap.active = false;
+        st.menuOpen = false;
+        lmap::SharedBridge pb;
+        lmap::InputController pi;
+        auto& ds = st.data.datasetFor(st.cfg.source == lmap::MapSource::Gamersky ? lmap::MapSource::Gamersky
+                                                                                   : lmap::MapSource::MapGenie);
+        const lmap::Marker* any = nullptr;
+        for (const auto& m : ds.markers) if (m.catIndex >= 0 && !m.collectedCached && ds.categories[m.catIndex].enabled) { any = &m; break; }
+        CHECK(any != nullptr);
+        lmap::PlayerTelemetry pt{};
+        pt.valid = true;
+        pt.wx = any->wx + st.cfg.offsetWx + 3000.0;  // away from it: the nearest of a category is not of the filters
+        pt.wy = any->wy + st.cfg.offsetWy;
+        lmap::RouteRequest req;
+        st.padCat = -1;
+        st.routeMarker = {};
+        st.tourStops.clear();
+        st.toastTimer = 0.0;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::Route);  // the game's functions not there: a message only
+        CHECK(!pb.takeRoute(req) && !st.routeMarker.valid() && st.toastTimer > 0.0);
+        pb.routesAvailable = true;
+        // The filters first, then each category shown with something left; back to the filters before the first
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::CategoryNext);
+        const lmap::Category* cat = st.padCategory();
+        CHECK(cat && cat->enabled && cat->collectedCount < cat->totalCount);
+        const int firstCat = st.padCat;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::CategoryNext);
+        CHECK(st.padCategory() && st.padCat != firstCat);
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::CategoryPrev);
+        CHECK(st.padCat == firstCat);
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::CategoryPrev);
+        CHECK(st.padCat == -1 && !st.padCategory());
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::CategoryPrev);  // round to the last
+        CHECK(st.padCategory() != nullptr);
+        st.padCat = -1;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::CategoryNext);
+        CHECK(st.padCat == firstCat);
+        // Route: the nearest of that category
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::Route);
+        CHECK(pb.takeRoute(req) && !req.clear && st.routeMarker.valid() && st.routeMarker.source == st.padCatSource &&
+              ds.markers[st.routeMarker.index].catIndex == firstCat && !st.tourActive());
+        const lmap::MarkerRef nearestOfCat = st.data.nearestUncollectedRef(st.cfg.source, pt.wx - st.cfg.offsetWx,
+                                                                         pt.wy - st.cfg.offsetWy, st.padCatSource, firstCat);
+        CHECK(st.routeMarker == nearestOfCat);
+        // The same line again, the game showing the route: taken off
+        pt.waypointActive = true;
+        pt.waypointWx = st.routeWx;
+        pt.waypointWy = st.routeWy;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::Route);
+        CHECK(pb.takeRoute(req) && req.clear && !st.routeMarker.valid());
+        pt.waypointActive = false;
+        // A tour of the category
+        st.cfg.tourLength = 5;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::Tour);
+        CHECK(st.tourActive() && pb.takeRoute(req) && !req.clear);
+        for (const auto& stop : st.tourStops) CHECK(stop.source == st.padCatSource && ds.markers[stop.index].catIndex == firstCat);
+        // Found: the route's marker, ticked (never unticked)
+        const lmap::MarkerRef stop = st.routeMarker;
+        CHECK(stop.valid() && !ds.markers[stop.index].collectedCached);
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::Collect);
+        CHECK(ds.markers[stop.index].collectedCached);
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::Collect);
+        CHECK(ds.markers[stop.index].collectedCached);
+        st.data.toggleCollected(stop);  // as it was
+        CHECK(!ds.markers[stop.index].collectedCached);
+        st.tourStops.clear();
+        st.routeMarker = {};
+        // Without a route: the nearest within 60 m, or a message
+        st.toastTimer = 0.0;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::Collect);  // 3 km away
+        CHECK(st.toastTimer > 0.0);
+        st.padCat = -1;
+        pt.wx = any->wx + st.cfg.offsetWx + 10.0;
+        pt.wy = any->wy + st.cfg.offsetWy;
+        const lmap::MarkerRef close = st.data.nearestUncollectedRef(st.cfg.source, pt.wx - st.cfg.offsetWx, pt.wy - st.cfg.offsetWy,
+                                                                  st.cfg.source, -1);
+        CHECK(close.valid());
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::Collect);
+        CHECK(st.data.getMarker(close)->collectedCached);
+        st.data.toggleCollected(close);
+        // The tour's length: 5 to 20 by 5, round both ways
+        const auto savedIni = st.iniPath;
+        st.iniPath = std::filesystem::temp_directory_path() / "leonidanativemap_pad_test.ini";
+        st.cfg.tourLength = 10;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::TourLonger);
+        CHECK(st.cfg.tourLength == 15);
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::TourLonger);
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::TourLonger);
+        CHECK(st.cfg.tourLength == 5);
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::TourShorter);
+        CHECK(st.cfg.tourLength == 20);
+        st.cfg.tourLength = 10;
+        // The search circle from the controller, and its exact spot when the route goes to one
+        st.cfg.searchCircleM = st.data.searchCircleM = 0;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::CircleSmaller);  // round to the largest
+        CHECK(st.cfg.searchCircleM == 150 && st.data.searchCircleM == 150);
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::CircleLarger);
+        CHECK(st.cfg.searchCircleM == 0 && st.data.searchCircleM == 0);
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::CircleLarger);
+        CHECK(st.cfg.searchCircleM == 25);
+        CHECK(st.padHiddenRows(false) == lmap::padRowBit(lmap::PadRow::Reveal));  // no route: hidden
+        st.padCat = -1;
+        pt.waypointActive = false;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::Route);
+        CHECK(pb.takeRoute(req) && st.routeMarker.valid() && st.data.vague(*st.data.getMarker(st.routeMarker)));
+        CHECK(st.padHiddenRows(true) == 0u);  // a route to a circle: "exact spot" shown
+        const lmap::MarkerRef circled = st.routeMarker;
+        const double circleWx = req.wx;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::Reveal);
+        CHECK(!pb.takeRoute(req));  // the game shows no route here: nothing to move
+        CHECK(!st.data.vague(*st.data.getMarker(circled)));
+        st.data.datasetFor(circled.source).markers[circled.index].revealed = false;
+        pt.waypointActive = true;
+        pt.waypointWx = st.routeWx;
+        pt.waypointWy = st.routeWy;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::Reveal);
+        const lmap::Marker* cm = st.data.getMarker(circled);
+        CHECK(pb.takeRoute(req) && std::fabs(req.wx - (cm->wx + st.cfg.offsetWx)) < 1e-3 && req.wx != circleWx);
+        CHECK(st.padHiddenRows(true) == lmap::padRowBit(lmap::PadRow::Reveal));  // the exact spot now: hidden again
+        st.data.datasetFor(circled.source).markers[circled.index].revealed = false;
+        st.routeMarker = {};
+        pt.waypointActive = false;
+        st.cfg.searchCircleM = st.data.searchCircleM = 0;
+        // Teleport: to the nearest one left (a search circle's centre while in one), the game's build known
+        {
+            lmap::TeleportRequest tp;
+            while (pb.takeTeleport(tp)) {}
+            st.unsupportedGame = false;
+            pt.waypointActive = false;
+            pi.onPadCommand(st, pb, pt, lmap::PadCommand::Teleport);
+            const lmap::MarkerRef nearTp = st.data.nearestUncollectedRef(st.cfg.source, pt.wx - st.cfg.offsetWx,
+                                                                        pt.wy - st.cfg.offsetWy, st.cfg.source, -1);
+            double ex = 0.0, ey = 0.0;
+            st.markerWorldPos(*st.data.getMarker(nearTp), ex, ey);
+            CHECK(pb.takeTeleport(tp) && std::fabs(tp.wx - ex) < 1e-3 && std::fabs(tp.wy - ey) < 1e-3);
+            st.unsupportedGame = true;  // another build: a message only
+            pi.onPadCommand(st, pb, pt, lmap::PadCommand::Teleport);
+            CHECK(!pb.takeTeleport(tp));
+            st.unsupportedGame = false;
+        }
+        // The display section changes the mod's settings
+        const bool icons0 = st.cfg.overlayEnabled, hide0 = st.cfg.hideCollected;
+        const auto mini0 = st.cfg.minimapMode;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::ToggleMapIcons);
+        CHECK(st.cfg.overlayEnabled != icons0);
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::ToggleMapIcons);
+        CHECK(st.cfg.overlayEnabled == icons0);
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::ToggleCollected);
+        CHECK(st.cfg.hideCollected != hide0);
+        st.cfg.hideCollected = hide0;
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::MinimapNext);
+        CHECK(st.cfg.minimapMode != mini0);
+        pi.onPadCommand(st, pb, pt, lmap::PadCommand::MinimapPrev);
+        CHECK(st.cfg.minimapMode == mini0);
+        std::filesystem::remove(st.iniPath);
+        st.iniPath = savedIni;
+        // Through the bridge, as the script thread sends it: the shortcut out, the state and commands in
+        st.cfg.padMenu = true;
+        st.cfg.padMenuCombo = 2;
+        pb.padMenuAvailable = true;
+        pb.padMenuOpen = true;
+        pb.padMenuRow = 3;
+        pb.pushPadCommand(static_cast<int>(lmap::PadCommand::CategoryNext));
+        pi.updateFrame(st, pb, pt, nullptr, 96.0f, 0.016);
+        CHECK(pb.padMenuCombo == 2 && st.padMenuOpen && st.padMenuRow == 3 && st.padMenuAvailable && st.padCat >= 0);
+        st.cfg.padMenu = false;
+        pb.padMenuRow = 99;
+        pi.updateFrame(st, pb, pt, nullptr, 96.0f, 0.016);
+        CHECK(pb.padMenuCombo == -1 && st.padMenuRow == lmap::kPadRows - 1);
+        // Not with the mod's menu open: what was queued is dropped
+        st.menuOpen = true;
+        const int catBefore = st.padCat;
+        pb.pushPadCommand(static_cast<int>(lmap::PadCommand::CategoryNext));
+        pi.updateFrame(st, pb, pt, nullptr, 96.0f, 0.016);
+        CHECK(st.padCat == catBefore);
+        st.menuOpen = false;
+        st.padMenuOpen = false;
+        st.padCat = -1;
+        st.cfg.padMenu = true;
+        st.cfg.padMenuCombo = 0;
+        st.nativeMap.active = savedMap;
+        st.menuOpen = savedMenu;
+        st.data.progressPath = savedProgress;
+        // pad_menu and pad_menu_combo are kept
+        lmap::Config pc;
+        CHECK(pc.padMenu && pc.padMenuCombo == 0);
+        pc.padMenu = false;
+        pc.padMenuCombo = static_cast<int>(lmap::PadCombo::L3R3);
+        CHECK(pc.save(tmpIni));
+        lmap::Config pr;
+        CHECK(pr.load(tmpIni) && !pr.padMenu && pr.padMenuCombo == static_cast<int>(lmap::PadCombo::L3R3));
+        { std::ofstream f(tmpIni); f << "pad_menu_combo=nowhere\n"; }
+        lmap::Config pw;
+        CHECK(pw.load(tmpIni) && pw.padMenu && pw.padMenuCombo == 0);
+    }
+    std::printf("[PASS] Controller menu lines: route and tour of a category, categories in turn, found, the .ini\n");
+    {
+        // Anti-spoiler search circle: the spot is in the circle, never in its middle, the same circle every time
+        int turns[4] = {0, 0, 0, 0};
+        for (int i = 0; i < 400; ++i) {
+            const double x = -3000.0 + i * 37.3, y = 1200.0 - i * 21.9;
+            double cx = 0.0, cy = 0.0, cx2 = 0.0, cy2 = 0.0;
+            lmap::searchCircleCenter(x, y, 100.0, cx, cy);
+            lmap::searchCircleCenter(x, y, 100.0, cx2, cy2);
+            const double off = std::hypot(cx - x, cy - y);
+            CHECK(cx == cx2 && cy == cy2 && off >= 19.9 && off <= 80.1);
+            ++turns[(cx > x ? 1 : 0) + (cy > y ? 2 : 0)];
+        }
+        for (int q : turns) CHECK(q > 40);  // every side, not one direction a player could learn
+        double ex = 0.0, ey = 0.0;
+        lmap::searchCircleCenter(10.0, 20.0, 0.0, ex, ey);
+        CHECK(ex == 10.0 && ey == 20.0);
+
+        auto& ds = st.data.datasetFor(st.cfg.source == lmap::MapSource::Gamersky ? lmap::MapSource::Gamersky
+                                                                                   : lmap::MapSource::MapGenie);
+        int idx = -1;
+        for (int i = 0; i < static_cast<int>(ds.markers.size()) && idx < 0; ++i) {
+            const auto& m = ds.markers[i];
+            if (m.catIndex >= 0 && !m.collectedCached && ds.categories[m.catIndex].enabled) idx = i;
+        }
+        CHECK(idx >= 0);
+        auto& m = ds.markers[idx];
+        const lmap::MarkerRef ref{ds.source, idx};
+        double wx = 0.0, wy = 0.0;
+        st.markerWorldPos(m, wx, wy);
+        CHECK(!st.data.vague(m) && wx == m.wx + st.cfg.offsetWx && wy == m.wy + st.cfg.offsetWy);  // off: the exact spot
+        st.cfg.searchCircleM = st.data.searchCircleM = 50;
+        st.markerWorldPos(m, wx, wy);
+        const double off = std::hypot(wx - st.cfg.offsetWx - m.wx, wy - st.cfg.offsetWy - m.wy);
+        CHECK(st.data.vague(m) && off >= 9.9 && off <= 40.1);
+        // The minimap and the game's blips get the circle's centre, marked as such
+        std::vector<lmap::MapDataStore::NearbyMarker> nearby;
+        st.data.nearestUncollected(st.cfg.source, m.wx, m.wy, 300.0, 400, nearby);
+        bool seen = false;
+        for (const auto& n : nearby) {
+            if (n.progressKey != m.progressKey) continue;
+            seen = true;
+            CHECK(n.vague && std::fabs(n.wx + st.cfg.offsetWx - wx) < 1e-6 && std::fabs(n.wy + st.cfg.offsetWy - wy) < 1e-6);
+        }
+        CHECK(seen);
+        // A route goes to the circle's centre; reached anywhere in the circle on a tour
+        const bool savedMap = st.nativeMap.active, savedMenu = st.menuOpen;
+        st.nativeMap.active = false;
+        st.menuOpen = true;
+        st.pinnedMarker = ref;
+        lmap::SharedBridge cb;
+        cb.routesAvailable = true;
+        lmap::InputController ci;
+        lmap::PlayerTelemetry pt{};
+        pt.valid = true;
+        pt.wx = wx + 300.0;
+        pt.wy = wy;
+        ci.performRoute(st, cb, pt);
+        lmap::RouteRequest req;
+        CHECK(cb.takeRoute(req) && !req.clear && std::fabs(req.wx - wx) < 1e-3 && std::fabs(req.wy - wy) < 1e-3);
+        // Found: the exact spot again
+        m.collectedCached = true;
+        double fx = 0.0, fy = 0.0;
+        st.markerWorldPos(m, fx, fy);
+        CHECK(!st.data.vague(m) && fx == m.wx + st.cfg.offsetWx);
+        m.collectedCached = false;
+        // The card's button: this marker's exact spot from now on, the route moved to it
+        CHECK(st.data.reveal(ref) && !st.data.vague(m) && !st.data.reveal(ref));
+        m.revealed = false;
+        // A tour stop in a circle: reached 45 m from the centre (in the 50 m circle), left past its edge
+        st.pinnedMarker = {};
+        st.menuOpen = false;
+        st.cfg.tourLength = 5;
+        pt.wx = wx;
+        pt.wy = wy;
+        pt.waypointActive = false;
+        ci.performRoute(st, cb, pt, true);
+        CHECK(st.tourActive() && cb.takeRoute(req));
+        const double cx = st.routeWx, cy = st.routeWy;
+        const auto& stop = ds.markers[st.tourStops[0].index];
+        CHECK(st.data.vague(stop));
+        pt.waypointActive = true;
+        pt.waypointWx = cx;
+        pt.waypointWy = cy;
+        pt.wx = cx + 45.0;
+        pt.wy = cy;
+        ci.updateFrame(st, cb, pt, nullptr, 96.0f, 2.5);
+        CHECK(st.tourIndex == 0 && st.tourReached);
+        pt.wx = cx + 95.0;  // past 90 m but inside 50 + 50: not left yet
+        ci.updateFrame(st, cb, pt, nullptr, 96.0f, 2.5);
+        CHECK(st.tourIndex == 0);
+        pt.wx = cx + 110.0;
+        ci.updateFrame(st, cb, pt, nullptr, 96.0f, 2.5);
+        CHECK(st.tourIndex == 1);
+        pt.waypointWx = cx + 2000.0;  // the player's own destination ends it
+        ci.updateFrame(st, cb, pt, nullptr, 96.0f, 2.5);
+        CHECK(!st.tourActive());
+        st.cfg.tourLength = 10;
+        st.cfg.searchCircleM = st.data.searchCircleM = 0;
+        st.nativeMap.active = savedMap;
+        st.menuOpen = savedMenu;
+        // search_circle is kept
+        lmap::Config sc;
+        CHECK(sc.searchCircleM == 0);
+        sc.searchCircleM = 100;
+        CHECK(sc.save(tmpIni));
+        lmap::Config sr;
+        CHECK(sr.load(tmpIni) && sr.searchCircleM == 100);
+    }
+    std::printf("[PASS] Search circle: the spot in it but never in its middle, routes and tours to it, revealed on request\n");
     {
         // The pins fade while the pointer rests off them (the game's card is read there), back when it moves
         auto restOwned = std::make_unique<lmap::OverlayAppState>();  // too large for the stack
@@ -2437,6 +2960,31 @@ int main(int argc, char** argv) {
     ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f);
     CHECK(!st.visiblePins.empty());
     std::printf("[PASS] Native map projection rendered %zu visible markers in viewport\n", st.visiblePins.size());
+    {
+        // The controller menu drawn while playing, each theme, each language (LEONIDA_SHOTS to look at them)
+        const bool savedMap = st.nativeMap.active;
+        const int savedStyle = st.cfg.iconStyle;
+        const lmap::Translations savedTexts = st.texts;
+        st.nativeMap.active = false;
+        st.padMenuOpen = true;
+        for (int style = 0; style < lmap::Config::kIconStyles; ++style) {
+            st.cfg.iconStyle = style;
+            for (const std::string lang : {"fr", "en", "de", "ru", "zh"}) {
+                st.texts.load(assetsDir / "data" / "lang", lang);
+                st.padMenuRow = style % lmap::kPadRows;
+                st.padCat = style % 2 ? -1 : 0;
+                st.padCatSource = st.cfg.source == lmap::MapSource::Gamersky ? lmap::MapSource::Gamersky : lmap::MapSource::MapGenie;
+                ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f);
+                saveShot(d2dCtx.Get(), rt.Get(), "manette-" + std::to_string(style) + "-" + lang);
+            }
+        }
+        st.texts = savedTexts;
+        st.padMenuOpen = false;
+        st.padCat = -1;
+        st.cfg.iconStyle = savedStyle;
+        st.nativeMap.active = savedMap;
+    }
+    std::printf("[PASS] Controller menu drawn in every theme and language\n");
 
     // Pin sprites (point 2 of issue #3): tier maths, baked alphas, and a
     // pixel comparison of the sprite against the direct drawing.
@@ -3783,7 +4331,35 @@ int main(int argc, char** argv) {
         CHECK(settings() == atFirst);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 32);  // none lost (the Route key: 32)
+        CHECK(settings() == 34);  // none lost (the Route key: 32, the controller menu: 33, the search circle: 34)
+        {
+            // The search circle in the settings: a click goes to the next size
+            const auto row = std::find_if(st.menuRows.begin(), st.menuRows.end(),
+                [](const auto& r) { return r.kind == lmap::MenuListRow::Kind::SettingItem && r.settingId == lmap::SET_SEARCH_CIRCLE; });
+            CHECK(row != st.menuRows.end());
+            st.cfg.searchCircleM = 0;
+            click(st.listRect.left + 60.0f, st.listRect.top + (row - st.menuRows.begin()) * 31.0f - st.listScroll + 15.0f);
+            CHECK(st.cfg.searchCircleM == 25 && st.data.searchCircleM == 25);
+            // The card of a marker in a circle: no guide text, a button for the exact spot
+            st.cfg.searchCircleM = st.data.searchCircleM = 100;
+            lmap::MarkerRef vagueRef;
+            for (int i = 0; i < static_cast<int>(st.data.mapgenie.markers.size()) && !vagueRef.valid(); ++i) {
+                const auto& vm = st.data.mapgenie.markers[i];
+                if (vm.catIndex >= 0 && st.data.vague(vm) && !vm.displayDescription().empty()) vagueRef = {lmap::MapSource::MapGenie, i};
+            }
+            CHECK(vagueRef.valid());
+            st.pinnedMarker = vagueRef;
+            draw();
+            saveShot(d2dCtx.Get(), rt.Get(), "cercle-fiche");
+            const auto reveal = std::find_if(st.buttons.begin(), st.buttons.end(), [](const auto& b) { return b.id == lmap::BTN_DETAIL_REVEAL; });
+            CHECK(reveal != st.buttons.end());
+            click((reveal->rect.left + reveal->rect.right) * 0.5f, (reveal->rect.top + reveal->rect.bottom) * 0.5f);
+            CHECK(!st.data.vague(*st.data.getMarker(vagueRef)) &&
+                  std::none_of(st.buttons.begin(), st.buttons.end(), [](const auto& b) { return b.id == lmap::BTN_DETAIL_REVEAL; }));
+            st.data.mapgenie.markers[vagueRef.index].revealed = false;
+            st.pinnedMarker = {};
+            st.cfg.searchCircleM = st.data.searchCircleM = 0;
+        }
 
         // What is written can be read in every theme
         const auto light = [](uint32_t rgb) {

@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <functional>
 #include "app_state.h"
+#include "pad_menu.h"
 
 namespace lmap {
 
@@ -78,6 +79,10 @@ public:
     // nearest marker left in the filters.
     void performRoute(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, bool tour = false);
     void onChar(OverlayAppState& st, wchar_t ch);
+    // What the controller menu asks (pad_menu.h, while playing): a route or a tour to the nearest markers of its
+    // category (or of the filters), another category, the route's marker (or the nearest one) found.
+    void onPadCommand(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, PadCommand command);
+    static constexpr double kPadCollectM = 60.0;  // "found" without a route: the nearest marker within this
 
 private:
     MarkerRef pickProjectedPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip,
@@ -87,7 +92,17 @@ private:
     void saveNamedPreset(OverlayAppState& st);
     void nudgeSyncDelay(OverlayAppState& st, int steps);
     void performQuickCollect(OverlayAppState& st);
+    void collectMarker(OverlayAppState& st, const MarkerRef& target);
+    // The search circle's size (the settings and the controller menu); the game's destination follows
+    void setSearchCircle(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int metres);
+    // A marker's exact spot from now on (the card and the controller menu); the route goes to it
+    void revealMarker(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, const MarkerRef& target);
+    // While playing: a route (or a tour) to the nearest uncollected markers of a category, or of the filters
+    // (onlyCat -1), from the player
+    void routeFromPlayer(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, bool tour,
+                         MapSource onlySource, int onlyCat);
     void performQuickTeleport(OverlayAppState& st, SharedBridge& bridge);
+    void teleportTo(OverlayAppState& st, SharedBridge& bridge, const MarkerRef& target);
     void routeTo(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, const MarkerRef& target,
                  const char* toastKey);
     // Each frame: the route's marker found, or the destination changed by the player.
@@ -130,6 +145,7 @@ private:
     KeyWays m_waysTeleport;
     KeyWays m_waysRoute;
     KeyWays m_waysSync;
+    std::vector<int> m_padCommands;
 };
 
 }  // namespace lmap

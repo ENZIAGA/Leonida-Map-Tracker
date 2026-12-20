@@ -75,6 +75,25 @@ struct SharedBridge {
     std::atomic<bool> minimapIcons{false};   // the mod draws on the minimap: '[' and ']' are its own then
     std::atomic<bool> shutdownRequested{false};
 
+    // The controller menu (pad_menu.h): the overlay thread says which shortcut opens it (-1: off), the script
+    // thread reads the buttons, says whether it is open and on which line, and queues what it asks.
+    std::atomic<bool> padMenuAvailable{false};  // set by the script thread: the natives are there on this build
+    std::atomic<int>  padMenuCombo{-1};
+    std::atomic<bool> padMenuOpen{false};
+    std::atomic<int>  padMenuRow{0};
+    std::atomic<uint32_t> padHiddenRows{0};  // set by the overlay: the lines not shown now (padRowBit)
+    std::mutex padMtx;
+    std::vector<int> padCommands;  // PadCommand
+    void pushPadCommand(int command) {
+        std::lock_guard<std::mutex> lk(padMtx);
+        padCommands.push_back(command);
+    }
+    void takePadCommands(std::vector<int>& out) {
+        std::lock_guard<std::mutex> lk(padMtx);
+        out.insert(out.end(), padCommands.begin(), padCommands.end());
+        padCommands.clear();
+    }
+
     // Game progress sync: the script thread queues hashes the game reports as found,
     // the overlay thread turns them into collected markers.
     std::atomic<bool> gameSyncEnabled{true};
@@ -101,6 +120,7 @@ struct SharedBridge {
         uint32_t sprite = 0;  // sprite hash, 0: the style's own icon
         int rule = -1;        // index of the icon rule, for the log
         uint32_t label = 0;   // text key of the game's card, 0: none
+        float radius = 0.0f;  // anti-spoiler: wx, wy are the centre of a search circle of this many metres; 0: none
         // The mod's own icon, under VISE only (vise_icons.h): its name there and its pixels. None: the rule's.
         std::string iconName;
         std::shared_ptr<const IconPixels> icon;
