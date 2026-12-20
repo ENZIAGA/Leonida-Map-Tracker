@@ -2969,7 +2969,7 @@ int main(int argc, char** argv) {
         st.padMenuOpen = true;
         for (int style = 0; style < lmap::Config::kIconStyles; ++style) {
             st.cfg.iconStyle = style;
-            for (const std::string lang : {"fr", "en", "de", "ru", "zh"}) {
+            for (const std::string lang : {"fr", "en", "de", "ru", "zh", "es", "pt-BR", "it", "pl"}) {
                 st.texts.load(assetsDir / "data" / "lang", lang);
                 st.padMenuRow = style % lmap::kPadRows;
                 st.padCat = style % 2 ? -1 : 0;
@@ -3324,7 +3324,7 @@ int main(int argc, char** argv) {
     st.pinnedMarker = {lmap::MapSource::Gamersky, 0};
     st.settingsOpen = {false, false, false, false, true};  // the delay is in the last section
     bool foundSyncMinus = false, foundSyncPlus = false, foundLangBtn = false;
-    for (const char* lang : {"zh", "en", "fr", "ru", "es"}) {  // es: no file, English shown
+    for (const char* lang : {"zh", "en", "fr", "ru", "es", "pl", "ja"}) {  // ja: no file, English shown
         st.cfg.uiLanguage = lang;
         st.texts.load(assetsDir / "data" / "lang", lang);
         for (int t = 0; t < 3; ++t) {
@@ -3628,7 +3628,7 @@ int main(int argc, char** argv) {
         st.setupMarkers = lmap::kMarkersCreate;
         st.setupFilterName = L"Mon filtre";
         st.toastTimer = 0.0;
-        for (const char* lang : {"en", "fr", "ru", "zh"}) {
+        for (const char* lang : {"en", "fr", "ru", "zh", "de", "es", "pt-BR", "it", "pl"}) {
             st.setLanguage(lang);
             for (int i = 0; i < static_cast<int>(Step::Count); ++i) {
                 st.setupStep = i;
@@ -4392,7 +4392,7 @@ int main(int argc, char** argv) {
             CHECK(theme(style));
             CHECK(!st.visiblePins.empty());
             const std::string n = std::to_string(style);
-            for (const std::string lang : {"fr", "en", "ru", "zh", "de"}) {
+            for (const std::string lang : {"fr", "en", "ru", "zh", "de", "es", "pt-BR", "it", "pl"}) {
                 st.texts.load(assetsDir / "data" / "lang", lang);
                 draw();
                 saveShot(d2dCtx.Get(), rt.Get(), "theme-" + n + "-reglages-" + lang);
