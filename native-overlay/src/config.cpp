@@ -253,6 +253,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
             }
         } else if (k == "minimap_icon_scale") {
             minimapIconScale = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.4f, 2.0f);
+        } else if (k == "vise_icons") {
+            viseIcons = parseBool(v, true);
         } else if (k == "minimap_blips") {
             minimapBlips = std::clamp(std::atoi(v.c_str()), 0, 40);
         } else if (k == "minimap_blip_range") {
@@ -422,6 +424,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "minimap_view=" << minimapViewX0 << " " << minimapViewY0 << " " << minimapViewX1 << " " << minimapViewY1 << "\n";
     f << "minimap_anchor=" << minimapAnchorX << " " << minimapAnchorY << "\n";
     f << "minimap_sway=" << minimapSwayX << " " << minimapSwayY << "\n";
+    if (!viseIcons) f << "vise_icons=0\n";
     f << "minimap_blips=" << minimapBlips << "\n";
     f << "minimap_blip_range=" << minimapBlipRange << "\n";
     f << "minimap_blip_style=" << minimapBlipStyle << "\n";

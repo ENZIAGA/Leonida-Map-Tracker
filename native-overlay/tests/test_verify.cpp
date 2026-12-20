@@ -28,6 +28,8 @@
 #include "../src/key_conflicts.h"
 #include "../src/game_build.h"
 #include "../src/native_map_cam.h"
+#include "../src/vise_icons.h"
+#include "../src/tile_manager.h"
 #include "../src/collect_notice.h"
 #include "../src/overlay_style.h"
 #include "../src/pin_sprites.h"
@@ -77,6 +79,49 @@ static void saveShot(ID2D1DeviceContext* dc, ID2D1Bitmap1* from, const std::stri
     copy->Unmap();
 }
 
+// A stand-in for VISE's game UI table: what the mod asks of it, and what it answers.
+namespace fakevise {
+std::vector<std::string> calls;
+vise_status_t spriteAnswer = VISE_OK;
+vise_status_t styleAnswer = VISE_OK;
+uint32_t next = 0x4D535052u;
+vise_status_t VISE_CALL spriteAdd(void*, const vise_gameui_map_sprite_v1* s, uint32_t* out) {
+    calls.push_back(std::string("sprite+ ") + s->name + " " + std::to_string(s->width) + "x" + std::to_string(s->height) +
+                    (s->rgba ? " rgba" : " none") + " shape" + std::to_string(s->shape));
+    if (spriteAnswer != VISE_OK) return spriteAnswer;
+    *out = next++;
+    return VISE_OK;
+}
+vise_status_t VISE_CALL spriteRemove(void*, uint32_t h) { calls.push_back("sprite- " + std::to_string(h)); return VISE_OK; }
+vise_status_t VISE_CALL styleAdd(void*, const vise_gameui_map_style_v1* s, uint32_t* out) {
+    calls.push_back(std::string("style+ ") + s->name + " sprite " + std::to_string(s->sprite));
+    if (styleAnswer != VISE_OK) return styleAnswer;
+    *out = 0x10000000u + next++;
+    return VISE_OK;
+}
+vise_status_t VISE_CALL styleRemove(void*, uint32_t h) { calls.push_back("style- " + std::to_string(h)); return VISE_OK; }
+int ctxTag = 0;
+int VISE_CALL getApi(void* out, uint32_t size) {
+    vise_gameui_api_v1 api{};
+    api.size = sizeof(api);
+    api.version = VISE_GAMEUI_API_VERSION;
+    api.available = 1;
+    api.ctx = &ctxTag;
+    api.map_sprite_add = spriteAdd;
+    api.map_sprite_remove = spriteRemove;
+    api.map_style_add = styleAdd;
+    api.map_style_remove = styleRemove;
+    std::memcpy(out, &api, std::min<size_t>(size, sizeof(api)));
+    return 1;
+}
+int VISE_CALL getOldApi(void* out, uint32_t size) {  // a core whose table ends before the map calls
+    getApi(out, size);
+    reinterpret_cast<vise_gameui_api_v1*>(out)->size = static_cast<uint32_t>(offsetof(vise_gameui_api_v1, map_style_add));
+    return 1;
+}
+int VISE_CALL getNoApi(void*, uint32_t) { return 0; }
+}  // namespace fakevise
+
 int main(int argc, char** argv) {
     SetConsoleOutputCP(CP_UTF8);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -90,6 +135,84 @@ int main(int argc, char** argv) {
         assetsDir = std::filesystem::u8path(argv[1]);
     }
     std::filesystem::path tmpIni = std::filesystem::temp_directory_path() / "leonidanativemap_test.ini";
+
+    // VISE: the mod's own icons on the game's blips (vise_icons.h, icon_pixels.h)
+    {
+        // A 4x3 atlas, each pixel's red its x and green its y; the 2x2 cell at (1, 1)
+        std::vector<uint8_t> atlas(4 * 3 * 4);
+        for (int y = 0; y < 3; ++y)
+            for (int x = 0; x < 4; ++x) {
+                uint8_t* p = &atlas[(static_cast<size_t>(y) * 4 + x) * 4];
+                p[0] = static_cast<uint8_t>(x); p[1] = static_cast<uint8_t>(y); p[2] = 7; p[3] = 255;
+            }
+        lmap::IconPixels cell;
+        CHECK(lmap::cutIconPixels(atlas, 4, 3, 1, 1, 2, 2, cell));
+        CHECK(cell.width == 2 && cell.height == 2 && cell.rgba.size() == 16);
+        CHECK(cell.rgba[0] == 1 && cell.rgba[1] == 1 && cell.rgba[4] == 2 && cell.rgba[8] == 1 && cell.rgba[9] == 2);
+        lmap::IconPixels none;
+        CHECK(!lmap::cutIconPixels(atlas, 4, 3, 3, 2, 2, 2, none));   // past the edge
+        CHECK(!lmap::cutIconPixels(atlas, 4, 3, 0, 0, 0, 2, none));   // empty
+        CHECK(!lmap::cutIconPixels(atlas, 5, 3, 0, 0, 1, 1, none));   // pixels missing
+        const std::string a = lmap::viseIconName("neon", "Safe");
+        CHECK(a == lmap::viseIconName("neon", "Safe") && a != lmap::viseIconName("neon", "Safe ") &&
+              a != lmap::viseIconName("arcade", "Safe") && a.rfind("leonida_neon_", 0) == 0 && a.size() < 64);
+
+        // No VISE: nothing is made
+        lmap::ViseMapIcons off;
+        CHECK(!off.attachTo(nullptr) && !off.ready() && off.styleFor(a, cell) == 0);
+        CHECK(!off.attachTo(fakevise::getNoApi) && !off.attachTo(fakevise::getOldApi) && !off.ready());
+
+        // VISE there: one sprite and one style per name, made once, then released style first
+        fakevise::calls.clear();
+        lmap::ViseMapIcons icons;
+        CHECK(icons.attachTo(fakevise::getApi) && icons.ready());
+        const uint32_t s1 = icons.styleFor(a, cell);
+        CHECK(s1 != 0 && icons.styleFor(a, cell) == s1 && icons.namesUsed() == 1);
+        CHECK(fakevise::calls.size() == 2 && fakevise::calls[0] == "sprite+ " + a + " 2x2 rgba shape0" &&
+              fakevise::calls[1].rfind("style+ " + a + " sprite ", 0) == 0);
+        CHECK(icons.styleFor("", cell) == 0 && icons.styleFor("x", lmap::IconPixels{}) == 0);
+        // The names are VISE's to share: no more than kMaxNames of them
+        for (int i = 0; i < lmap::ViseMapIcons::kMaxNames + 5; ++i) icons.styleFor("n" + std::to_string(i), cell);
+        CHECK(icons.namesUsed() == lmap::ViseMapIcons::kMaxNames && icons.styleFor("one more", cell) == 0);
+        fakevise::calls.clear();
+        icons.releaseAll();
+        CHECK(fakevise::calls.size() == 2u * lmap::ViseMapIcons::kMaxNames && fakevise::calls[0].rfind("style- ", 0) == 0 &&
+              fakevise::calls[1].rfind("sprite- ", 0) == 0 && icons.namesUsed() == 0);
+
+        // A refused style gives the sprite back, and the name is not asked for again
+        fakevise::calls.clear();
+        fakevise::styleAnswer = VISE_ERR_OUT_OF_MEMORY;
+        CHECK(icons.styleFor("full", cell) == 0 && !icons.lastError().empty() && icons.ready());
+        CHECK(fakevise::calls.size() == 3 && fakevise::calls[2].rfind("sprite- ", 0) == 0);
+        CHECK(icons.styleFor("full", cell) == 0 && fakevise::calls.size() == 3);
+        // Not ready yet (the game still loading): asked again next time
+        fakevise::styleAnswer = VISE_OK;
+        fakevise::spriteAnswer = VISE_ERR_UNAVAILABLE;
+        CHECK(icons.styleFor("later", cell) == 0 && icons.ready());
+        fakevise::spriteAnswer = VISE_OK;
+        CHECK(icons.styleFor("later", cell) != 0);
+        // VISE without its map surfaces: off for the session
+        fakevise::spriteAnswer = VISE_ERR_NOT_SUPPORTED;
+        CHECK(icons.styleFor("never", cell) == 0 && !icons.ready() && icons.styleFor("later", cell) == 0);
+        fakevise::spriteAnswer = VISE_OK;
+        icons.releaseAll();
+
+        // The atlases read as pixels, as the overlay cuts them
+        std::vector<uint8_t> px;
+        int w = 0, h = 0;
+        CHECK(lmap::loadPictureRgba(assetsDir / "icons" / "neon_atlas.png", px, w, h) && w > 0 && h > 0 &&
+              px.size() == static_cast<size_t>(w) * h * 4);
+        CHECK(!lmap::loadPictureRgba(assetsDir / "icons" / "no_such_atlas.png", px, w, h));
+
+        // vise_icons: on unless switched off, and kept
+        lmap::Config vc;
+        CHECK(vc.viseIcons);
+        vc.viseIcons = false;
+        CHECK(vc.save(tmpIni));
+        lmap::Config vr;
+        CHECK(vr.load(tmpIni) && !vr.viseIcons);
+    }
+    std::printf("[PASS] VISE: icons cut from the atlas, one sprite and style each, within the names, released\n");
 
     // 1. Config INI, ui_language & sync_delay_ms round-trip tests (pure KB/M, no gamepad)
     lmap::Config cfg;

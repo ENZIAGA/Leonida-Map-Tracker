@@ -2,11 +2,13 @@
 #include <windows.h>
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
 #include "game_progress.h"
 #include "game_sync.h"
+#include "icon_pixels.h"
 
 namespace lmap {
 
@@ -86,7 +88,11 @@ struct SharedBridge {
         uint32_t sprite = 0;  // sprite hash, 0: the style's own icon
         int rule = -1;        // index of the icon rule, for the log
         uint32_t label = 0;   // text key of the game's card, 0: none
+        // The mod's own icon, under VISE only (vise_icons.h): its name there and its pixels. None: the rule's.
+        std::string iconName;
+        std::shared_ptr<const IconPixels> icon;
     };
+    std::atomic<bool> viseIcons{false};  // set by the script thread: VISE is there, targets carry their icon
     std::mutex minimapMtx;
     std::vector<MinimapTarget> minimapTargets;
     uint64_t minimapVersion = 0;

@@ -13,6 +13,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include "vise_icons.h"
 #include "game_build.h"
 #include "game_sync.h"
 #include "overlay_window.h"
@@ -279,6 +280,7 @@ bool blipExists(int handle) {
 ActiveTeleport g_teleport;
 std::vector<LiveBlip> g_blips;
 std::vector<int> g_catalogBlips;
+lmap::ViseMapIcons g_viseIcons;  // the mod's icons on those blips, under VISE only
 
 // On the script thread, waits for nothing: before ViceHook unloads the plugin, or when another copy takes over.
 void leaveGame() {
@@ -291,6 +293,7 @@ void leaveGame() {
     for (const int handle : g_catalogBlips) if (blipExists(handle)) removeBlip(handle);
     g_blips.clear();
     g_catalogBlips.clear();
+    g_viseIcons.releaseAll();  // after their blips
 }
 
 void scriptLoop() {
@@ -525,6 +528,11 @@ void scriptLoop() {
     const bool hasBlips = g_bridge.gameVersion == kSyncBuild && vh::nativeAvailable(ID_BLIP_ADD_FOR_COORDS) &&
                           vh::nativeAvailable(ID_REMOVE_BLIP) && vh::nativeAvailable(ID_DOES_BLIP_EXIST);
     vh::log("Minimap blips: game natives %s", hasBlips ? "available" : "not available on this build");
+    if (hasBlips && g_viseIcons.attach()) {
+        g_bridge.viseIcons.store(true, std::memory_order_release);
+        vh::log("Minimap blips: VISE found, the blips can show the mod's own icons");
+    }
+    std::string viseLoggedError;
     size_t scanCursor = 0;
     bool scanBaselineDone = false;  // first full pass: what was already found before this session
     uint64_t scanResumeMs = 0;
@@ -1080,7 +1088,14 @@ void scriptLoop() {
                 if (targetDone[i]) continue;
                 const auto& target = blipTargets[i];
                 const vh::Vector3 pos{static_cast<float>(target.wx), static_cast<float>(target.wy), z, 0.0f};
-                const uint32_t style = target.style != 0 ? target.style : defaultStyle;
+                uint32_t style = target.style != 0 ? target.style : defaultStyle;
+                // Under VISE, a style of the mod's own that draws its icon
+                const uint32_t ownStyle = target.icon ? g_viseIcons.styleFor(target.iconName, *target.icon) : 0u;
+                if (target.icon && !ownStyle && g_viseIcons.lastError() != viseLoggedError) {
+                    viseLoggedError = g_viseIcons.lastError();
+                    vh::log("Minimap blips: VISE: %s; the game's icon instead", viseLoggedError.c_str());
+                }
+                if (ownStyle) style = ownStyle;
                 int handle = vh::invoke<int>(ID_BLIP_ADD_FOR_COORDS, static_cast<uint64_t>(style), pos);
                 bool exists = blipExists(handle);
                 if (!exists && style != defaultStyle) {
@@ -1088,7 +1103,7 @@ void scriptLoop() {
                     handle = vh::invoke<int>(ID_BLIP_ADD_FOR_COORDS, static_cast<uint64_t>(defaultStyle), pos);
                     exists = blipExists(handle);
                 }
-                const bool setSprite = exists && target.sprite != 0 && hasBlipSprite;
+                const bool setSprite = exists && !ownStyle && target.sprite != 0 && hasBlipSprite;
                 if (setSprite) {
                     vh::invoke<void>(ID_SET_BLIP_SPRITE, static_cast<uint64_t>(static_cast<uint32_t>(handle)),
                                      static_cast<uint64_t>(target.sprite), static_cast<uint64_t>(1));
@@ -1097,10 +1112,10 @@ void scriptLoop() {
                     vh::invoke<void>(ID_SET_BLIP_LABEL_KEY, static_cast<uint64_t>(static_cast<uint32_t>(handle)),
                                      static_cast<uint64_t>(target.label));
                 }
-                if (blipLogged[target.rule]++ < 2) {
-                    vh::log("Minimap blips: rule %d blip at (%.0f, %.0f, %.0f) -> handle=%d exists=%d style=%08X sprite=%08X label=%08X",
+                if (blipLogged[ownStyle ? -2 : target.rule]++ < 2) {
+                    vh::log("Minimap blips: rule %d blip at (%.0f, %.0f, %.0f) -> handle=%d exists=%d style=%08X sprite=%08X label=%08X%s%s",
                             target.rule, pos.x, pos.y, pos.z, handle, exists ? 1 : 0, style, setSprite ? target.sprite : 0u,
-                            target.label);
+                            target.label, ownStyle ? " icon=" : "", ownStyle ? target.iconName.c_str() : "");
                 }
                 if (!exists) {
                     blipFailed = true;
