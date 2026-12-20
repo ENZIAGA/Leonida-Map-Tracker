@@ -28,8 +28,8 @@
 Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt **sur la carte du jeu**, grande carte et mini-carte, et qui **coche tout seul** une grande partie de ce que vous trouvez.
 
 <p align="center">
-  <img src="docs/images/carte-fiche-suivi.webp" alt="Carte du jeu avec les icônes du mod, la fiche d'une variante d'arme et le suivi de collecte" width="100%">
-  <br><sub>La carte du jeu avec les icônes du mod, la fiche d'un objet et le suivi de collecte.</sub>
+  <img src="docs/images/carte-fiche-suivi.webp" alt="Carte du jeu avec les icônes du mod, la recherche, la fiche d'un objet avec Itinéraire et Tournée, et le suivi de collecte" width="100%">
+  <br><sub>La carte du jeu en 1.33 (thème Stickers, sous VISE) : la recherche du menu, la fiche d'un objet avec ses boutons Itinéraire et Tournée, et le suivi de collecte.</sub>
 </p>
 
 - 🗺️ **Plus de 4 000 marqueurs** sur la carte de pause, avec une fiche expliquée en français, à la souris comme à la manette.
@@ -37,6 +37,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 - 💯 **Onglet 100 %** : ce que le jeu compte, ligne par ligne, et ce qu'il vous reste à faire.
 - 📍 **Mini-carte** : les objets manquants les plus proches, avec les repères du jeu ou les icônes du mod (à activer).
 - 🔎 **Filtres, recherche, préréglages** et téléportation, depuis un menu dans le jeu.
+- 🧭 **Itinéraire et tournée** : le GPS du jeu vers l'objet le plus proche, ou une tournée des 10 plus proches, un arrêt après l'autre.
 - 🌍 **Français, anglais, allemand, russe, chinois**, et [votre langue](TRADUIRE.md) si vous voulez l'ajouter.
 
 **Aller à** : [Installation](#installation) · [Raccourcis](#raccourcis) · [Fonctionnalités](#fonctionnalités) · [Ce qui se coche tout seul](#ce-qui-se-coche-tout-seul) · [Problèmes connus](#problèmes-connus)
@@ -116,6 +117,16 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
   <br><sub>Le menu dans ses quatre thèmes : Néon, Arcade, Stickers et Braise (dessiné par le mod hors du jeu).</sub>
 </p>
 
+#### 🧭 Itinéraire et tournée
+- **Itinéraire** (`U`) : en jeu, le mod pose la destination du jeu, avec son trajet GPS, sur l'objet non trouvé le plus proche de vos filtres ; sur la carte, sur le point survolé. Dès que l'objet est trouvé, la destination passe au plus proche restant de sa catégorie.
+- **Tournée** (`Maj` + `U`) : les 10 objets les plus proches (de 5 à 20), et à chaque arrêt le plus proche des arrêts restants. La destination avance toute seule quand l'objet est trouvé, ou quand vous êtes passé tout près puis repartis ; « Tournée finie ! » au bout.
+- Les deux se lancent aussi depuis la fiche, menu ouvert : boutons « ➜ Itinéraire » et « ⟳ Tournée ».
+
+<p align="center">
+  <img src="docs/images/itineraire.webp" alt="Destination du jeu posée par le mod sur un seau à 83 m, repère du jeu avec l'icône du mod" width="70%">
+  <br><sub>Tournée lancée depuis la fiche : la destination du jeu est sur le seau le plus proche (83 m). Sous VISE, le repère porte l'icône du mod.</sub>
+</p>
+
 #### 💯 Votre progression vers les 100 %
 - L'onglet **100 %** du menu montre le total donné par le jeu et ses **35 lignes** : histoire, braquages, flamants, cascades, animaux…
 - À côté, le nombre de marqueurs cochés sur la carte, **en orange quand le jeu en compte plus** : il vous en reste à cocher.
@@ -136,10 +147,10 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 Le mod demande au jeu lui-même ce que vous avez trouvé, sans autre plugin. Ce que le jeu déclare trouvé est coché ; le mod ne décoche jamais rien. Le détail par famille est donné plus bas.
 
 #### 📍 Repères sur la mini-carte
-<img src="docs/images/mini-carte-reperes.png" alt="Mini-carte avec les repères du mod" align="right" width="340">
+<img src="docs/images/mini-carte.webp" alt="Mini-carte du jeu avec les repères des objets proches, dessinés avec les icônes du mod sous VISE" align="right" width="420">
 
 - Le jeu affiche lui-même sur sa mini-carte les **5, 10 ou 20 objets non collectés les plus proches** (dans un rayon de 300 m).
-- **Une icône par famille**, prise parmi celles du jeu (liste plus bas).
+- **Une icône par famille** : sous VISE, celle du mod, dans votre thème (image ci-contre) ; avec ViceHook seul, une icône du jeu (liste plus bas).
 - Un objet ramassé ou coché perd son repère, et le suivant le plus proche en reçoit un.
 - Sur la grande carte, la **fiche du jeu** donne le **nom de l'arme** pour les variantes d'armes (par exemple « 1922 L'argenté »), « Pick-up » pour le reste.
 - Réglage « Repères sur la mini-carte » dans le menu, **désactivé par défaut**.
@@ -176,8 +187,8 @@ Le mod demande au jeu lui-même ce que vous avez trouvé, sans autre plugin. Ce 
 </details>
 
 <p align="center">
-  <img src="docs/images/fiche-jeu-arme.png" alt="Fiche du jeu sur un repère d'arme : 1922 L'argenté" width="70%">
-  <br><sub>La fiche du jeu sur un repère d'arme du mod affiche le nom de l'arme.</sub>
+  <img src="docs/images/fiche-jeu-vise.webp" alt="Fiche du jeu sur un repère d'arme posé par le mod : Nipper .38 Zodiaque" width="80%">
+  <br><sub>Sous VISE, les repères du jeu prennent les icônes du mod, et la fiche du jeu donne le nom de l'arme (ici « Nipper .38 Zodiaque »).</sub>
 </p>
 
 <p align="center">
@@ -309,8 +320,8 @@ Sur un autre build, l'affichage sur la carte, la synchronisation et les repères
 A `.asi` plugin that puts collectibles and points of interest **on the game's own map**, pause map and minimap alike, and **ticks much of what you find by itself**.
 
 <p align="center">
-  <img src="docs/images/carte-fiche-suivi.webp" alt="The game's map with the mod's icons, an item's card and the collection tracker" width="100%">
-  <br><sub>The game's map with the mod's icons, an item's card and the collection tracker (interface in French here, also in English).</sub>
+  <img src="docs/images/carte-fiche-suivi.webp" alt="The game's map with the mod's icons, the search, an item's card with Route and Tour, and the collection tracker" width="100%">
+  <br><sub>The game's map in 1.33 (Stickers theme, under VISE): the menu's search, an item's card with its Route and Tour buttons, and the collection tracker (interface in French here, also in English).</sub>
 </p>
 
 - 🗺️ **4,000+ markers** on the pause map, each with a detailed card, with the mouse or the controller.
@@ -318,6 +329,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 - 💯 **100% tab**: what the game counts, line by line, and what you have left to do.
 - 📍 **Minimap**: the nearest missing items, shown with the game's own blips or the mod's icons (turn it on in the menu).
 - 🔎 **Filters, search, presets** and teleport, from a menu inside the game.
+- 🧭 **Route and tour**: the game's GPS to the nearest item, or a tour of the 10 nearest ones, one stop after another.
 - 🌍 **English, French, German, Russian, Chinese**, and [your language](TRADUIRE.md#translating-leonida-map-tracker) if you want to add it: each one is a plain text file.
 
 **Jump to**: [Installation](#installation-1) · [Keys](#keys) · [Features](#features) · [What gets ticked automatically](#what-gets-ticked-automatically) · [Known issues](#known-issues)
@@ -383,6 +395,13 @@ If the icons lag behind or run ahead while the map moves, try **Automatic Sync D
   <br><sub>The menu in its four themes: Neon, Arcade, Stickers and Ember (drawn by the mod outside the game).</sub>
 </p>
 
+- **Route and tour**: `U` sets the game's destination, with its GPS route, on the nearest item left in your filters (on the map: on the hovered point); once it is found, the destination moves to the nearest one left of its category. `Shift` + `U` starts a tour of the 10 nearest items (5 to 20), each stop the nearest of those left; the destination moves on by itself when the item is found, or when you have been close and walked away. Both also start from the card, menu open ("➜ Route" and "⟳ Tour").
+
+<p align="center">
+  <img src="docs/images/itineraire.webp" alt="The game's destination set by the mod on a bucket 83 m away, a game blip with the mod's icon" width="70%">
+  <br><sub>A tour started from the card: the game's destination is on the nearest bucket (83 m). Under VISE, the blip wears the mod's icon.</sub>
+</p>
+
 - **Your way to 100%**: the menu's **100%** tab shows the total given by the game and its **35 lines** (story, robberies, flamingos, stunts, animals…), next to the number of markers ticked on the map, **in orange when the game has more**. Click a line to see only what is left of it, click it again to get your filters back. The **100%** button of the Filters tab shows only the categories that count. Some lines have no marker on the map (money, animals, scanned vehicles, challenges…).
 - **Collection tracker**: a panel showing what is left, group by group, with progress bars. Drag it with the mouse while the menu is open.
 - **Game sync**: the mod asks the game itself what you have found, with no other plugin. What the game reports as found is ticked, with a short sound while you play (can be switched off); the mod never unticks anything.
@@ -396,8 +415,13 @@ If the icons lag behind or run ahead while the map moves, try **Automatic Sync D
 </p>
 
 <p align="center">
-  <img src="docs/images/mini-carte-reperes.png" alt="Minimap with the mod's blips" width="340">
-  <br><sub>The nearest missing items on the game's minimap, with its own icons.</sub>
+  <img src="docs/images/mini-carte.webp" alt="The game's minimap with the blips of nearby items, drawn with the mod's icons under VISE" width="460">
+  <br><sub>The nearest missing items on the game's minimap, with the mod's icons under VISE.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/fiche-jeu-vise.webp" alt="The game's card on a weapon blip set by the mod: Nipper .38 Zodiaque" width="80%">
+  <br><sub>Under VISE, the game's card on a weapon blip gives the weapon's name.</sub>
 </p>
 
 ### What gets ticked automatically

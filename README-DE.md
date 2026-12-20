@@ -32,6 +32,7 @@ Ein `.asi`-Plugin, das Sammelobjekte und interessante Orte **auf der Karte des S
 - 💯 **Reiter „100%“:** Was das Spiel zählt, Zeile für Zeile, und was dir noch fehlt.
 - 📍 **Minimap:** Die nächsten fehlenden Objekte, mit den Symbolen des Spiels oder der Mod. Das schaltest du im Menü ein.
 - 🔎 **Filter, Suche, eigene Vorlagen** und Teleport, alles im Menü im Spiel.
+- 🧭 **Route und Tour:** das GPS des Spiels zum nächsten Objekt, oder eine Tour durch die 10 nächsten, ein Halt nach dem anderen.
 - 🇩🇪 **Deutsch:** Menü, Kategorien, Titel und Ortsbeschreibungen. Die Namen folgen dem deutschen Spieltext, soweit es dort einen gibt.
 
 **Direkt zu:** [Installation](#installation) · [Deutsch einstellen](#deutsch-einstellen) · [Tasten](#tasten) · [Funktionen](#funktionen) · [Was wird automatisch abgehakt?](#was-wird-automatisch-abgehakt) · [Bekannte Probleme](#bekannte-probleme)
@@ -114,6 +115,13 @@ Laufen die Symbole beim Verschieben der Karte voraus oder hinterher? Dann probie
 - **Einrichtung beim ersten Öffnen der Karte:** Sprache, Markierungen, erster Filter, Minimap, Ton. Du kannst sie in den Einstellungen erneut öffnen.
 - **Auf der Pausenkarte:** über 4.000 Markierungen von MapGenie, dazu die von Gamersky. Sie sitzen auch im Ultrawide-Format richtig. Beim Überfahren erscheint eine Detailkarte mit Titel, Ort, Entfernung und Status, **mit der Maus oder dem Auswahlkreis des Controllers**.
 - **Filter und Vorlagen:** Filter bleiben bis zur nächsten Sitzung erhalten. Bis zu acht eigene Zusammenstellungen speicherst du unter einem Namen.
+- **Route und Tour:** `U` setzt das Ziel des Spiels samt GPS-Route auf das nächste fehlende Objekt deiner Filter (auf der Karte: auf den Punkt unter dem Mauszeiger). Ist es gefunden, springt das Ziel zum nächsten seiner Kategorie. `Umschalt` + `U` startet eine Tour durch die 10 nächsten Objekte (5 bis 20); das Ziel rückt von selbst weiter, wenn das Objekt gefunden ist oder du nah dran warst und weitergehst. Beides geht auch über die Knöpfe der Detailkarte bei offenem Menü.
+
+<p align="center">
+  <img src="docs/images/itineraire.webp" alt="Ziel des Spiels, von der Mod auf einen Eimer in 83 m gesetzt" width="70%">
+  <br><sub>Eine Tour, über die Detailkarte gestartet: Das Ziel liegt auf dem nächsten Eimer (83 m). Mit VISE trägt die Markierung das Symbol der Mod.</sub>
+</p>
+
 - **Dein Weg zu 100 %:** Der Reiter **100%** zeigt den Gesamtwert des Spiels und seine **35 Zeilen** neben der Zahl der abgehakten Markierungen. **Orange** heißt: Das Spiel zählt mehr als die Karte. Klick auf eine Zeile, um nur den Rest davon zu sehen. Ein zweiter Klick bringt deine Filter zurück. Manche Zeilen haben keine Markierung, zum Beispiel Geld, Tiere oder Herausforderungen.
 - **Sammelstand:** eine Tafel, die je Gruppe zeigt, was noch fehlt. Bei geöffnetem Menü ziehst du sie mit der Maus.
 - **Abgleich mit dem Spiel:** Was das Spiel als gefunden meldet, wird abgehakt, auf Wunsch mit einem kurzen Ton. Die Mod nimmt nie einen Haken weg.
@@ -122,8 +130,8 @@ Laufen die Symbole beim Verschieben der Karte voraus oder hinterher? Dann probie
 - **Oder die Symbole der Mod:** Stell „Minimap“ auf „Mod“. Dann zeichnet die Mod ihre eigenen Symbole in deinem Theme. Stell auch „Minimap-Größe im Spiel“ so ein wie im Spiel. Das ist **experimentell**: Verrutschen die Symbole zu stark, geh zurück auf „Spiel“.
 
 <p align="center">
-  <img src="docs/images/mini-carte-reperes.png" alt="Minimap mit den Symbolen der nächsten fehlenden Objekte" width="340">
-  <br><sub>Die nächsten fehlenden Objekte auf der Minimap, mit den Symbolen des Spiels.</sub>
+  <img src="docs/images/mini-carte.webp" alt="Minimap des Spiels mit den Symbolen der Mod unter VISE" width="460">
+  <br><sub>Die nächsten fehlenden Objekte auf der Minimap, mit den Symbolen der Mod unter VISE.</sub>
 </p>
 
 ## Was wird automatisch abgehakt?
