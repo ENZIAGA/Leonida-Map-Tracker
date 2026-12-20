@@ -1,4 +1,4 @@
-// PengVIn build: pengvin/include/lmap_seh.h comes in first and takes over the name __try (from libstdc++
+// PengVIn build: leonida-map-tracker/include/lmap_seh.h comes in first and takes over the name __try (from libstdc++
 // too). A standard header added here must be added to the list at its top as well, or the Linux build breaks.
 #include "native_map_cam.h"
 #include "game_build.h"

@@ -296,16 +296,16 @@ Le programme de vérification (`native-overlay/tests/test_verify.cpp`) contrôle
 
 ### PengVIn (Linux natif, expérimental)
 
-PengVIn fait tourner le même build du jeu nativement sous Linux et charge des mods natifs (`.so`). `native-overlay/pengvin/` compile les sources de `native-overlay/src` **sans les modifier** contre des en-têtes Windows de remplacement (`include/`) et une couche qui fait avec l'interface de PengVIn ce que le mod demande à Windows et à ViceHook (`src/`) : le script de ViceHook devient une fibre de PengVIn, les natives passent par `natives.invoke`, les `__try` par `memory_ext.run_guarded`, la fenêtre du mod prend le focus exclusif de PengVIn quand le menu est ouvert, et chaque image Direct2D est enregistrée (triangles en pixels avec un bord d'un pixel qui s'efface, pour l'anticrénelage ; textes) puis dessinée par le rappel `overlay` de PengVIn.
+PengVIn fait tourner le même build du jeu nativement sous Linux et charge des mods natifs (`.so`). `native-overlay/leonida-map-tracker/` compile les sources de `native-overlay/src` **sans les modifier** contre des en-têtes Windows de remplacement (`include/`) et une couche qui fait avec l'interface de PengVIn ce que le mod demande à Windows et à ViceHook (`src/`) : le script de ViceHook devient une fibre de PengVIn, les natives passent par `natives.invoke`, les `__try` par `memory_ext.run_guarded`, la fenêtre du mod prend le focus exclusif de PengVIn quand le menu est ouvert, et chaque image Direct2D est enregistrée (triangles en pixels avec un bord d'un pixel qui s'efface, pour l'anticrénelage ; textes) puis dessinée par le rappel `overlay` de PengVIn.
 
 Prérequis : g++ 12 ou plus récent (ou clang++ 15).
 
 ```sh
-native-overlay/pengvin/build.sh
-native-overlay/pengvin/tests/smoke.sh
+native-overlay/leonida-map-tracker/build.sh
+native-overlay/leonida-map-tracker/tests/smoke.sh
 ```
 
-Le dossier du mod est `native-overlay/pengvin/dist/leonida-map-tracker` (`mod.toml`, `libleonida_map_tracker.so`, `fonts/`, `LeonidaMap/`). Le test lance le mod sans le jeu dans un faux PengVIn, ouvre le menu avec `N`, vérifie qu'il dessine, qu'il prend et rend le focus et qu'il s'arrête vite, et laisse l'image du menu dans `native-overlay/pengvin/build/smoke_menu.rgba`. La CI le compile et le lance sous Ubuntu à côté de la compilation Windows. Détails et licences (l'en-tête de PengVIn est sous GPL-3.0-or-later) : [native-overlay/pengvin/README.md](native-overlay/pengvin/README.md).
+Le dossier du mod est `native-overlay/leonida-map-tracker/dist/leonida-map-tracker` (`mod.toml`, `libleonida_map_tracker.so`, `fonts/`, `LeonidaMap/`). Le test lance le mod sans le jeu dans un faux PengVIn, ouvre le menu avec `N`, vérifie qu'il dessine, qu'il prend et rend le focus et qu'il s'arrête vite, et laisse l'image du menu dans `native-overlay/leonida-map-tracker/build/smoke_menu.rgba`. La CI le compile et le lance sous Ubuntu à côté de la compilation Windows. Détails et licences (l'en-tête de PengVIn est sous GPL-3.0-or-later) : [native-overlay/leonida-map-tracker/README.md](native-overlay/leonida-map-tracker/README.md).
 
 ## Installer
 

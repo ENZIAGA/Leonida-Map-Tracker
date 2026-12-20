@@ -25,9 +25,9 @@ build-fr/*
 !build-fr/compile-local.cmd
 *.obj
 
-# PengVIn: laid out by build.rs for the launcher (native-overlay/pengvin/Cargo.toml), from assets/ and licenses/
-native-overlay/pengvin/LeonidaMap/
-native-overlay/pengvin/licenses/
-native-overlay/pengvin/LICENSE
-native-overlay/pengvin/target/
-native-overlay/pengvin/Cargo.lock
+# PengVIn: laid out by build.rs for the launcher (native-overlay/leonida-map-tracker/Cargo.toml), from assets/ and licenses/
+native-overlay/leonida-map-tracker/LeonidaMap/
+native-overlay/leonida-map-tracker/licenses/
+native-overlay/leonida-map-tracker/LICENSE
+native-overlay/leonida-map-tracker/target/
+native-overlay/leonida-map-tracker/Cargo.lock

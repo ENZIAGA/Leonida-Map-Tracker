@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lays the mod out as PengVIn's launcher installs it from a link to native-overlay/pengvin (its mod_browser.rs,
+# Lays the mod out as PengVIn's launcher installs it from a link to native-overlay/leonida-map-tracker (its mod_browser.rs,
 # stage_package and skip_runtime_entry): the folder's entries but src, tests, third_party, target, build.rs,
 # Cargo.*, dotfiles and .md files other than README.md, then mod.toml and the library cargo built.
 # Usage: tests/stage_like_launcher.sh <library built by cargo> <destination folder>

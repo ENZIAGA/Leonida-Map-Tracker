@@ -1,6 +1,6 @@
 // Camera of the game's minimap. Addresses and offsets for build 1794606036 found by Logard0
 // (Leonida-Map-Tracker-3D, MIT), read the same way: every read is fault-safe and read-only.
-// PengVIn build: pengvin/include/lmap_seh.h comes in first and takes over the name __try (from libstdc++
+// PengVIn build: leonida-map-tracker/include/lmap_seh.h comes in first and takes over the name __try (from libstdc++
 // too). A standard header added here must be added to the list at its top as well, or the Linux build breaks.
 #include "minimap_cam.h"
 #include "vicehook_dyn.h"

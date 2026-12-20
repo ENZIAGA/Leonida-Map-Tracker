@@ -34,9 +34,15 @@ and PengVIn's log says `no CJK font found`.
 ## Installing from PengVIn's launcher
 
 In the launcher, **Mods > Browse > Sources**, add this folder's link:
-`https://github.com/dimouch-design/Leonida-Map-Tracker/tree/main/native-overlay/pengvin`. The launcher builds the
+`https://github.com/dimouch-design/Leonida-Map-Tracker/tree/main/native-overlay/leonida-map-tracker`. The launcher builds the
 mod with Rust (`cargo`) and a C++ compiler (g++ 12 or later), installs it, and offers it again when `version` in
 `mod.toml` goes up.
+
+The launcher names a mod from a folder link after the folder: here `leonida-map-tracker`, the name of the mod's
+folder in PengVIn's mods folder and of its data folder (`.pengvin/data/leonida-map-tracker/`, where `LeonidaMap/`
+keeps the settings and progress). It is the same name as the copy `build.sh` lays out in `dist/leonida-map-tracker/`,
+so both installs share one data folder. The launcher does not overwrite a copy put in the mods folder by hand: remove
+that folder first, and the settings and progress stay.
 
 `Cargo.toml` and `build.rs` are only for that: `build.rs` compiles the same sources with the same options as
 `build.sh`, and copies `LeonidaMap/` (data and icons, from `assets/`) and the licences into this folder, where the
@@ -50,8 +56,8 @@ smoke test on it.
 g++ 12 or later (or clang++ 15 or later):
 
 ```sh
-native-overlay/pengvin/build.sh            # or --debug; CXX, CXXFLAGS and LDFLAGS are used
-native-overlay/pengvin/tests/smoke.sh      # loads the built mod into a stand-in for PengVIn
+native-overlay/leonida-map-tracker/build.sh            # or --debug; CXX, CXXFLAGS and LDFLAGS are used
+native-overlay/leonida-map-tracker/tests/smoke.sh      # loads the built mod into a stand-in for PengVIn
 ```
 
 `dist/leonida-map-tracker/` is the mod's folder: `mod.toml`, `libleonida_map_tracker.so`, `fonts/` (read from

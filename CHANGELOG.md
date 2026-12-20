@@ -4,7 +4,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 
 ## Prochaine version
 
-- **Version PengVIn installable depuis le lanceur de PengVIn** : dans **Mods > Browse > Sources**, coller le lien du dossier `native-overlay/pengvin` ; le lanceur compile le mod (Rust et g++), l'installe, et le propose à nouveau quand `version` change dans `mod.toml`. `Cargo.toml` et `build.rs` compilent les mêmes sources que `build.sh` et posent les données, les icônes et les licences à côté. Vérifié par la CI (compilation par Cargo, mise en place comme le lanceur, test sans le jeu), pas encore avec le vrai lanceur. Demandé par [LOCKhart07](https://github.com/LOCKhart07) ([issue 15](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/15)).
+- **Version PengVIn installable depuis le lanceur de PengVIn** : dans **Mods > Browse > Sources**, coller le lien du dossier `native-overlay/leonida-map-tracker` (renommé depuis `native-overlay/pengvin`, pour que le lanceur installe le mod sous le nom `leonida-map-tracker` et non `pengvin`) ; le lanceur compile le mod (Rust et g++), l'installe, et le propose à nouveau quand `version` change dans `mod.toml`. `Cargo.toml` et `build.rs` compilent les mêmes sources que `build.sh` et posent les données, les icônes et les licences à côté. Vérifié par la CI (compilation par Cargo, mise en place comme le lanceur, test sans le jeu), pas encore avec le vrai lanceur. Demandé par [LOCKhart07](https://github.com/LOCKhart07) ([issue 15](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/15)).
 
 ## 1.31 — 20 décembre 2026
 

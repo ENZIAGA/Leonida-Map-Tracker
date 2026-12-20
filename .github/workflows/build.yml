@@ -54,7 +54,7 @@ jobs:
           path: build/LeonidaNativeMap.asi
           retention-days: 7
 
-  # The PengVIn (native Linux) build: the same sources against native-overlay/pengvin's stand-ins,
+  # The PengVIn (native Linux) build: the same sources against native-overlay/leonida-map-tracker's stand-ins,
   # loaded by a stand-in for PengVIn that opens the menu without the game
   pengvin:
     runs-on: ubuntu-latest
@@ -63,26 +63,26 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build the mod
-        run: native-overlay/pengvin/build.sh
+        run: native-overlay/leonida-map-tracker/build.sh
 
       - name: Smoke test
-        run: native-overlay/pengvin/tests/smoke.sh
+        run: native-overlay/leonida-map-tracker/tests/smoke.sh
 
-      # As PengVIn's launcher builds it from a link to native-overlay/pengvin (Mods > Browse > Sources): cargo,
+      # As PengVIn's launcher builds it from a link to native-overlay/leonida-map-tracker (Mods > Browse > Sources): cargo,
       # then the folder laid out as it installs it, then the same smoke test on that
       - name: Build with cargo, as the launcher does
-        run: cargo build --release --manifest-path native-overlay/pengvin/Cargo.toml --target-dir "$RUNNER_TEMP/target"
+        run: cargo build --release --manifest-path native-overlay/leonida-map-tracker/Cargo.toml --target-dir "$RUNNER_TEMP/target"
 
       - name: Lay it out as the launcher does
-        run: native-overlay/pengvin/tests/stage_like_launcher.sh "$RUNNER_TEMP/target/release/libleonida_map_tracker.so" "$RUNNER_TEMP/launcher-mod"
+        run: native-overlay/leonida-map-tracker/tests/stage_like_launcher.sh "$RUNNER_TEMP/target/release/libleonida_map_tracker.so" "$RUNNER_TEMP/launcher-mod"
 
       - name: Smoke test of the launcher's build
-        run: MOD_DIR="$RUNNER_TEMP/launcher-mod" native-overlay/pengvin/tests/smoke.sh
+        run: MOD_DIR="$RUNNER_TEMP/launcher-mod" native-overlay/leonida-map-tracker/tests/smoke.sh
 
       - name: Keep the built mod
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: leonida-map-tracker-pengvin
-          path: native-overlay/pengvin/dist/
+          path: native-overlay/leonida-map-tracker/dist/
           retention-days: 7
