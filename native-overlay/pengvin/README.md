@@ -31,6 +31,20 @@ Chinese needs a CJK font installed on the system, none being shipped: `noto-font
 (Debian, Ubuntu), `google-noto-sans-cjk-fonts` (Fedora) or `wqy-zenhei`. Without one, Chinese text shows as `?`
 and PengVIn's log says `no CJK font found`.
 
+## Installing from PengVIn's launcher
+
+In the launcher, **Mods > Browse > Sources**, add this folder's link:
+`https://github.com/dimouch-design/Leonida-Map-Tracker/tree/main/native-overlay/pengvin`. The launcher builds the
+mod with Rust (`cargo`) and a C++ compiler (g++ 12 or later), installs it, and offers it again when `version` in
+`mod.toml` goes up.
+
+`Cargo.toml` and `build.rs` are only for that: `build.rs` compiles the same sources with the same options as
+`build.sh`, and copies `LeonidaMap/` (data and icons, from `assets/`) and the licences into this folder, where the
+launcher takes them (none of them is versioned here). `src/lib.rs` hands PengVIn's entry point over to the C++ one.
+The launcher also copies `include/`, `sdk/` and `build.sh` into the installed mod: unused there, and harmless.
+The CI builds it that way too, lays it out as the launcher does (`tests/stage_like_launcher.sh`) and runs the
+smoke test on it.
+
 ## Building
 
 g++ 12 or later (or clang++ 15 or later):

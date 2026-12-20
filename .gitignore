@@ -24,3 +24,10 @@ Thumbs.db
 build-fr/*
 !build-fr/compile-local.cmd
 *.obj
+
+# PengVIn: laid out by build.rs for the launcher (native-overlay/pengvin/Cargo.toml), from assets/ and licenses/
+native-overlay/pengvin/LeonidaMap/
+native-overlay/pengvin/licenses/
+native-overlay/pengvin/LICENSE
+native-overlay/pengvin/target/
+native-overlay/pengvin/Cargo.lock

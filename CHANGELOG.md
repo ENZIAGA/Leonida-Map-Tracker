@@ -2,6 +2,10 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## Prochaine version
+
+- **Version PengVIn installable depuis le lanceur de PengVIn** : dans **Mods > Browse > Sources**, coller le lien du dossier `native-overlay/pengvin` ; le lanceur compile le mod (Rust et g++), l'installe, et le propose à nouveau quand `version` change dans `mod.toml`. `Cargo.toml` et `build.rs` compilent les mêmes sources que `build.sh` et posent les données, les icônes et les licences à côté. Vérifié par la CI (compilation par Cargo, mise en place comme le lanceur, test sans le jeu), pas encore avec le vrai lanceur. Demandé par [LOCKhart07](https://github.com/LOCKhart07) ([issue 15](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/15)).
+
 ## 1.31 — 20 décembre 2026
 
 - **Réglages mieux protégés** : si le fichier de réglages est tenu par un autre programme au lancement (antivirus, synchronisation), un message le dit et le guide ne repose plus ses questions. Un fichier de réglages illisible est gardé à côté (`LeonidaNativeMap.ini.unreadable`) avant que les valeurs par défaut soient écrites, et chaque enregistrement garde les réglages d'avant dans `LeonidaNativeMap.ini.bak`. Un fichier réenregistré par le Bloc-notes (UTF-16 ou marque UTF-8) est lu normalement.

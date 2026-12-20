@@ -1,0 +1,22 @@
+# Lets PengVIn's launcher install the mod from a link to this folder (Mods > Browse > Sources): it runs
+# cargo build --release here, then copies the folder beside the library. build.rs compiles the C++ of
+# native-overlay/src and src/ as build.sh does, and lays out LeonidaMap/ (data, icons) and the licences;
+# src/lib.rs only hands PengVIn's entry point over to the C++ one. The mod's version is mod.toml's.
+[package]
+name = "leonida_map_tracker"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-or-later"
+build = "build.rs"
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib"]  # libleonida_map_tracker.so, the library mod.toml names
+
+[build-dependencies]
+cc = "1.1"  # also tells the launcher that a C++ compiler is needed
+
+[profile.release]
+opt-level = 2
+panic = "abort"

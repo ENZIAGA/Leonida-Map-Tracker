@@ -68,6 +68,17 @@ jobs:
       - name: Smoke test
         run: native-overlay/pengvin/tests/smoke.sh
 
+      # As PengVIn's launcher builds it from a link to native-overlay/pengvin (Mods > Browse > Sources): cargo,
+      # then the folder laid out as it installs it, then the same smoke test on that
+      - name: Build with cargo, as the launcher does
+        run: cargo build --release --manifest-path native-overlay/pengvin/Cargo.toml --target-dir "$RUNNER_TEMP/target"
+
+      - name: Lay it out as the launcher does
+        run: native-overlay/pengvin/tests/stage_like_launcher.sh "$RUNNER_TEMP/target/release/libleonida_map_tracker.so" "$RUNNER_TEMP/launcher-mod"
+
+      - name: Smoke test of the launcher's build
+        run: MOD_DIR="$RUNNER_TEMP/launcher-mod" native-overlay/pengvin/tests/smoke.sh
+
       - name: Keep the built mod
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4

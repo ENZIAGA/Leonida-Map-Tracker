@@ -6,6 +6,9 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="$here/build"
+# The mod to load: build.sh's, or another layout of it (MOD_DIR, tests/stage_like_launcher.sh)
+mod="${MOD_DIR:-$here/dist/leonida-map-tracker}"
+mkdir -p "$out"
 "${CXX:-g++}" -std=c++20 -O1 -g -I"$here/sdk" "$here/tests/smoke_host.cpp" -o "$out/smoke_host" -ldl -lpthread
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -15,5 +18,5 @@ for lang in en_US fr_FR ru_RU zh_CN; do
     mkdir "$data"
     picture="$out/smoke_menu-${lang%_*}.rgba"
     [[ "$lang" == en_US ]] && picture="$out/smoke_menu.rgba"
-    LC_ALL= LC_MESSAGES= LANG="$lang.UTF-8" timeout 120 "$out/smoke_host" "$here/dist/leonida-map-tracker" "$data" "$picture"
+    LC_ALL= LC_MESSAGES= LANG="$lang.UTF-8" timeout 120 "$out/smoke_host" "$mod" "$data" "$picture"
 done
