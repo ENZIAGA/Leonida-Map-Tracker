@@ -6,6 +6,8 @@
 #include "overlay_style.h"
 #include "key_conflicts.h"
 #include "vicehook_dyn.h"
+#include "tile_manager.h"
+#include "icon_pixels.h"
 #include <windowsx.h>
 #include <shellapi.h>
 #include <algorithm>
@@ -523,6 +525,11 @@ void OverlayWindow::threadMain() {
     double minimapNextSec = 0.0;
     bool minimapPublished = false;
     std::vector<MapDataStore::NearbyMarker> minimapNear;
+    // Under VISE: the theme's atlas as pixels, and each category's icon cut from it once
+    std::vector<uint8_t> viseAtlas;
+    int viseAtlasW = 0, viseAtlasH = 0, viseAtlasIndex = -1;
+    bool viseAtlasRead = false;
+    std::unordered_map<std::string, std::shared_ptr<const IconPixels>> viseIcons;
     // Marker -> its game item, for the text of the game's card on the blip
     std::unordered_map<std::string, std::pair<char, uint32_t>> itemOfKey;
     for (const auto& item : gameItems.items()) {
@@ -676,6 +683,7 @@ void OverlayWindow::threadMain() {
         // the game reports complete, can be ticked then.
         if (m_bridge) {
             if (m_state.menuOpen) m_state.gameProgress = m_bridge->readGameProgress();
+            m_state.viseFound = m_bridge->viseIcons.load(std::memory_order_acquire);
             foundHashes.clear();
             m_bridge->takeFound(foundHashes);
             foundAt.clear();
@@ -983,11 +991,37 @@ void OverlayWindow::threadMain() {
                                                 static_cast<size_t>(m_state.cfg.minimapBlips), minimapNear);
                 std::vector<SharedBridge::MinimapTarget> targets;
                 targets.reserve(minimapNear.size());
+                // Under VISE the blips get the mod's own icons, those of the chosen theme
+                const bool viseOn = m_state.cfg.viseIcons && m_bridge->viseIcons.load(std::memory_order_acquire);
+                const int atlasIndex = m_state.cfg.iconAtlas();
+                const std::string atlasName = Config::iconAtlasName(atlasIndex);
+                if (viseOn && viseAtlasIndex != atlasIndex) {
+                    viseAtlasIndex = atlasIndex;
+                    viseIcons.clear();
+                    viseAtlasRead = loadPictureRgba(m_state.baseDir / "icons" / (atlasName + "_atlas.png"), viseAtlas,
+                                                    viseAtlasW, viseAtlasH);
+                    vh::log("Minimap blips: the mod's icons through VISE, atlas %s %s (%dx%d)", atlasName.c_str(),
+                            viseAtlasRead ? "read" : "NOT read", viseAtlasW, viseAtlasH);
+                }
                 for (const auto& n : minimapNear) {
                     const MinimapIconRule* rule = iconRules.match(n.category ? n.category->name : std::string(),
                                                                   n.group ? n.group->name : std::string());
                     SharedBridge::MinimapTarget t;
                     t.id = std::hash<std::string>{}(n.progressKey);
+                    if (viseOn && viseAtlasRead && n.category && n.category->ownRect.valid()) {
+                        const std::string name = viseIconName(atlasName, n.category->name);
+                        auto& icon = viseIcons[name];
+                        if (!icon) {
+                            auto cut = std::make_shared<IconPixels>();
+                            const IconRect& r = n.category->ownRect;
+                            if (cutIconPixels(viseAtlas, viseAtlasW, viseAtlasH, r.x, r.y, r.w, r.h, *cut)) icon = std::move(cut);
+                        }
+                        if (icon) {
+                            t.icon = icon;
+                            t.iconName = name;
+                            t.id = std::hash<std::string>{}(n.progressKey + "|" + name);  // another theme: other blips
+                        }
+                    }
                     t.wx = n.wx;
                     t.wy = n.wy;
                     const auto item = itemOfKey.find(n.progressKey);

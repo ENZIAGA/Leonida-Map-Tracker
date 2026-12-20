@@ -50,6 +50,7 @@ struct Config {
     bool showMapBanner     = true;
     bool showTracker       = true;
     bool gameSync          = true;   // tick markers the game itself reports as found
+    bool viseIcons         = true;   // under VISE, the game's blips show the mod's own icons (vise_icons=0: the game's)
     int minimapBlips       = 0;      // game blips on the nearest uncollected markers (0 = off, max 40)
     int minimapBlipRange   = 300;    // metres around the player
     std::string minimapBlipStyle = "blip_style_pickup_object";

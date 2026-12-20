@@ -825,7 +825,7 @@ void UiRenderer::renderSetup(ID2D1DeviceContext* dc, OverlayAppState& st, IconAt
     const D2D1_RECT_F closeR = D2D1::RectF(x1 - 28.0f, top + 22.0f, x1, top + 50.0f);
     drawPillButton(dc, st, BTN_SETUP_CLOSE, closeR, L"✕", false, ptIn(closeR, st.mouseX, st.mouseY), 0xFF5E7E);
 
-    const SetupPage page = setupPage(step);
+    const SetupPage page = setupPage(step, st.viseFound);
     text(tr(st, page.title), m_fontSetupTitle.Get(), D2D1::RectF(x0, top + 64.0f, x1, top + 100.0f), 0xFFFFFF);
     float y = top + kTop;
     text(tr(st, page.text), m_fontSetupText.Get(), D2D1::RectF(x0, y, x1, y + kTextH), 0xB9C8E0);
@@ -1266,7 +1266,8 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                     on = st.cfg.showDetailOnHover; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
                 case SET_MINIMAP_MODE: {
                     name = tr(st, "ui.minimap_mode");
-                    const char* keys[] = {"ui.minimap_mode.game", "ui.minimap_mode.mod", "ui.minimap_mode.off"};
+                    const char* keys[] = {st.viseFound ? "ui.minimap_mode.game_vise" : "ui.minimap_mode.game",
+                                          "ui.minimap_mode.mod", "ui.minimap_mode.off"};
                     on = st.cfg.minimapMode != MinimapMode::Off;
                     val = tr(st, keys[static_cast<int>(st.cfg.minimapMode)]);
                     break;

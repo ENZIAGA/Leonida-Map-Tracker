@@ -67,4 +67,37 @@ Microsoft::WRL::ComPtr<ID2D1Bitmap> IconAtlasManager::loadBitmapFromFile(
     return bmp;
 }
 
+bool loadPictureRgba(const std::filesystem::path& path, std::vector<uint8_t>& rgba, int& width, int& height) {
+#ifdef _MSC_VER
+    std::error_code ec;
+    if (!std::filesystem::exists(path, ec)) return false;
+    Microsoft::WRL::ComPtr<IWICImagingFactory> wic;
+    if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic)))) return false;
+    Microsoft::WRL::ComPtr<IWICBitmapDecoder> decoder;
+    if (FAILED(wic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnLoad, &decoder))) {
+        return false;
+    }
+    Microsoft::WRL::ComPtr<IWICBitmapFrameDecode> frame;
+    if (FAILED(decoder->GetFrame(0, &frame))) return false;
+    Microsoft::WRL::ComPtr<IWICFormatConverter> conv;
+    if (FAILED(wic->CreateFormatConverter(&conv))) return false;
+    // Straight alpha, as VISE takes it: 32bppRGBA, the bytes in R, G, B, A order
+    if (FAILED(conv->Initialize(frame.Get(), GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone, nullptr, 0.0,
+                                WICBitmapPaletteTypeCustom))) {
+        return false;
+    }
+    UINT w = 0, h = 0;
+    if (FAILED(conv->GetSize(&w, &h)) || w == 0 || h == 0 || w > 8192 || h > 8192) return false;
+    std::vector<uint8_t> pixels(static_cast<size_t>(w) * h * 4);
+    if (FAILED(conv->CopyPixels(nullptr, w * 4, static_cast<UINT>(pixels.size()), pixels.data()))) return false;
+    rgba = std::move(pixels);
+    width = static_cast<int>(w);
+    height = static_cast<int>(h);
+    return true;
+#else
+    (void)path; (void)rgba; (void)width; (void)height;
+    return false;
+#endif
+}
+
 }  // namespace lmap

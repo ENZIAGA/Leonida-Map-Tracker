@@ -168,6 +168,7 @@ struct OverlayAppState {
     // Setup guide, shown instead of the menu (setup_guide.h)
     bool setupOpen = false;
     bool setupUpdatesOnly = false;
+    bool viseFound = false;  // VISE runs the game: the game's blips can show the mod's icons (vise_icons.h)
     bool setupMinimapOnly = false;  // an installation from before 1.29: only the minimap's pages
     bool setupKeepFilters = false;
     int setupStep = 0;
