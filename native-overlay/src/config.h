@@ -23,7 +23,7 @@ enum class MinimapSize { Normal, Large };
 // Who draws on the minimap: the game's blips (minimap_blips), the mod's own icons, or nobody
 enum class MinimapMode : int { Game, Mod, Off };
 
-enum class KeyAction : int { Menu, Overlay, Collect, Teleport, Source, Count };
+enum class KeyAction : int { Menu, Overlay, Collect, Teleport, Source, Route, Count };
 constexpr int kKeyActions = static_cast<int>(KeyAction::Count);
 
 struct Config {
@@ -32,11 +32,14 @@ struct Config {
     UINT quickCollectKey  = 'C';     // Toggle collected on hovered marker (on native map)
     UINT quickTeleportKey = 'G';     // Teleport to hovered marker (on native map)
     UINT quickSourceKey   = VK_TAB;  // Next marker source (on native map)
+    UINT routeKey         = 'U';     // Route: to the hovered marker on the map, else to the nearest one left
     std::string menuKeyName          = "N";
     std::string overlayToggleKeyName = "O";
     std::string quickCollectKeyName  = "C";
     std::string quickTeleportKeyName = "G";
     std::string quickSourceKeyName   = "TAB";
+    std::string routeKeyName         = "U";
+    bool routeNext = true;  // the marker routed to is found: a route to the nearest one left of its category
 
     // Overlay display & motion-sync settings
     // Code of a data/lang/<code>.txt file ("en", "fr", "zh", "pt-BR"…); empty until chosen

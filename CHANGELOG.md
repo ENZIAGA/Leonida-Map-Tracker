@@ -2,6 +2,10 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## Prochaine version
+
+- **Itinéraire** (idée reprise de [CompletionistVI](https://github.com/bigFloofster/completionistVI)) : la touche `U` (réglable) pose la destination du jeu, avec son trajet GPS. En jeu, sur l'objet non trouvé le plus proche dans vos filtres ; sur la carte, sur le marqueur survolé (le même marqueur une seconde fois efface l'itinéraire). Bouton « ➜ Itinéraire » dans la fiche, menu ouvert. Quand l'objet visé est trouvé, la destination passe au plus proche restant de sa catégorie (`route_next=0` dans le `.ini` pour ne pas le faire). Une destination posée par le joueur ailleurs met fin au suivi. Le jeu met les mods en pause pendant sa carte : depuis la carte, la destination se pose à sa fermeture. Vérifié en jeu sous VISE 0.9.1 (le plus proche, le marqueur survolé, le suivant après une trouvaille) ; pas encore sous ViceHook seul.
+
 ## 1.32 — 20 décembre 2026
 
 - **VISE conseillé : les repères du jeu prennent les icônes du mod.** Quand le jeu tourne avec [VISE](https://github.com/letilav0/VISE) (qui fait tourner les mods ViceHook), le mode de mini-carte « Repères du jeu » pose ses repères avec les icônes du mod, celles du thème choisi, au lieu de celles du jeu : en couleurs, sur la mini-carte et sur la grande carte, dessinées par le jeu lui-même, donc sans décalage, et le sélecteur de la carte les prend comme les siennes. Le menu (« Repères du jeu (icônes du mod) ») et le guide le disent et le conseillent ; sans VISE, le guide conseille de l'installer. ViceHook seul reste pris en charge, avec les icônes du jeu, en attendant qu'il puisse faire de même ([issue 86 de ViceHook](https://github.com/0x000NULL/vicehook/issues/86)). Jusqu'à 40 familles différentes par partie ; `vise_icons=0` dans le `.ini` garde les icônes du jeu. Vérifié en jeu avec VISE 0.9.1 sous VODKA 0.8.1 (thème Stickers) ; installation sous VISE : dossier `plugins` au lieu de `mods`.

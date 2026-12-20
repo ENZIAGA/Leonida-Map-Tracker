@@ -75,6 +75,7 @@ enum ButtonId : int {
     BTN_DETAIL_TELEPORT = 31,
     BTN_DETAIL_UNPIN = 32,
     BTN_DETAIL_ALIGN_PLAYER = 33,
+    BTN_DETAIL_ROUTE = 34,
 
     // Settings items (clickable + keyboard adjustable)
     SET_OVERLAY_ENABLED = 40,
@@ -211,6 +212,11 @@ struct OverlayAppState {
     double pointerStillSec = 0.0;
     float stillX = 0.0f, stillY = 0.0f, stillCx = 0.0f, stillCy = 0.0f, stillZoom = 0.0f;
     MarkerRef pinnedMarker{};
+    // The marker the mod put the game's destination on (key Route, the card's button), to follow it: when it is
+    // found, on to the nearest one left of its category (cfg.routeNext). Not valid: no route of the mod's.
+    MarkerRef routeMarker{};
+    double routeWx = 0.0, routeWy = 0.0;
+    double routeSetAt = -1.0;  // animTime of the request: the game's destination is read back a little later
     float detailScroll = 0.0f;
 
     // Sections of the settings: look, map, keys, game sync, advanced
@@ -459,7 +465,8 @@ struct OverlayAppState {
                  SET_MINIMAP_MODE, SET_MINIMAP_SIZE, SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
                 {SET_KEY_0 + static_cast<int>(KeyAction::Menu), SET_KEY_0 + static_cast<int>(KeyAction::Collect),
                  SET_KEY_0 + static_cast<int>(KeyAction::Teleport), SET_KEY_0 + static_cast<int>(KeyAction::Overlay),
-                 SET_KEY_0 + static_cast<int>(KeyAction::Source), SET_KEYS_RESET},
+                 SET_KEY_0 + static_cast<int>(KeyAction::Source), SET_KEY_0 + static_cast<int>(KeyAction::Route),
+                 SET_KEYS_RESET},
                 {SET_GAME_SYNC, SET_COLLECT_SOUND},
                 {SET_AUTO_SYNC, SET_SYNC_DELAY_PLUS, SET_OFFSET_X_PLUS, SET_OFFSET_Y_PLUS, SET_OFFSET_RESET,
                  SET_UPDATE_CHECK, SET_SETUP_GUIDE},

@@ -24,7 +24,18 @@ struct PlayerTelemetry {
     bool screenFadedOut = false;
     bool idleCam = false;  // the game's idle camera: its HUD, minimap included, is hidden
     float lookLR = 0.0f;   // the player's "look left/right" control, -1..1 (mouse or stick): the HUD sways with it
+    bool waypointActive = false;  // the game's destination (waypoint), set by the player or by the mod
+    double waypointWx = 0.0;
+    double waypointWy = 0.0;
     uint64_t tickCount = 0;
+};
+
+// A route: the game's own destination put on a marker (HUD::_SET_NEW_WAYPOINT_AT_COORD), or taken off.
+struct RouteRequest {
+    bool pending = false;
+    bool clear = false;
+    double wx = 0.0;
+    double wy = 0.0;
 };
 
 struct TeleportRequest {
@@ -56,6 +67,8 @@ struct SharedBridge {
     std::atomic<bool> quickCollectRequested{false};
     std::atomic<bool> quickTeleportRequested{false};
     std::atomic<bool> quickSourceRequested{false};
+    std::atomic<bool> routeKeyRequested{false};
+    std::atomic<bool> routesAvailable{false};  // set by the script thread: the game takes routes on this build
     std::atomic<int>  syncDelayNudge{0};  // +/- steps from '[' and ']' hotkeys
     std::atomic<int>  minimapDelayNudge{0};  // the same while playing, for the mod's icons on the minimap
     std::atomic<int>  minimapTurnNudge{0};   // Shift + '[' / ']': the minimap's turn
@@ -169,6 +182,25 @@ struct SharedBridge {
         tpReq.notReadyText = notReadyText;
         tpReq.failedText = failedText;
         tpReq.doneFormat = doneFormat;
+    }
+
+    std::mutex routeMtx;
+    RouteRequest routeReq;
+
+    void requestRoute(double wx, double wy) {
+        std::lock_guard<std::mutex> lk(routeMtx);
+        routeReq = {true, false, wx, wy};
+    }
+    void requestRouteClear() {
+        std::lock_guard<std::mutex> lk(routeMtx);
+        routeReq = {true, true, 0.0, 0.0};
+    }
+    bool takeRoute(RouteRequest& out) {
+        std::lock_guard<std::mutex> lk(routeMtx);
+        if (!routeReq.pending) return false;
+        out = routeReq;
+        routeReq.pending = false;
+        return true;
     }
 
     bool takeTeleport(TeleportRequest& out) {

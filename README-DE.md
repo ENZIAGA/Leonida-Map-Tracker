@@ -92,6 +92,7 @@ Einen Fehler in der Übersetzung gefunden? Eröffne gern ein [Issue](https://git
 | `O` | Symbole der Mod auf der Karte zeigen oder ausblenden |
 | `C` | Punkt unter dem Mauszeiger als gesammelt markieren |
 | `G` | Zum Punkt unter dem Mauszeiger teleportieren |
+| `U` | Route: im Spiel zum nächsten fehlenden Objekt deiner Filter, auf der Karte zum Punkt unter dem Mauszeiger (nochmal: löschen). Nach jedem Fund geht es zum nächsten |
 | `Tab` | Quelle wechseln (MapGenie, Gamersky, beide) |
 | `[` / `]` | Abgleich mit der Karte um 5 ms verschieben. Im Spiel gilt das für die Minimap, wenn sie Mod-Symbole zeigt |
 

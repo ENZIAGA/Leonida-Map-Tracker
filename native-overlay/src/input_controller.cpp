@@ -126,6 +126,76 @@ void InputController::performQuickTeleport(OverlayAppState& st, SharedBridge& br
     }
 }
 
+void InputController::routeTo(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel,
+                              const MarkerRef& target, const char* toastKey) {
+    const Marker* m = st.data.getMarker(target);
+    if (!m) return;
+    double wx = 0.0, wy = 0.0;
+    st.markerWorldPos(*m, wx, wy);
+    bridge.requestRoute(wx, wy);
+    st.routeMarker = target;
+    st.routeWx = wx;
+    st.routeWy = wy;
+    st.routeSetAt = st.animTime;
+    wchar_t buf[256];
+    const double dist = tel.valid ? std::hypot(wx - tel.wx, wy - tel.wy) : 0.0;
+    std::swprintf(buf, 256, tr(st, toastKey), m->displayTitle().c_str(), dist);
+    st.showToast(buf, 3.0);
+}
+
+void InputController::performRoute(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel) {
+    if (!bridge.routesAvailable.load(std::memory_order_acquire)) {
+        st.showToast(tr(st, "game.unsupported"), 4.0);
+        return;
+    }
+    if (st.nativeMap.active || st.menuOpen) {
+        const MarkerRef target = st.activeDetailMarker();
+        if (!target.valid()) return;
+        if (target == st.routeMarker && tel.waypointActive) {  // the same marker again: the route is taken off
+            bridge.requestRouteClear();
+            st.routeMarker = {};
+            st.showToast(tr(st, "input.route_cleared"), 2.2);
+            return;
+        }
+        // The game holds the mod's script while its map is open: the destination is set as the map closes
+        routeTo(st, bridge, tel, target, st.nativeMap.active ? "input.route_to_on_close" : "input.route_to");
+        return;
+    }
+    if (!tel.valid) return;
+    const MarkerRef closest = st.data.nearestUncollectedRef(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy,
+                                                           st.cfg.source, -1);
+    if (!closest.valid()) {
+        st.showToast(tr(st, "input.route_none"), 3.0);
+        return;
+    }
+    routeTo(st, bridge, tel, closest, "input.route_to");
+}
+
+void InputController::followRoute(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel) {
+    if (!st.routeMarker.valid() || st.animTime - st.routeSetAt < 2.0) return;
+    // Another destination on the map: the player's own, the route is no longer the mod's
+    if (tel.waypointActive && std::hypot(tel.waypointWx - st.routeWx, tel.waypointWy - st.routeWy) > 15.0) {
+        st.routeMarker = {};
+        return;
+    }
+    const Marker* m = st.data.getMarker(st.routeMarker);
+    if (!m || !m->collectedCached) return;
+    const MarkerRef done = st.routeMarker;
+    st.routeMarker = {};
+    if (!st.cfg.routeNext || !tel.valid) return;
+    const MarkerRef next = st.data.nearestUncollectedRef(st.cfg.source, tel.wx - st.cfg.offsetWx, tel.wy - st.cfg.offsetWy,
+                                                        done.source, m->catIndex, done);
+    if (next.valid()) {
+        routeTo(st, bridge, tel, next, "input.route_next");
+    } else {
+        if (tel.waypointActive) bridge.requestRouteClear();
+        const Category* cat = st.data.getCategory(done);
+        wchar_t buf[256];
+        std::swprintf(buf, 256, tr(st, "input.route_category_done"), cat ? cat->displayName().c_str() : L"");
+        st.showToast(buf, 3.5);
+    }
+}
+
 void InputController::saveNamedPreset(OverlayAppState& st) {
     using Stored = MapDataStore::PresetStored;
     const Stored stored = st.data.storePreset(st.presetName);
@@ -315,6 +385,9 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
         }
         case BTN_DETAIL_COLLECT:
             performQuickCollect(st);
+            break;
+        case BTN_DETAIL_ROUTE:
+            performRoute(st, bridge, tel);
             break;
         case BTN_DETAIL_TELEPORT:
             performQuickTeleport(st, bridge);
@@ -604,6 +677,11 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         m_waysTeleport.take(KeyWays::ViceHook, st.animTime)) {
         performQuickTeleport(st, bridge);
     }
+    if (bridge.routeKeyRequested.exchange(false) && st.nativeMap.active && !st.menuOpen &&
+        m_waysRoute.take(KeyWays::ViceHook, st.animTime)) {
+        performRoute(st, bridge, tel);
+    }
+    followRoute(st, bridge, tel);
     if (bridge.quickSourceRequested.exchange(false) && st.nativeMap.active && !st.menuOpen) {
         int next = (static_cast<int>(st.cfg.source) + 1) % 3;
         executeButton(st, bridge, tel, BTN_SRC_GAMERSKY + next);
@@ -706,6 +784,9 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         if (st.nativeMap.active && keyEdge(st.cfg.quickTeleportKey, m_prevTeleportKey) && m_waysTeleport.take(KeyWays::Own, st.animTime)) {
             performQuickTeleport(st, bridge);
         }
+        if (keyEdge(st.cfg.routeKey, m_prevRouteKey) && m_waysRoute.take(KeyWays::Own, st.animTime)) {
+            performRoute(st, bridge, tel);
+        }
         const DelayKeys delay = delayKeys();
         const UINT delayMinus = keyOfAnAction(st.cfg, delay.minus) ? 0 : delay.minus;
         const UINT delayPlus = keyOfAnAction(st.cfg, delay.plus) ? 0 : delay.plus;
@@ -716,7 +797,7 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
             nudgeSyncDelay(st, +1);
         }
     } else {
-        for (KeyPress* key : {&m_prevMenuKey, &m_prevOverlayKey, &m_prevCollectKey, &m_prevTeleportKey,
+        for (KeyPress* key : {&m_prevMenuKey, &m_prevOverlayKey, &m_prevCollectKey, &m_prevTeleportKey, &m_prevRouteKey,
                               &m_prevSyncMinusKey, &m_prevSyncPlusKey}) key->ignoreHeld();
     }
 }
@@ -949,6 +1030,8 @@ void InputController::onKeyDown(OverlayAppState& st, SharedBridge& bridge, const
         if (st.activeDetailMarker().valid()) performQuickCollect(st);
     } else if (is(KeyAction::Teleport)) {
         if (st.activeDetailMarker().valid()) performQuickTeleport(st, bridge);
+    } else if (is(KeyAction::Route)) {
+        if (st.activeDetailMarker().valid()) performRoute(st, bridge, tel);
     } else if (vk == 'H') {
         executeButton(st, bridge, tel, BTN_HIDE_COLLECTED);
     }
