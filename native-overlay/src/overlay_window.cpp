@@ -683,6 +683,7 @@ void OverlayWindow::threadMain() {
         // the game reports complete, can be ticked then.
         if (m_bridge) {
             if (m_state.menuOpen) m_state.gameProgress = m_bridge->readGameProgress();
+            m_state.viseFound = m_bridge->viseIcons.load(std::memory_order_acquire);
             foundHashes.clear();
             m_bridge->takeFound(foundHashes);
             foundAt.clear();

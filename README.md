@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <sub>Version 1.31 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook · par / by <b>Dimouch-Mod</b><br>
+  <sub>Version 1.31 · build du jeu / game build <code>1794606036</code> · VODKA + ViceHook ou/or VISE · par / by <b>Dimouch-Mod</b><br>
   Version dérivée, non officielle, de LeonidaInteractiveMap 1.0.0 (<a href="#licences-and-credits">crédits</a>) · <i>Unofficial derivative, not maintained by the original authors</i></sub>
 </p>
 
@@ -45,6 +45,8 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 
 **Avant de commencer** : il faut le jeu lancé avec VODKA et **ViceHook** déjà installé (un fichier `ViceHook.dll` dans un dossier `mods`). Sans ViceHook, le mod ne se charge pas.
 
+**Conseillé pour une expérience optimale : [VISE](https://github.com/letilav0/VISE)** à la place de ViceHook seul. VISE fait tourner les mods ViceHook (il contient son propre ViceHook), et sous VISE les repères du jeu prennent les icônes du mod, en couleurs, sur la mini-carte et sur la grande carte, sans décalage. Il suffit alors de copier `LeonidaNativeMap.asi` et `LeonidaMap` dans `plugins` au lieu de `mods`. ViceHook seul reste pris en charge : il ne sait pas encore afficher ces icônes sur la grande carte ([signalé](https://github.com/0x000NULL/vicehook/issues/86)), et le mod en profitera dès qu'il le pourra. Testé avec VISE 0.9.1 sous VODKA 0.8.1.
+
 **Pas de `ViceHook.dll` ?** C'est un programme séparé, qui n'est pas dans notre archive :
 
 - **Le télécharger** : `ViceHook-<version>-windows-x64.zip` sur la [page officielle de ViceHook](https://github.com/0x000NULL/vicehook/releases/latest) (section *Assets*).
@@ -71,7 +73,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 <details>
 <summary><b>Mise à jour, vérification, désinstallation, VISE</b></summary>
 
-- **Avec VISE** (un autre chargeur) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Signalé par un utilisateur, pas testé par l'auteur.
+- **Avec VISE** (conseillé) : copier les mêmes éléments dans le dossier `plugins` au lieu de `mods`. Le journal est alors `vise.log`, à côté de `vodka.exe`, où les lignes du mod commencent par `[ViceHook] [LeonidaMap]`. Testé avec VISE 0.9.1.
 - **Vérifier que ça marche** : `mods\ViceHook.log` doit contenir une ligne `Initializing LeonidaNativeMap v1.31`.
 - **Mise à jour** : jeu fermé, remplacer `LeonidaNativeMap.asi` et les dossiers `data` et `icons` (une langue ajoutée par vous et pas encore intégrée au mod est à recopier ensuite dans `data\lang`). Garder `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` et `learned_items.txt` : ce sont vos réglages, vos filtres et préréglages, votre progression et les correspondances apprises en jeu.
 - **Un seul mod de carte à la fois** : si `LeonidaMap.asi` (édition d'origine) est dans `mods`, le retirer. Même chose pour une ancienne copie du mod gardée sous un autre nom en `.asi` : elle serait lancée aussi.
@@ -139,6 +141,7 @@ Le mod demande au jeu lui-même ce que vous avez trouvé, sans autre plugin. Ce 
 - Un objet ramassé ou coché perd son repère, et le suivant le plus proche en reçoit un.
 - Sur la grande carte, la **fiche du jeu** donne le **nom de l'arme** pour les variantes d'armes (par exemple « 1922 L'argenté »), « Pick-up » pour le reste.
 - Réglage « Repères sur la mini-carte » dans le menu, **désactivé par défaut**.
+- **Avec VISE (conseillé)** : les repères du jeu prennent les icônes du mod, dans le thème choisi, sur la mini-carte et sur la grande carte. C'est le jeu qui les dessine : elles ne se décalent pas, et le sélecteur de la carte les prend comme les siennes. Réglage « Mini-carte » sur « Repères du jeu (icônes du mod) ». Jusqu'à 40 familles différentes par partie, l'icône du jeu au-delà ; `vise_icons=0` dans le `.ini` garde les icônes du jeu.
 - **Ou les icônes du mod** (1.27) : réglage « Mini-carte » sur « Icônes du mod ». Les repères du jeu disparaissent et le mod dessine ses propres icônes, dans le thème choisi, qui tournent et zooment avec la mini-carte. Réglez aussi « Taille de la mini-carte du jeu » comme dans le jeu (Paramètres > Interface > Taille de la mini-carte) : Par défaut ou Grande. **Expérimental** : les icônes suivent le mouvement de la mini-carte quand on tourne la caméra, mais un léger décalage reste possible ; si elles se décalent trop chez vous, repassez sur « Repères du jeu ».
 
 <br clear="right">
@@ -279,7 +282,7 @@ Les icônes de la mini-carte se changent dans `LeonidaMap\data\minimap_icons.txt
 | | |
 |---|---|
 | Jeu | build `1794606036` (Xbox Series 1.0.2.1) uniquement |
-| Environnement | VODKA avec ViceHook 0.10.0 ou 0.3.3 (testés). Devrait aussi fonctionner sur les autres ports qui ont cette version du jeu et ViceHook, mais ce n'est pas testé : [dites-nous si c'est le cas](https://github.com/dimouch-design/Leonida-Map-Tracker/issues). PengVIn (Linux natif) : version expérimentale, non testée en jeu |
+| Environnement | VODKA avec ViceHook 0.10.0 ou 0.3.3, ou **VISE 0.9.1 (conseillé)** (testés). Devrait aussi fonctionner sur les autres ports qui ont cette version du jeu et ViceHook, mais ce n'est pas testé : [dites-nous si c'est le cas](https://github.com/dimouch-design/Leonida-Map-Tracker/issues). PengVIn (Linux natif) : version expérimentale, non testée en jeu |
 | Contrôles | clavier et souris ; manette pour parcourir la carte |
 | Autres mods | utilisé avec Kerosene et Dispatch Life sans conflit constaté ; touches communes avec TrueKeys (voir ci-dessus) |
 
@@ -321,6 +324,8 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 
 **Requirements**: the game running under VODKA with **ViceHook** installed (`ViceHook.dll` in a `mods` folder).
 
+**Recommended for the best experience: [VISE](https://github.com/letilav0/VISE)** instead of ViceHook alone. VISE runs ViceHook mods (it has its own ViceHook), and under VISE the game's blips show the mod's own icons, in colour, on the minimap and on the pause map, with no drift. Copy `LeonidaNativeMap.asi` and `LeonidaMap` into `plugins` instead of `mods`. ViceHook alone is still supported: it can't show those icons on the pause map yet ([reported](https://github.com/0x000NULL/vicehook/issues/86)), and the mod will use it as soon as it can. Tested with VISE 0.9.1 under VODKA 0.8.1.
+
 **Other ports**: it should also work on those that run the same game build (`1794606036`) with ViceHook, but this is not tested. [Tell us if it does](https://github.com/dimouch-design/Leonida-Map-Tracker/issues).
 
 **No `ViceHook.dll`?** It is a separate program, not included in our archive:
@@ -339,7 +344,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 <details>
 <summary><b>Updating, checking, uninstalling, VISE</b></summary>
 
-- **With VISE** (another loader): copy the same items into the `plugins` folder instead of `mods`. Reported by a user, not tested by the author.
+- **With VISE** (recommended): copy the same items into the `plugins` folder instead of `mods`. The log is then `vise.log`, beside `vodka.exe`, where the mod's lines start with `[ViceHook] [LeonidaMap]`. Tested with VISE 0.9.1.
 - **Check that it works**: `mods\ViceHook.log` must contain a line `Initializing LeonidaNativeMap v1.31`.
 - **Updating**: with the game closed, replace `LeonidaNativeMap.asi` and the `data` and `icons` folders (copy back afterwards into `data\lang` a language of your own not yet part of the mod). Keep `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` and `learned_items.txt`: they hold your settings, filters and presets, progress and the matches learnt in game.
 - **One map mod at a time**: remove `LeonidaMap.asi` (original edition) if present, and any older copy of this mod kept under another `.asi` name: it would be loaded too.
@@ -378,6 +383,7 @@ If the icons lag behind or run ahead while the map moves, try **Automatic Sync D
 - **Collection tracker**: a panel showing what is left, group by group, with progress bars. Drag it with the mouse while the menu is open.
 - **Game sync**: the mod asks the game itself what you have found, with no other plugin. What the game reports as found is ticked, with a short sound while you play (can be switched off); the mod never unticks anything.
 - **Minimap blips**: the game itself shows the **5, 10 or 20 nearest uncollected items** on its minimap (within 300 m), with **one icon per family** taken from the game's own icons (pistol for weapons, cash for robberies, padlock for safes, plane for drones and base jumps, diamond for jewelry stores, star for cards, fire for meteorites, camera for WAiNK spots, eyes for street art, heart for flamingos, sunglasses for the Style family (watches, clothes, magazine looks), skull for illegal operations, and more). On the pause map, the game's card shows the **weapon's name** for weapon variants and "Pick-up" for the rest. "Minimap blips" setting in the menu, **off by default**.
+- **With VISE (recommended)**: the game's blips show the mod's own icons, in your theme, on the minimap and on the pause map. The game draws them itself: they don't drift, and the map's cursor picks them like its own. Set "Minimap" to "Game blips (mod icons)". Up to 40 different families per session, the game's icon past that; `vise_icons=0` in the `.ini` keeps the game's icons.
 - **Or the mod's own icons** (1.27): set "Minimap" to "Mod icons". The game's blips go and the mod draws its own icons, in your theme, turning and zooming with the minimap. Also set "Game's minimap size" as in the game (Settings > Interface > Minimap size): Default or Large. **Experimental**: the icons follow the minimap as it moves while the camera turns, but a slight offset can remain; if they drift too much for you, go back to "Game blips".
 
 <p align="center">
@@ -441,7 +447,7 @@ Allow a few seconds to a minute after a pickup, and stay close: proximity tickin
 | | |
 |---|---|
 | Game | build `1794606036` (Xbox Series 1.0.2.1) only |
-| Environment | VODKA with ViceHook 0.10.0 or 0.3.3 (tested). Other ports with this build and ViceHook should work, [tell us if they do](https://github.com/dimouch-design/Leonida-Map-Tracker/issues). PengVIn (native Linux): experimental build, not tested in the game |
+| Environment | VODKA with ViceHook 0.10.0 or 0.3.3, or **VISE 0.9.1 (recommended)** (tested). Other ports with this build and ViceHook should work, [tell us if they do](https://github.com/dimouch-design/Leonida-Map-Tracker/issues). PengVIn (native Linux): experimental build, not tested in the game |
 | Controls | keyboard and mouse; controller to browse the map |
 | Other mods | used with Kerosene and Dispatch Life, no conflict seen; keys shared with TrueKeys (see above) |
 

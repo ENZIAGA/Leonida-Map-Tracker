@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <sub>Stand: Version 1.31 · Spiel-Build <code>1794606036</code> · VODKA + ViceHook · Mod von <b>Dimouch-Mod</b><br>
+  <sub>Stand: Version 1.31 · Spiel-Build <code>1794606036</code> · VODKA + ViceHook oder VISE · Mod von <b>Dimouch-Mod</b><br>
   Inoffizielle Weiterentwicklung von LeonidaInteractiveMap 1.0.0 (<a href="#lizenzen-und-dank">Dank</a>)</sub>
 </p>
 
@@ -40,6 +40,8 @@ Ein `.asi`-Plugin, das Sammelobjekte und interessante Orte **auf der Karte des S
 
 **Voraussetzung:** Das Spiel läuft unter VODKA, und **ViceHook** ist installiert (`ViceHook.dll` in einem Ordner `mods`).
 
+**Empfohlen für das beste Ergebnis: [VISE](https://github.com/letilav0/VISE)** statt ViceHook allein. VISE führt ViceHook-Mods aus (es bringt sein eigenes ViceHook mit), und unter VISE zeigen die Symbole des Spiels die Symbole der Mod, in Farbe, auf der Minimap und auf der großen Karte, ohne Verrutschen. Kopiere dann `LeonidaNativeMap.asi` und `LeonidaMap` in `plugins` statt `mods`. ViceHook allein geht weiterhin: Es kann diese Symbole auf der großen Karte noch nicht zeigen ([gemeldet](https://github.com/0x000NULL/vicehook/issues/86)). Getestet mit VISE 0.9.1 unter VODKA 0.8.1.
+
 **Andere Portierungen** mit demselben Spiel-Build (`1794606036`) und ViceHook sollten auch gehen, das ist aber nicht getestet.
 
 **Dir fehlt `ViceHook.dll`?** Das ist ein eigenes Programm und nicht im Archiv der Mod:
@@ -61,7 +63,7 @@ Getestet ist die Mod mit ViceHook 0.10.0 und 0.3.3.
 <details>
 <summary><b>Aktualisieren, prüfen, entfernen, VISE</b></summary>
 
-- **Mit VISE** (einem anderen Loader): Kopiere dieselben Dateien in den Ordner `plugins` statt `mods`. Das hat ein Nutzer gemeldet, der Autor hat es nicht getestet.
+- **Mit VISE** (empfohlen): Kopiere dieselben Dateien in den Ordner `plugins` statt `mods`. Das Protokoll ist dann `vise.log` neben `vodka.exe`; die Zeilen der Mod beginnen mit `[ViceHook] [LeonidaMap]`. Getestet mit VISE 0.9.1.
 - **Prüfen, ob es läuft:** In `mods\ViceHook.log` steht eine Zeile `Initializing LeonidaNativeMap v1.31`.
 - **Aktualisieren:** Beende das Spiel und ersetze `LeonidaNativeMap.asi` sowie die Ordner `data` und `icons`. Behalte `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` und `learned_items.txt`. Darin stecken deine Einstellungen, Filter, Vorlagen, dein Fortschritt und die gelernten Zuordnungen.
 - **Nur eine Karten-Mod auf einmal:** Entferne `LeonidaMap.asi` (die ursprüngliche Ausgabe) und ältere Kopien dieser Mod unter anderem Namen. Sie würden sonst mitgeladen.
@@ -114,6 +116,7 @@ Laufen die Symbole beim Verschieben der Karte voraus oder hinterher? Dann probie
 - **Sammelstand:** eine Tafel, die je Gruppe zeigt, was noch fehlt. Bei geöffnetem Menü ziehst du sie mit der Maus.
 - **Abgleich mit dem Spiel:** Was das Spiel als gefunden meldet, wird abgehakt, auf Wunsch mit einem kurzen Ton. Die Mod nimmt nie einen Haken weg.
 - **Symbole auf der Minimap:** Das Spiel zeigt die **5, 10 oder 20 nächsten fehlenden Objekte** im Umkreis von 300 m. Das ist anfangs **ausgeschaltet**.
+- **Mit VISE (empfohlen):** Die Symbole des Spiels zeigen die Symbole der Mod in deinem Theme, auf der Minimap und auf der großen Karte. Das Spiel zeichnet sie selbst, sie verrutschen nicht. Stell „Minimap“ auf „Spiel (Mod-Symbole)“. Bis zu 40 Familien pro Sitzung; `vise_icons=0` in der `.ini` behält die Symbole des Spiels.
 - **Oder die Symbole der Mod:** Stell „Minimap“ auf „Mod“. Dann zeichnet die Mod ihre eigenen Symbole in deinem Theme. Stell auch „Minimap-Größe im Spiel“ so ein wie im Spiel. Das ist **experimentell**: Verrutschen die Symbole zu stark, geh zurück auf „Spiel“.
 
 <p align="center">
@@ -171,7 +174,7 @@ Nach einem Fund kann es ein paar Sekunden bis eine Minute dauern. Bleib so lange
 | | |
 |---|---|
 | Spiel | nur Build `1794606036` (Xbox Series 1.0.2.1) |
-| Umgebung | VODKA mit ViceHook 0.10.0 oder 0.3.3 |
+| Umgebung | VODKA mit ViceHook 0.10.0 oder 0.3.3, oder **VISE 0.9.1 (empfohlen)** |
 | Steuerung | Tastatur und Maus, Controller zum Ansehen der Karte |
 | Andere Mods | mit Kerosene und Dispatch Life benutzt, ohne Konflikt. Gemeinsame Tasten mit TrueKeys, siehe oben |
 

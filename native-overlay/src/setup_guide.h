@@ -24,13 +24,13 @@ struct SetupPage {
     const char* text;
 };
 
-inline SetupPage setupPage(SetupStep step) {
+inline SetupPage setupPage(SetupStep step, bool viseFound = false) {
     switch (step) {
         case SetupStep::Language: return {"setup.language.title", "setup.language.text"};
         case SetupStep::Markers: return {"setup.markers.title", "setup.markers.text"};
         case SetupStep::Filter: return {"setup.filter.title", "setup.filter.text"};
         case SetupStep::Style: return {"setup.style.title", "setup.style.text"};
-        case SetupStep::Minimap: return {"setup.minimap.title", "setup.minimap.text"};
+        case SetupStep::Minimap: return {"setup.minimap.title", viseFound ? "setup.minimap.text_vise" : "setup.minimap.text"};
         case SetupStep::MinimapSize: return {"setup.minimap_size.title", "setup.minimap_size.text"};
         case SetupStep::MinimapBlips: return {"setup.minimap_blips.title", "setup.minimap_blips.text"};
         case SetupStep::Sync: return {"setup.sync.title", "setup.sync.text"};
@@ -159,7 +159,8 @@ inline std::vector<SetupChoice> setupChoices(OverlayAppState& st) {
         case SetupStep::Minimap: {
             const bool nothing = minimapShowsNothing(st);
             out = {{tr("setup.minimap.mod"), st.cfg.minimapMode == MinimapMode::Mod},
-                   {tr("setup.minimap.game"), st.cfg.minimapMode == MinimapMode::Game && !nothing},
+                   {tr(st.viseFound ? "setup.minimap.game_vise" : "setup.minimap.game"),
+                    st.cfg.minimapMode == MinimapMode::Game && !nothing},
                    {tr("setup.minimap.none"), nothing}};
             break;
         }
