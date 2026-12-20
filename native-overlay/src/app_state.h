@@ -76,6 +76,7 @@ enum ButtonId : int {
     BTN_DETAIL_UNPIN = 32,
     BTN_DETAIL_ALIGN_PLAYER = 33,
     BTN_DETAIL_ROUTE = 34,
+    BTN_DETAIL_TOUR = 35,
 
     // Settings items (clickable + keyboard adjustable)
     SET_OVERLAY_ENABLED = 40,
@@ -217,6 +218,12 @@ struct OverlayAppState {
     MarkerRef routeMarker{};
     double routeWx = 0.0, routeWy = 0.0;
     double routeSetAt = -1.0;  // animTime of the request: the game's destination is read back a little later
+    // A tour (Shift + Route key): its stops in order, the one routed to now, and whether the player reached it
+    // (then went on: the stop is left behind, found or not, and the route goes to the next).
+    std::vector<MarkerRef> tourStops;
+    size_t tourIndex = 0;
+    bool tourReached = false;
+    bool tourActive() const { return !tourStops.empty(); }
     float detailScroll = 0.0f;
 
     // Sections of the settings: look, map, keys, game sync, advanced
@@ -248,6 +255,10 @@ struct OverlayAppState {
     // "Teleport Here (G)"
     std::wstring withKey(const wchar_t* text, KeyAction a) const {
         return cfg.key(a) == 0 ? std::wstring(text) : text + (L" (" + actionLabel(a) + L")");
+    }
+    // The same with Shift before the key (a tour: Shift + Route key)
+    std::wstring withShiftKey(const wchar_t* text, const wchar_t* shiftName, KeyAction a) const {
+        return cfg.key(a) == 0 ? std::wstring(text) : text + (L" (" + std::wstring(shiftName) + L"+" + actionLabel(a) + L")");
     }
 
     bool typingText() const {

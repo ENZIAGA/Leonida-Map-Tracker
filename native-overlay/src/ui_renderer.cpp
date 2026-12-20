@@ -1505,11 +1505,16 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
 
         // The game's destination on this marker, or taken off it
         float byRoute = by1 + 38.0f;
-        D2D1_RECT_F routeR = D2D1::RectF(x0, byRoute, x1, byRoute + 28.0f);
+        D2D1_RECT_F routeR = D2D1::RectF(x0, byRoute, x0 + halfW, byRoute + 28.0f);
+        D2D1_RECT_F tourR = D2D1::RectF(x0 + halfW + 8.0f, byRoute, x1, byRoute + 28.0f);
         const bool routed = st.routeMarker == st.activeDetailMarker() && st.routeMarker.valid();
         drawPillButton(dc, st, BTN_DETAIL_ROUTE, routeR,
                        st.withKey(tr(st, routed ? "ui.route_clear" : "ui.route_here"), KeyAction::Route),
                        routed, ptIn(routeR, st.mouseX, st.mouseY), 0x4DA6FF);
+        // A tour of this marker's category, from the player
+        drawPillButton(dc, st, BTN_DETAIL_TOUR, tourR,
+                       st.withShiftKey(tr(st, "ui.tour_here"), tr(st, "ui.shift"), KeyAction::Route),
+                       st.tourActive(), ptIn(tourR, st.mouseX, st.mouseY), 0x9B7BFF);
 
         float by2 = byRoute + 34.0f;
         D2D1_RECT_F calR = D2D1::RectF(x0, by2, x1, by2 + 26.0f);

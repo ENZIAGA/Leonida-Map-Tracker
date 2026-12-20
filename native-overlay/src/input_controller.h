@@ -55,6 +55,8 @@ void updatePinFade(OverlayAppState& st, double dt);
 
 class InputController {
 public:
+    static constexpr double kTourReachM = 40.0;  // a tour's stop is reached within this many metres
+    static constexpr double kTourLeftM = 90.0;   // and left behind past this many, after being reached
     using ToggleMenuFn = std::function<void(bool open)>;
 
     void setCallbacks(ToggleMenuFn onToggleMenu) {
@@ -74,7 +76,7 @@ public:
     void onKeyDown(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, WPARAM vk);
     // Route key: on the map, to the marker of the card (again: the route is taken off); while playing, to the
     // nearest marker left in the filters.
-    void performRoute(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel);
+    void performRoute(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, bool tour = false);
     void onChar(OverlayAppState& st, wchar_t ch);
 
 private:
@@ -90,6 +92,12 @@ private:
                  const char* toastKey);
     // Each frame: the route's marker found, or the destination changed by the player.
     void followRoute(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel);
+    // A tour of one category (onlyCat >= 0) or of the filters, from (sx, sy) in the markers' coordinates.
+    void startTour(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, double sx, double sy,
+                   MapSource onlySource, int onlyCat);
+    void goToTourStop(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel);
+    void endTour(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, const char* toastKey);
+    void followTour(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel);
     void captureKey(OverlayAppState& st, UINT vk);
     void endCapture(OverlayAppState& st);
 

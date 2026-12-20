@@ -93,6 +93,7 @@ Einen Fehler in der Übersetzung gefunden? Eröffne gern ein [Issue](https://git
 | `C` | Punkt unter dem Mauszeiger als gesammelt markieren |
 | `G` | Zum Punkt unter dem Mauszeiger teleportieren |
 | `U` | Route: im Spiel zum nächsten fehlenden Objekt deiner Filter, auf der Karte zum Punkt unter dem Mauszeiger (nochmal: löschen). Nach jedem Fund geht es zum nächsten |
+| `Umschalt` + `U` | Tour: die 10 nächsten Objekte (im Spiel aus deinen Filtern, auf der Karte aus der Kategorie des Punkts), ein Halt nach dem anderen |
 | `Tab` | Quelle wechseln (MapGenie, Gamersky, beide) |
 | `[` / `]` | Abgleich mit der Karte um 5 ms verschieben. Im Spiel gilt das für die Minimap, wenn sie Mod-Symbole zeigt |
 

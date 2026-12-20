@@ -776,6 +776,22 @@ MarkerRef MapDataStore::nearestUncollectedRef(MapSource activeSource, double wx,
     return best;
 }
 
+void MapDataStore::uncollectedRefs(MapSource activeSource, MapSource onlySource, int onlyCat,
+                                   std::vector<MarkerRef>& out) const {
+    out.clear();
+    for (const Dataset* ds : {&gamersky, &mapgenie}) {
+        if (!ds->loaded) continue;
+        if (onlyCat >= 0 ? ds->source != onlySource
+                         : (activeSource != MapSource::Both && activeSource != ds->source)) continue;
+        for (int idx = 0; idx < static_cast<int>(ds->markers.size()); ++idx) {
+            const Marker& m = ds->markers[idx];
+            if (m.collectedCached || m.catIndex < 0 || m.catIndex >= static_cast<int>(ds->categories.size())) continue;
+            if (onlyCat >= 0 ? m.catIndex != onlyCat : !ds->categories[m.catIndex].enabled) continue;
+            out.push_back({ds->source, idx});
+        }
+    }
+}
+
 int MapDataStore::markCollectedKeys(const std::vector<std::string>& keys, bool saveToDisk) {
     if (keys.empty()) return 0;
     ensureKeyIndex();

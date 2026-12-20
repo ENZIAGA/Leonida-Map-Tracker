@@ -40,6 +40,7 @@ struct Config {
     std::string quickSourceKeyName   = "TAB";
     std::string routeKeyName         = "U";
     bool routeNext = true;  // the marker routed to is found: a route to the nearest one left of its category
+    int tourLength = 10;    // stops of a tour (Shift + Route key), 5 to 20
 
     // Overlay display & motion-sync settings
     // Code of a data/lang/<code>.txt file ("en", "fr", "zh", "pt-BR"…); empty until chosen
