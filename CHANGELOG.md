@@ -2,7 +2,7 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
-## Prochaine version
+## 1.35 — 21 décembre 2026
 
 - **Menus en espagnol, portugais du Brésil, italien et polonais** (`es`, `pt-BR`, `it`, `pl`) : toute l'interface (menu, réglages, fiche, guide, menu à la manette). Traduction automatique, à relire : les corrections sont bienvenues (pull request ou salon #traductions du serveur Fluxer). Les fiches des marqueurs restent en anglais dans ces langues. Au premier lancement, la langue de Windows est choisie si elle en fait partie.
 
