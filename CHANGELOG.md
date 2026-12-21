@@ -2,7 +2,7 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
-## Prochaine version
+## 1.35 — 21 décembre 2026
 
 - **La fiche à la manette, sur la carte de pause** (issue 19) : le sélecteur sur une icône, **maintenir Y/△** une demi-seconde marque l'objet trouvé (comme `C`), **maintenir X/□** téléporte (comme `G`). Un appui court reste au jeu. Sur une icône du mod seule, X pose aussi un repère du jeu (« Ajouter un repère ») : un appui court sur X le retire ; sur une icône du jeu, il ne fait rien d'autre. La fiche montre ces boutons quand la manette déplace le sélecteur, et se remplit pendant l'appui. Boutons réglables dans le `.ini` (`map_pad_collect`, `map_pad_teleport`, `none` pour couper). Manettes Xbox et PlayStation (DualShock 4, DualSense, lues directement par le mod : sur la carte de pause, le jeu ne laisse pas passer leur état autrement).
 - **Menus en espagnol, portugais du Brésil, italien et polonais** (`es`, `pt-BR`, `it`, `pl`) : toute l'interface (menu, réglages, fiche, guide, menu à la manette). Traduction automatique, à relire : les corrections sont bienvenues (pull request ou salon #traductions du serveur Fluxer). Les fiches des marqueurs restent en anglais dans ces langues. Au premier lancement, la langue de Windows est choisie si elle en fait partie.
