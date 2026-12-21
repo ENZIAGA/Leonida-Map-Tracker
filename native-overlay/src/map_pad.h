@@ -6,7 +6,9 @@
 // kMapPadHoldSec. The pad is read by the overlay's own thread: XInput (Xbox controllers), the HID device of a
 // PlayStation controller (DualShock 4, DualSense), and ViceHook's state when it has one.
 #include <windows.h>
+#ifdef _WIN32
 #include <xinput.h>
+#endif
 #include <cctype>
 #include <cstdint>
 #include <memory>
@@ -126,6 +128,7 @@ inline bool psReportButtons(const uint8_t* r, size_t n, bool dualSense, uint32_t
     return true;
 }
 
+#ifdef _WIN32
 // PlayStation controllers read straight from their HID devices, read only (as Kerosene does). Under VISE the
 // game reads them through SDL, and ViceHook's pad state does not move while the pause map holds the scripts.
 // Reports are taken without waiting (overlapped), all that are queued at each look.
@@ -277,12 +280,18 @@ private:
     uint64_t m_scanNextMs = 0;
 };
 
+#endif  // _WIN32
+
 // The buttons of every controller, as one mask of XInput's bits. connected: one was seen.
 class MapPadReader {
 public:
     uint32_t read(bool& connected) {
         connected = false;
+#ifdef _WIN32
         uint32_t out = m_ps.read(connected);
+#else
+        uint32_t out = 0;  // PengVIn (Linux): ViceHook's state only
+#endif
         if (vh::api().getPadState) {
             vh::VhPad pad{};
             if (vh::api().getPadState(&pad) != FALSE) {
@@ -290,6 +299,7 @@ public:
                 out |= pad.buttons;
             }
         }
+#ifdef _WIN32
         if (out != 0) return out & kMapPadFaceAndShoulders;
         const uint64_t nowMs = GetTickCount64();
         if (nowMs < m_xinputNextMs) return out & kMapPadFaceAndShoulders;
@@ -308,12 +318,15 @@ public:
         }
         if (!any) m_xinputNextMs = nowMs + 2000;  // asking for a controller that is not there is slow
         connected = connected || any;
+#endif
         return out & kMapPadFaceAndShoulders;
     }
 
 private:
+#ifdef _WIN32
     PsPadHid m_ps;
     uint64_t m_xinputNextMs = 0;
+#endif
 };
 
 }  // namespace lmap
