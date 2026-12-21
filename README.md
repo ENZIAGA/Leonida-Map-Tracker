@@ -9,11 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest"><b>⬇️ Télécharger / Download</b></a> ·
-  <a href="#français"><img src="docs/flags/fr.svg" height="14" alt="" title="Français"> Français</a> ·
-  <a href="#english"><img src="docs/flags/gb.svg" height="14" alt="" title="English"> English</a> ·
-  <a href="README-DE.md"><img src="docs/flags/de.svg" height="14" alt="" title="Deutsch"> Deutsch</a> ·
-  <a href="CHANGELOG.md">Journal des versions</a>
+  <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest"><img src="https://img.shields.io/github/v/release/dimouch-design/Leonida-Map-Tracker?style=for-the-badge&logo=github&label=T%C3%A9l%C3%A9charger%20%2F%20Download&color=8b5cf6" alt="Télécharger / Download"></a>
+  <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases"><img src="https://img.shields.io/github/downloads/dimouch-design/Leonida-Map-Tracker/total?style=for-the-badge&label=t%C3%A9l%C3%A9chargements%20%2F%20downloads&color=22c55e" alt="téléchargements / downloads"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/-Journal%20des%20versions-0ea5e9?style=for-the-badge&logo=bookstack&logoColor=white" alt="Journal des versions"></a>
 </p>
 
 <p align="center">

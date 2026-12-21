@@ -7,11 +7,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest"><b>⬇️ Scarica</b></a> ·
-  <a href="README.md#français"><img src="docs/flags/fr.svg" height="14" alt="" title="Français"> Français</a> ·
-  <a href="README.md#english"><img src="docs/flags/gb.svg" height="14" alt="" title="English"> English</a> ·
-  <a href="README-DE.md"><img src="docs/flags/de.svg" height="14" alt="" title="Deutsch"> Deutsch</a> ·
-  <a href="CHANGELOG.md">Versioni (in francese)</a>
+  <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest"><img src="https://img.shields.io/github/v/release/dimouch-design/Leonida-Map-Tracker?style=for-the-badge&logo=github&label=Scarica&color=8b5cf6" alt="Scarica"></a>
+  <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases"><img src="https://img.shields.io/github/downloads/dimouch-design/Leonida-Map-Tracker/total?style=for-the-badge&label=download&color=22c55e" alt="download"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/-Versioni%20%28in%20francese%29-0ea5e9?style=for-the-badge&logo=bookstack&logoColor=white" alt="Versioni (in francese)"></a>
 </p>
 
 <p align="center">

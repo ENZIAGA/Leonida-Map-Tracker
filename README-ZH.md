@@ -7,11 +7,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest"><b>⬇️ 下载</b></a> ·
-  <a href="README.md#français"><img src="docs/flags/fr.svg" height="14" alt="" title="Français"> Français</a> ·
-  <a href="README.md#english"><img src="docs/flags/gb.svg" height="14" alt="" title="English"> English</a> ·
-  <a href="README-DE.md"><img src="docs/flags/de.svg" height="14" alt="" title="Deutsch"> Deutsch</a> ·
-  <a href="CHANGELOG.md">更新日志（法语）</a>
+  <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest"><img src="https://img.shields.io/github/v/release/dimouch-design/Leonida-Map-Tracker?style=for-the-badge&logo=github&label=%E4%B8%8B%E8%BD%BD&color=8b5cf6" alt="下载"></a>
+  <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases"><img src="https://img.shields.io/github/downloads/dimouch-design/Leonida-Map-Tracker/total?style=for-the-badge&label=%E4%B8%8B%E8%BD%BD%E6%AC%A1%E6%95%B0&color=22c55e" alt="下载次数"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/-%E6%9B%B4%E6%96%B0%E6%97%A5%E5%BF%97%EF%BC%88%E6%B3%95%E8%AF%AD%EF%BC%89-0ea5e9?style=for-the-badge&logo=bookstack&logoColor=white" alt="更新日志（法语）"></a>
 </p>
 
 <p align="center">
