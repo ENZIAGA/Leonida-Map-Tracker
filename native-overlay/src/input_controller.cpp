@@ -1068,10 +1068,30 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
             st.detailScroll = 0.0f;
         }
         updatePinFade(st, dt);
+
+        // The controller: a button held on the card's marker (issue 19)
+        bool padThere = false;
+        const uint32_t buttons = m_mapPadReader.read(padThere);
+        if (mouseMoved) st.mapPadInUse = false;
+        else if (buttons != 0 || m_padSelector) st.mapPadInUse = true;
+        const MapPadAction act = m_mapPadHold.update(buttons, st.cfg.mapPadCollect, st.cfg.mapPadTeleport,
+                                                     st.activeDetailMarker().valid(), dt);
+        if (act == MapPadAction::Collect) {
+            vh::log("Map pad: %s held, found", mapPadButtonName(st.cfg.mapPadCollect));
+            performQuickCollect(st);
+        } else if (act == MapPadAction::Teleport) {
+            vh::log("Map pad: %s held, teleport", mapPadButtonName(st.cfg.mapPadTeleport));
+            performQuickTeleport(st, bridge);
+        }
+        st.mapPadHolding = static_cast<int>(m_mapPadHold.holding());
+        st.mapPadProgress = m_mapPadHold.progress();
     } else if (!st.nativeMap.active) {
         st.hoveredMarker = {};
         m_padSelector = false;
         m_haveSelectorRef = false;
+        m_mapPadHold = {};
+        st.mapPadHolding = 0;
+        st.mapPadProgress = 0.0f;
     }
 
     if (!(ourProcFg && st.nativeMap.active && st.cfg.overlayEnabled && !st.menuOpen && gameHwnd)) {

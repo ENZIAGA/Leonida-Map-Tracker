@@ -4,6 +4,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 
 ## Prochaine version
 
+- **La fiche à la manette, sur la carte de pause** (issue 19) : le sélecteur sur une icône, **maintenir Y/△** une demi-seconde marque l'objet trouvé (comme `C`), **maintenir X/□** téléporte (comme `G`). Un appui court reste au jeu. La fiche montre ces boutons quand la manette déplace le sélecteur, et se remplit pendant l'appui. Boutons réglables dans le `.ini` (`map_pad_collect`, `map_pad_teleport`, `none` pour couper). Manettes Xbox, ou PlayStation avec VODKA en « PlayStation input = SDL ».
 - **Menus en espagnol, portugais du Brésil, italien et polonais** (`es`, `pt-BR`, `it`, `pl`) : toute l'interface (menu, réglages, fiche, guide, menu à la manette). Traduction automatique, à relire : les corrections sont bienvenues (pull request ou salon #traductions du serveur Fluxer). Les fiches des marqueurs restent en anglais dans ces langues. Au premier lancement, la langue de Windows est choisie si elle en fait partie.
 
 ## 1.34 — 20 décembre 2026

@@ -271,6 +271,7 @@ ui.route_here = ➜ Route here
 ui.route_clear = ✕ Clear the route
 ui.key_route = Route
 ui.hint_collect_route_teleport = [%ls] Collected   ·   [%ls] Route   ·   [%ls] Teleport
+ui.hint_pad_collect_teleport = Hold [%ls]: Collected   ·   Hold [%ls]: Teleport
 input.route_to = Route: %ls, %.0f m
 input.route_to_on_close = Route: %ls, %.0f m (set as the map closes)
 input.route_next = Found! Next one: %ls, %.0f m

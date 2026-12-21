@@ -1,5 +1,6 @@
 #include "ui_renderer.h"
 #include "pad_menu.h"
+#include "map_pad.h"
 #include "setup_guide.h"
 #include <algorithm>
 #include <cmath>
@@ -1589,10 +1590,23 @@ void UiRenderer::renderDetailCard(ID2D1DeviceContext* dc, OverlayAppState& st, I
         m_brush->SetColor(rgba(0x162033, 0.90f));
         dc->FillRoundedRectangle(round(hr, 5.0f), m_brush.Get());
         wchar_t qh[192];
-        std::swprintf(qh, 192, tr(st, "ui.hint_collect_route_teleport"),
-                      st.actionLabel(KeyAction::Collect).c_str(),
-                      st.actionLabel(KeyAction::Route).c_str(),
-                      st.actionLabel(KeyAction::Teleport).c_str());
+        if (st.mapPadInUse && (st.cfg.mapPadCollect != 0 || st.cfg.mapPadTeleport != 0)) {
+            // The controller moves the selector: its buttons, held (map_pad.h), the hold filling the bar
+            if (st.mapPadHolding != 0 && st.mapPadProgress > 0.0f) {
+                D2D1_RECT_F fill = hr;
+                fill.right = hr.left + (hr.right - hr.left) * std::clamp(st.mapPadProgress, 0.0f, 1.0f);
+                m_brush->SetColor(rgba(st.mapPadHolding == 1 ? 0x38D9A9 : 0xFFAA3B, 0.45f));
+                dc->FillRoundedRectangle(round(fill, 5.0f), m_brush.Get());
+            }
+            std::swprintf(qh, 192, tr(st, "ui.hint_pad_collect_teleport"),
+                          st.cfg.mapPadCollect ? mapPadButtonLabel(st.cfg.mapPadCollect) : L"—",
+                          st.cfg.mapPadTeleport ? mapPadButtonLabel(st.cfg.mapPadTeleport) : L"—");
+        } else {
+            std::swprintf(qh, 192, tr(st, "ui.hint_collect_route_teleport"),
+                          st.actionLabel(KeyAction::Collect).c_str(),
+                          st.actionLabel(KeyAction::Route).c_str(),
+                          st.actionLabel(KeyAction::Teleport).c_str());
+        }
         m_brush->SetColor(rgba(0x38E8FF, 0.96f));
         dc->DrawText(qh, static_cast<UINT32>(std::wcslen(qh)), m_fontSmallCenter.Get(), hr, m_brush.Get());
     }

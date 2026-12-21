@@ -271,6 +271,7 @@ ui.route_here = ➜ 导航
 ui.route_clear = ✕ 清除导航
 ui.key_route = 导航
 ui.hint_collect_route_teleport = [%ls] 已收集   ·   [%ls] 导航   ·   [%ls] 传送
+ui.hint_pad_collect_teleport = 按住 [%ls]：已收集   ·   按住 [%ls]：传送
 input.route_to = 导航：%ls，%.0f 米
 input.route_to_on_close = 导航：%ls，%.0f 米（关闭地图后设置）
 input.route_next = 找到了！下一个：%ls，%.0f 米
