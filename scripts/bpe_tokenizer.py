@@ -44,17 +44,21 @@ class BpeTokenizer:
     @staticmethod
     def tokenize(text):
         text = text.replace("’", "'").replace("“", '"').replace("”", '"')
-        return re.findall(r"\d+(?:[.,]\d+)*|\w+(?:'\w+)?|[^\w\s]", text, flags=re.UNICODE)
+        # as Moses does for English: "Simon's" is "Simon 's"
+        return re.findall(r"\d+(?:[.,]\d+)*|'\w+|\w+|[^\w\s]", text, flags=re.UNICODE)
 
     def encode(self, text):
         out = []
         for w in self.tokenize(text):
+            # Moses escapes these, and the OPUS-MT models learnt them so
+            w = w.replace("&", "&amp;").replace("'", "&apos;").replace('"', "&quot;")
             out.extend(self._word(w))
         return out
 
     @staticmethod
     def decode(tokens):
         s = " ".join(tokens).replace("@@ ", "").replace("@@", "")
+        s = s.replace("&apos;", "'").replace("&quot;", '"').replace("&amp;", "&")
         s = re.sub(r" ([.,;:!?%)\]])", r"\1", s)
         s = re.sub(r"([(\[]) ", r"\1", s)
         s = re.sub(r" ' ", "'", s)
