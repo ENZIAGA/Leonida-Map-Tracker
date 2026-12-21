@@ -767,6 +767,25 @@ int main(int argc, char** argv) {
         CHECK(std::string(lmap::mapPadButtonName(X)) == "X" && std::string(lmap::mapPadButtonName(0)) == "none");
         lmap::Config c;
         CHECK(c.mapPadCollect == Y && c.mapPadTeleport == X);
+        // PlayStation reports: triangle as Y, square as X, L1 as LB, R3 as RS, each layout at its place
+        uint32_t b = 0;
+        uint8_t r[80] = {};
+        r[0] = 0x01; r[5] = 0x88; r[6] = 0x01;  // DualShock 4, USB: triangle (d-pad none = 8), L1
+        CHECK(lmap::psReportButtons(r, 64, false, b) && b == (Y | lmap::MAPPAD_LB));
+        std::memset(r, 0, sizeof(r));
+        r[0] = 0x11; r[7] = 0x18; r[8] = 0x80;  // DualShock 4, Bluetooth: square, R3
+        CHECK(lmap::psReportButtons(r, 78, false, b) && b == (X | lmap::MAPPAD_RS));
+        std::memset(r, 0, sizeof(r));
+        r[0] = 0x01; r[8] = 0x28; r[9] = 0x02;  // DualSense, USB: cross, R1
+        CHECK(lmap::psReportButtons(r, 64, true, b) && b == (lmap::MAPPAD_A | lmap::MAPPAD_RB));
+        std::memset(r, 0, sizeof(r));
+        r[0] = 0x31; r[9] = 0x48;  // DualSense, Bluetooth: circle
+        CHECK(lmap::psReportButtons(r, 78, true, b) && b == lmap::MAPPAD_B);
+        std::memset(r, 0, sizeof(r));
+        r[0] = 0x01; r[5] = 0x88;  // DualSense's short Bluetooth report: triangle
+        CHECK(lmap::psReportButtons(r, 10, true, b) && b == Y);
+        r[0] = 0x05;  // an output or feature report: no buttons
+        CHECK(!lmap::psReportButtons(r, 64, true, b) && !lmap::psReportButtons(r, 1, false, b));
     }
     std::printf("[PASS] Controller on the map: held buttons on the card's marker\n");
     {
