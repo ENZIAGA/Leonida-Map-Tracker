@@ -2069,7 +2069,23 @@ int main(int argc, char** argv) {
         for (const auto& marker : st.data.mapgenie.markers) CHECK(marker.wtitleLocal.empty() && marker.wdescLocal.empty());
         CHECK(st.data.applyMarkerLanguage(dataDir, "fr"));
         CHECK(otis->displayTitle() == L"Otis Adams – Bleu sarcelle");
-        CHECK(!st.data.applyMarkerLanguage(dataDir, "es"));
+        CHECK(!st.data.applyMarkerLanguage(dataDir, "ja"));  // no file: English
+        CHECK(otis->displayTitle() == L"Otis Adams - Teal");
+        // Spanish, Brazilian Portuguese, Italian, Polish (1.36): the card's colour, a description, the categories
+        for (const auto& [code, teal, location] : std::vector<std::tuple<const char*, const wchar_t*, const wchar_t*>>{
+                 {"es", L"Otis Adams – Verde azulado", L"Ubicación: "},
+                 {"pt-BR", L"Otis Adams – Azul-petróleo", L"Local: "},
+                 {"it", L"Otis Adams – Verde acqua", L"Posizione: "},
+                 {"pl", L"Otis Adams – Morska", L"Lokalizacja: "}}) {
+            CHECK(st.data.applyMarkerLanguage(dataDir, code));
+            CHECK(otis->displayTitle() == teal);
+            CHECK(otis->displayDescription().rfind(location, 0) == 0);
+            CHECK(otis->displayDescription().find(L"black chair") == std::wstring::npos);
+            int named = 0;
+            for (const auto& c : st.data.mapgenie.categories) named += c.wnameLocal.empty() ? 0 : 1;
+            CHECK(named >= 100);
+        }
+        CHECK(!st.data.applyMarkerLanguage(dataDir, "en"));
         CHECK(otis->displayTitle() == L"Otis Adams - Teal");
         // Russian: every group named, the titles and descriptions stay English
         CHECK(st.data.applyMarkerLanguage(dataDir, "ru"));

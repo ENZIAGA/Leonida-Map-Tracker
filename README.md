@@ -44,7 +44,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 - 🧭 **Itinéraire et tournée** : le GPS du jeu vers l'objet le plus proche, ou une tournée des 10 plus proches, un arrêt après l'autre.
 - 🎮 **Menu à la manette en jeu** (R3 + ↓) : itinéraire, tournée, téléportation, catégories et affichage, sans lâcher la manette.
 - 🙈 **Cercle de recherche** : sans rien dévoiler, chaque objet manquant n'est montré que dans un cercle de 25 à 150 m.
-- 🌍 **Français, anglais, allemand, russe, chinois**, menus aussi en **espagnol, portugais du Brésil, italien et polonais** (traduction automatique, à relire), et [votre langue](TRADUIRE.md) si vous voulez l'ajouter.
+- 🌍 **Français, anglais, allemand, russe, chinois**, menus et fiches aussi en **espagnol, portugais du Brésil, italien et polonais** (traduction automatique, à relire), et [votre langue](TRADUIRE.md) si vous voulez l'ajouter.
 
 **Aller à** : [Installation](#installation) · [Raccourcis](#raccourcis) · [Fonctionnalités](#fonctionnalités) · [Ce qui se coche tout seul](#ce-qui-se-coche-tout-seul) · [Problèmes connus](#problèmes-connus)
 
@@ -350,7 +350,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 - 🧭 **Route and tour**: the game's GPS to the nearest item, or a tour of the 10 nearest ones, one stop after another.
 - 🎮 **Controller menu while playing** (R3 + ↓): route, tour, teleport, categories and display, without letting go of the controller.
 - 🙈 **Search circle**: no spoilers, each missing item is only shown in a circle of 25 to 150 m.
-- 🌍 **English, French, German, Russian, Chinese**, menus also in **Spanish, Brazilian Portuguese, Italian and Polish** (machine translation, proofreading welcome), and [your language](TRADUIRE.md#translating-leonida-map-tracker) if you want to add it: each one is a plain text file.
+- 🌍 **English, French, German, Russian, Chinese**, menus and marker cards also in **Spanish, Brazilian Portuguese, Italian and Polish** (machine translation, proofreading welcome), and [your language](TRADUIRE.md#translating-leonida-map-tracker) if you want to add it: each one is a plain text file.
 
 **Jump to**: [Installation](#installation-1) · [Keys](#keys) · [Features](#features) · [What gets ticked automatically](#what-gets-ticked-automatically) · [Known issues](#known-issues)
 
