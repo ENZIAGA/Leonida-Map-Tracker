@@ -965,7 +965,10 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         if (st.menuOpen) finishSetup(st);
         if (m_onToggleMenu) m_onToggleMenu(!st.menuOpen);
     }
-    if (bridge.toggleOverlayRequested.exchange(false) &&
+    // Only on the map, as the route key: under VISE a press made on the map comes through ViceHook again once the
+    // map has closed, and would hide the markers the overlay's own reading had just shown. While playing, the
+    // overlay reads the key itself.
+    if (bridge.toggleOverlayRequested.exchange(false) && st.nativeMap.active &&
         m_waysOverlay.take(KeyWays::ViceHook, st.animTime)) {
         executeButton(st, bridge, tel, SET_OVERLAY_ENABLED);
     }

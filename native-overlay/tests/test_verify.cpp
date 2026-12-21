@@ -1311,6 +1311,19 @@ int main(int argc, char** argv) {
         rb.routeKeyRequested = true;  // through ViceHook, map closed: ignored (under VISE it comes late, after the map)
         ri.updateFrame(st, rb, pt, nullptr, 96.0f, 0.016);
         CHECK(!rb.takeRoute(req) && !st.routeMarker.valid());
+        {
+            // The markers' key, the same: a press made on the map comes again through ViceHook once it has closed
+            const bool shown = st.cfg.overlayEnabled;
+            rb.toggleOverlayRequested = true;
+            ri.updateFrame(st, rb, pt, nullptr, 96.0f, 0.016);
+            CHECK(st.cfg.overlayEnabled == shown && !rb.toggleOverlayRequested);
+            st.nativeMap.active = true;  // on the map it is taken
+            rb.toggleOverlayRequested = true;
+            ri.updateFrame(st, rb, pt, nullptr, 96.0f, 0.016);
+            CHECK(st.cfg.overlayEnabled != shown);
+            st.cfg.overlayEnabled = shown;
+            st.nativeMap.active = false;
+        }
         ri.performRoute(st, rb, pt);  // the key read by the overlay while playing
         CHECK(rb.takeRoute(req) && !req.clear && st.routeMarker.valid());
         const lmap::MarkerRef routed = st.routeMarker;
