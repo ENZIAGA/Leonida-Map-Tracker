@@ -272,6 +272,7 @@ ui.route_here = ➜ Ruta hasta aquí
 ui.route_clear = ✕ Borrar la ruta
 ui.key_route = Ruta
 ui.hint_collect_route_teleport = [%ls] Recogido   ·   [%ls] Ruta   ·   [%ls] Teletransporte
+ui.hint_pad_collect_teleport = Mantén [%ls]: Recogido   ·   Mantén [%ls]: Teletransporte
 input.route_to = Ruta: %ls, %.0f m
 input.route_to_on_close = Ruta: %ls, %.0f m (se marca al cerrar el mapa)
 input.route_next = ¡Encontrado! Siguiente: %ls, %.0f m

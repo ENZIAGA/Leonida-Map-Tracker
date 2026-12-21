@@ -3,6 +3,7 @@
 #include <functional>
 #include "app_state.h"
 #include "pad_menu.h"
+#include "map_pad.h"
 
 namespace lmap {
 
@@ -124,6 +125,9 @@ private:
     // map's pan target). Controller mode starts when the map pans with the mouse still, and ends when
     // the mouse moves.
     bool m_padSelector = false;
+    // The controller's held buttons on the map (map_pad.h)
+    MapPadReader m_mapPadReader;
+    MapPadHold m_mapPadHold;
     bool m_haveSelectorRef = false;
     bool m_steeredLogged = false;
     POINT m_lastMouseScreen{};

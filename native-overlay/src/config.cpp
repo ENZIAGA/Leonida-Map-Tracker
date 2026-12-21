@@ -2,6 +2,7 @@
 #include "ui_strings.h"
 #include "json_mini.h"
 #include "pad_menu.h"
+#include "map_pad.h"
 #include "safe_file.h"
 #include <algorithm>
 #include <cctype>
@@ -264,6 +265,10 @@ bool Config::load(const std::filesystem::path& iniPath) {
             padMenu = parseBool(v, true);
         } else if (k == "pad_menu_combo") {
             padMenuCombo = padComboFromName(v, 0);
+        } else if (k == "map_pad_collect") {
+            mapPadCollect = mapPadButtonFromName(v, 0x8000);
+        } else if (k == "map_pad_teleport") {
+            mapPadTeleport = mapPadButtonFromName(v, 0x4000);
         } else if (k == "search_circle") {
             searchCircleM = std::clamp(std::atoi(v.c_str()), 0, 500);
         } else if (k == "vise_icons") {
@@ -442,6 +447,8 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     if (tourLength != 10) f << "tour_length=" << tourLength << "\n";
     f << "pad_menu=" << (padMenu ? 1 : 0) << "\n";
     f << "pad_menu_combo=" << padComboName(padMenuCombo) << "\n";
+    f << "map_pad_collect=" << mapPadButtonName(mapPadCollect) << "\n";
+    f << "map_pad_teleport=" << mapPadButtonName(mapPadTeleport) << "\n";
     if (searchCircleM != 0) f << "search_circle=" << searchCircleM << "\n";
     f << "minimap_blips=" << minimapBlips << "\n";
     f << "minimap_blip_range=" << minimapBlipRange << "\n";

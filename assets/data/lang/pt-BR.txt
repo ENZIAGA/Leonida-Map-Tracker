@@ -272,6 +272,7 @@ ui.route_here = ➜ Rota até aqui
 ui.route_clear = ✕ Apagar a rota
 ui.key_route = Rota
 ui.hint_collect_route_teleport = [%ls] Coletado   ·   [%ls] Rota   ·   [%ls] Teletransporte
+ui.hint_pad_collect_teleport = Segure [%ls]: Coletado   ·   Segure [%ls]: Teletransporte
 input.route_to = Rota: %ls, %.0f m
 input.route_to_on_close = Rota: %ls, %.0f m (marcada ao fechar o mapa)
 input.route_next = Achou! Próximo: %ls, %.0f m

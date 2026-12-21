@@ -2,8 +2,9 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
-## Prochaine version
+## 1.36 — 21 décembre 2026
 
+- **La fiche à la manette, sur la carte de pause** (issue 19) : le sélecteur sur une icône, **maintenir Y/△** une demi-seconde marque l'objet trouvé (comme `C`), **maintenir X/□** téléporte (comme `G`). Un appui court reste au jeu. Sur une icône du mod seule, X pose aussi un repère du jeu (« Ajouter un repère ») : un appui court sur X le retire ; sur une icône du jeu, il ne fait rien d'autre. La fiche montre ces boutons quand la manette déplace le sélecteur, et se remplit pendant l'appui. Boutons réglables dans le `.ini` (`map_pad_collect`, `map_pad_teleport`, `none` pour couper). Manettes Xbox et PlayStation (DualShock 4, DualSense, lues directement par le mod : sur la carte de pause, le jeu ne laisse pas passer leur état autrement). Vérifié en jeu sous VISE 0.9.1 avec une vraie DualSense, et avec des manettes Xbox et DualShock 4 virtuelles.
 - **Fiches des marqueurs en espagnol, portugais du Brésil, italien et polonais** : noms des groupes et des catégories, titres (numéros, couleurs des cartes) et descriptions des fiches, dans la langue du menu. Les noms faits main (catégories, rubriques comme « Ubicación », couleurs), les phrases par un traducteur automatique hors ligne (Argos / OPUS-MT, comme pour le français) : à relire, les corrections sont bienvenues. Les noms propres du jeu (équipes, BD, gangs, circuits) restent en anglais. `scripts/localize_markers.py` refait ces fichiers.
 
 ## 1.35 — 21 décembre 2026

@@ -231,6 +231,11 @@ struct OverlayAppState {
     // The controller menu while playing (pad_menu.h): open and its line, as the script thread has them, and the
     // category its route, tour and "found" are about (padCat -1: the filters)
     bool padMenuAvailable = false;
+    // On the game's map (map_pad.h): the controller is what moves the selector, so the card shows its buttons;
+    // the action of the button being held (1 found, 2 teleport, 0 none) and how far (0..1)
+    bool mapPadInUse = false;
+    int mapPadHolding = 0;
+    float mapPadProgress = 0.0f;
     bool padMenuOpen = false;
     int padMenuRow = 0;
     MapSource padCatSource = MapSource::MapGenie;

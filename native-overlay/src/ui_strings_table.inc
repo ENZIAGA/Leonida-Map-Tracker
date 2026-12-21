@@ -246,6 +246,7 @@ const UiStringDef kUiStrings[] = {
     {"ui.route_clear", L"✕ Clear the route"},
     {"ui.key_route", L"Route"},
     {"ui.hint_collect_route_teleport", L"[%ls] Collected   ·   [%ls] Route   ·   [%ls] Teleport"},
+    {"ui.hint_pad_collect_teleport", L"Hold [%ls]: Collected   ·   Hold [%ls]: Teleport"},
     {"input.route_to", L"Route: %ls, %.0f m"},
     {"input.route_to_on_close", L"Route: %ls, %.0f m (set as the map closes)"},
     {"ui.tour_here", L"⟳ Tour"},

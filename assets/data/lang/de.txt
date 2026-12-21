@@ -271,6 +271,7 @@ ui.route_here = ➜ Route
 ui.route_clear = ✕ Route löschen
 ui.key_route = Route
 ui.hint_collect_route_teleport = [%ls] Gesammelt   ·   [%ls] Route   ·   [%ls] Teleport
+ui.hint_pad_collect_teleport = [%ls] halten: Gesammelt   ·   [%ls] halten: Teleport
 input.route_to = Route: %ls, %.0f m
 input.route_to_on_close = Route: %ls, %.0f m (wird beim Schließen der Karte gesetzt)
 input.route_next = Gefunden! Nächstes: %ls, %.0f m

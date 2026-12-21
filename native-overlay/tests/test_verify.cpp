@@ -736,6 +736,58 @@ int main(int argc, char** argv) {
         CHECK(lmap::controlHash("INPUT_JUMP") == lmap::controlHash("input_jump"));
     }
     std::printf("[PASS] Controller menu: shortcut, moves, lines and closing\n");
+    // The controller on the game's map (map_pad.h, issue 19): a button held on the card's marker, once per press
+    {
+        using lmap::MapPadAction;
+        const uint32_t Y = lmap::MAPPAD_Y, X = lmap::MAPPAD_X;
+        lmap::MapPadHold hold;
+        CHECK(hold.update(Y, Y, X, true, 0.2) == MapPadAction::None && hold.holding() == MapPadAction::Collect);
+        CHECK(hold.progress() > 0.3f && hold.progress() < 0.5f);
+        CHECK(hold.update(Y, Y, X, true, 0.2) == MapPadAction::None);
+        CHECK(hold.update(Y, Y, X, true, 0.2) == MapPadAction::Collect);  // 0.6 s: once
+        CHECK(hold.update(Y, Y, X, true, 1.0) == MapPadAction::None && hold.holding() == MapPadAction::None);
+        CHECK(hold.update(0, Y, X, true, 0.1) == MapPadAction::None);
+        // A short press stays the game's
+        CHECK(hold.update(X, Y, X, true, 0.3) == MapPadAction::None);
+        CHECK(hold.update(0, Y, X, true, 0.1) == MapPadAction::None && hold.progress() == 0.0f);
+        CHECK(hold.update(X, Y, X, true, 0.3) == MapPadAction::None);
+        CHECK(hold.update(X, Y, X, true, 0.3) == MapPadAction::Teleport);
+        hold.update(0, Y, X, true, 0.1);
+        // Pressed with no marker: dropped until let go, even if a marker comes under the selector
+        CHECK(hold.update(Y, Y, X, false, 0.3) == MapPadAction::None);
+        CHECK(hold.update(Y, Y, X, true, 1.0) == MapPadAction::None && hold.holding() == MapPadAction::None);
+        hold.update(0, Y, X, true, 0.1);
+        // Both held: nothing; a button switched off (0): nothing
+        CHECK(hold.update(Y | X, Y, X, true, 1.0) == MapPadAction::None);
+        hold.update(0, Y, X, true, 0.1);
+        CHECK(hold.update(Y, 0, X, true, 1.0) == MapPadAction::None);
+        // The names in the .ini
+        CHECK(lmap::mapPadButtonFromName("y", 0) == Y && lmap::mapPadButtonFromName(" LB ", 0) == lmap::MAPPAD_LB);
+        CHECK(lmap::mapPadButtonFromName("none", Y) == 0 && lmap::mapPadButtonFromName("Start", X) == X);
+        CHECK(std::string(lmap::mapPadButtonName(X)) == "X" && std::string(lmap::mapPadButtonName(0)) == "none");
+        lmap::Config c;
+        CHECK(c.mapPadCollect == Y && c.mapPadTeleport == X);
+        // PlayStation reports: triangle as Y, square as X, L1 as LB, R3 as RS, each layout at its place
+        uint32_t b = 0;
+        uint8_t r[80] = {};
+        r[0] = 0x01; r[5] = 0x88; r[6] = 0x01;  // DualShock 4, USB: triangle (d-pad none = 8), L1
+        CHECK(lmap::psReportButtons(r, 64, false, b) && b == (Y | lmap::MAPPAD_LB));
+        std::memset(r, 0, sizeof(r));
+        r[0] = 0x11; r[7] = 0x18; r[8] = 0x80;  // DualShock 4, Bluetooth: square, R3
+        CHECK(lmap::psReportButtons(r, 78, false, b) && b == (X | lmap::MAPPAD_RS));
+        std::memset(r, 0, sizeof(r));
+        r[0] = 0x01; r[8] = 0x28; r[9] = 0x02;  // DualSense, USB: cross, R1
+        CHECK(lmap::psReportButtons(r, 64, true, b) && b == (lmap::MAPPAD_A | lmap::MAPPAD_RB));
+        std::memset(r, 0, sizeof(r));
+        r[0] = 0x31; r[9] = 0x48;  // DualSense, Bluetooth: circle
+        CHECK(lmap::psReportButtons(r, 78, true, b) && b == lmap::MAPPAD_B);
+        std::memset(r, 0, sizeof(r));
+        r[0] = 0x01; r[5] = 0x88;  // DualSense's short Bluetooth report: triangle
+        CHECK(lmap::psReportButtons(r, 10, true, b) && b == Y);
+        r[0] = 0x05;  // an output or feature report: no buttons
+        CHECK(!lmap::psReportButtons(r, 64, true, b) && !lmap::psReportButtons(r, 1, false, b));
+    }
+    std::printf("[PASS] Controller on the map: held buttons on the card's marker\n");
     {
         // Through stand-ins for the game: which natives are there, the buttons read, the game's controls switched off
         struct Call { uint64_t id; std::vector<uint64_t> args; };
@@ -4375,6 +4427,28 @@ int main(int argc, char** argv) {
             st.data.mapgenie.markers[vagueRef.index].revealed = false;
             st.pinnedMarker = {};
             st.cfg.searchCircleM = st.data.searchCircleM = 0;
+        }
+        if (std::getenv("LEONIDA_SHOTS")) {
+            // The card with the controller's held buttons (map_pad.h), a hold under way, each language
+            const lmap::Translations savedTexts = st.texts;
+            st.menuOpen = false;
+            st.mapPadInUse = true;
+            st.mapPadHolding = 1;
+            st.mapPadProgress = 0.6f;
+            for (int i = 0; i < static_cast<int>(st.data.mapgenie.markers.size()); ++i) {
+                if (st.data.mapgenie.markers[i].catIndex >= 0) { st.pinnedMarker = {lmap::MapSource::MapGenie, i}; break; }
+            }
+            for (const std::string lang : {"fr", "en", "de", "ru", "zh", "es", "pt-BR", "it", "pl"}) {
+                st.texts.load(assetsDir / "data" / "lang", lang);
+                draw();
+                saveShot(d2dCtx.Get(), rt.Get(), "manette-carte-" + lang);
+            }
+            st.texts = savedTexts;
+            st.pinnedMarker = {};
+            st.mapPadInUse = false;
+            st.mapPadHolding = 0;
+            st.mapPadProgress = 0.0f;
+            st.menuOpen = true;
         }
 
         // What is written can be read in every theme
