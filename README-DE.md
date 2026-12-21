@@ -8,9 +8,14 @@
 
 <p align="center">
   <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest"><b>⬇️ Download</b></a> ·
-  <a href="README.md#français">Français</a> ·
-  <a href="README.md#english">English</a> ·
+  <a href="README.md#français"><img src="docs/flags/fr.svg" height="14" alt="" title="Français"> Français</a> ·
+  <a href="README.md#english"><img src="docs/flags/gb.svg" height="14" alt="" title="English"> English</a> ·
   <a href="CHANGELOG.md">Versionen (französisch)</a>
+</p>
+
+<p align="center">
+  <sub>Die Mod in 9 Sprachen</sub><br>
+  <img src="docs/flags/fr.svg" height="14" alt="" title="Français"> Français · <img src="docs/flags/gb.svg" height="14" alt="" title="English"> English · <img src="docs/flags/de.svg" height="14" alt="" title="Deutsch"> Deutsch · <img src="docs/flags/es.svg" height="14" alt="" title="Español"> Español · <img src="docs/flags/br.svg" height="14" alt="" title="Português (BR)"> Português (BR) · <img src="docs/flags/it.svg" height="14" alt="" title="Italiano"> Italiano · <img src="docs/flags/pl.svg" height="14" alt="" title="Polski"> Polski · <img src="docs/flags/ru.svg" height="14" alt="" title="Русский"> Русский · <img src="docs/flags/cn.svg" height="14" alt="" title="中文"> 中文
 </p>
 
 <p align="center">
