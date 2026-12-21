@@ -1,0 +1,234 @@
+<p align="center">
+  <img src="docs/images/banner.png" alt="Leonida-Map-Tracker: collezionabili e progressi sulla mappa del gioco" width="100%">
+</p>
+
+<p align="center">
+  <b>I collezionabili e i tuoi progressi, direttamente sulla mappa del gioco.</b>
+</p>
+
+<p align="center">
+  <a href="https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest"><b>⬇️ Scarica</b></a> ·
+  <a href="README.md#français"><img src="docs/flags/fr.svg" height="14" alt="" title="Français"> Français</a> ·
+  <a href="README.md#english"><img src="docs/flags/gb.svg" height="14" alt="" title="English"> English</a> ·
+  <a href="README-DE.md"><img src="docs/flags/de.svg" height="14" alt="" title="Deutsch"> Deutsch</a> ·
+  <a href="CHANGELOG.md">Versioni (in francese)</a>
+</p>
+
+<p align="center">
+  <sub>La mod in 9 lingue</sub><br>
+  <a href="README.md#français"><img src="docs/flags/fr.svg" height="14" alt="" title="Français"> Français</a> · <a href="README.md#english"><img src="docs/flags/gb.svg" height="14" alt="" title="English"> English</a> · <a href="README-DE.md"><img src="docs/flags/de.svg" height="14" alt="" title="Deutsch"> Deutsch</a> · <a href="README-ES.md"><img src="docs/flags/es.svg" height="14" alt="" title="Español"> Español</a> · <a href="README-PT-BR.md"><img src="docs/flags/br.svg" height="14" alt="" title="Português (BR)"> Português (BR)</a> · <b><img src="docs/flags/it.svg" height="14" alt="" title="Italiano"> Italiano</b> · <a href="README-PL.md"><img src="docs/flags/pl.svg" height="14" alt="" title="Polski"> Polski</a> · <a href="README-RU.md"><img src="docs/flags/ru.svg" height="14" alt="" title="Русский"> Русский</a> · <a href="README-ZH.md"><img src="docs/flags/cn.svg" height="14" alt="" title="中文"> 中文</a>
+</p>
+
+<p align="center">
+  <a href="https://www.codefactor.io/repository/github/dimouch-design/leonida-map-tracker"><img src="https://www.codefactor.io/repository/github/dimouch-design/leonida-map-tracker/badge" alt="CodeFactor"></a>
+</p>
+
+<p align="center">
+  <sub>Versione 1.36 · build del gioco <code>1794606036</code> · VODKA + ViceHook o VISE · mod di <b>Dimouch-Mod</b><br>
+  Sviluppo non ufficiale di LeonidaInteractiveMap 1.0.0 (<a href="#licenze-e-crediti">crediti</a>)</sub>
+</p>
+
+---
+
+Un plugin `.asi` che mostra collezionabili e luoghi interessanti **sulla mappa del gioco**, sia sulla mappa grande sia sulla minimappa. Molte delle cose che trovi **le spunta da solo**.
+
+<p align="center">
+  <img src="docs/images/themes.webp" alt="Il menu della mod nei quattro temi Neon, Arcade, Adesivi e Brace" width="100%">
+  <br><sub>Il menu nei quattro temi Neon, Arcade, Adesivi e Brace, disegnato dalla mod fuori dal gioco.</sub>
+</p>
+
+- 🗺️ **Oltre 4.000 indicatori** sulla mappa di pausa, con scheda dei dettagli, utilizzabili con mouse e controller.
+- ✅ **Spunta automatica:** la mod chiede al gioco cosa hai trovato. Per molti oggetti funziona anche con quello che hai trovato prima di installarla.
+- 💯 **Scheda «100%»:** cosa conta il gioco, riga per riga, e cosa ti manca ancora.
+- 📍 **Minimappa:** gli oggetti mancanti più vicini, con le icone del gioco o della mod. Si attiva dal menu.
+- 🔎 **Filtri, ricerca, preset personali** e teletrasporto, tutto dal menu in gioco.
+- 🧭 **Percorso e giro:** il GPS del gioco verso l'oggetto più vicino, oppure un giro dei 10 più vicini, una tappa alla volta.
+- 🎮 **Menu controller in gioco** (R3 + ↓): percorso, giro, teletrasporto, categorie e visualizzazione, senza lasciare il controller.
+- 🙈 **Cerchio di ricerca:** niente spoiler, ogni oggetto mancante appare solo dentro un cerchio da 25 a 150 m.
+- 🇮🇹 **Italiano:** menu e schede degli indicatori (categorie, titoli, descrizioni) sono in italiano, tradotti automaticamente offline. Le correzioni sono benvenute. I nomi propri del gioco restano in inglese.
+
+**Vai a:** [Installazione](#installazione) · [Impostare la lingua italiana](#impostare-la-lingua-italiana) · [Tasti](#tasti) · [Funzioni](#funzioni) · [Cosa viene spuntato in automatico?](#cosa-viene-spuntato-in-automatico) · [Problemi noti](#problemi-noti)
+
+## Installazione
+
+**Requisito:** il gioco gira con VODKA e **ViceHook** è installato (`ViceHook.dll` in una cartella `mods`).
+
+**Consigliato per il miglior risultato: [VISE](https://github.com/letilav0/VISE)** al posto del solo ViceHook. VISE esegue le mod per ViceHook (include un suo ViceHook) e, con VISE, le icone del gioco mostrano le icone della mod, a colori, sulla minimappa e sulla mappa grande, senza spostamenti. In quel caso copia `LeonidaNativeMap.asi` e `LeonidaMap` in `plugins` invece che in `mods`. Il solo ViceHook funziona ancora: non può ancora mostrare queste icone sulla mappa grande ([segnalato](https://github.com/0x000NULL/vicehook/issues/86)). Testato con VISE 0.9.1 su VODKA 0.8.1.
+
+**Altri port** con la stessa build del gioco (`1794606036`) e ViceHook dovrebbero funzionare, ma non sono testati.
+
+**Ti manca `ViceHook.dll`?** È un programma a parte e non è incluso nell'archivio della mod:
+
+1. Scarica `ViceHook-<versione>-windows-x64.zip` dalla [pagina ufficiale di ViceHook](https://github.com/0x000NULL/vicehook/releases/latest) (sezione *Assets*).
+2. Chiudi il gioco, estrai l'archivio e avvia `install.bat`. Trova da solo la cartella `mods`.
+
+La mod è testata con ViceHook 0.10.0 e 0.3.3.
+
+**Installare la mod:**
+
+1. **Chiudi il gioco.**
+2. **Scarica** `Leonida-Map-Tracker-<versione>.zip` dalla pagina [Releases](https://github.com/dimouch-design/Leonida-Map-Tracker/releases/latest) (sezione *Assets*).
+3. **Estrai** l'archivio.
+4. **Apri la cartella `mods` del gioco.** È la cartella con `ViceHook.dll`, di solito `<cartella VODKA>\mods`.
+5. **Copia** lì i due elementi della cartella `mods` dell'archivio: `LeonidaNativeMap.asi` e la cartella `LeonidaMap`.
+6. **Avvia il gioco**, carica un salvataggio e **apri la mappa**. Con `N` apri il menu.
+
+<details>
+<summary><b>Aggiornare, verificare, rimuovere, VISE</b></summary>
+
+- **Con VISE** (consigliato): copia gli stessi file nella cartella `plugins` invece che in `mods`. Il log è allora `vise.log` accanto a `vodka.exe`; le righe della mod iniziano con `[ViceHook] [LeonidaMap]`. Testato con VISE 0.9.1.
+- **Verificare che funzioni:** in `mods\ViceHook.log` c'è una riga `Initializing LeonidaNativeMap v1.36`.
+- **Aggiornare:** chiudi il gioco e sostituisci `LeonidaNativeMap.asi` e le cartelle `data` e `icons`. Tieni `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` e `learned_items.txt`. Contengono le tue impostazioni, i filtri, i preset, i progressi e le associazioni imparate.
+- **Una sola mod di mappa alla volta:** rimuovi `LeonidaMap.asi` (la versione originale) e le copie più vecchie di questa mod con un altro nome. Altrimenti verrebbero caricate anche loro.
+- **I tuoi progressi** sono in `LeonidaMap\progress.json`, con accanto una copia di sicurezza (`progress.json.bak`). Per ripartire da zero, chiudi il gioco e cancellale entrambe.
+- **Rimuovere:** cancella `LeonidaNativeMap.asi` e la cartella `LeonidaMap`.
+
+</details>
+
+## Impostare la lingua italiana
+
+Apri la mappa e premi `N`. Nelle impostazioni, sotto «Lingua / Language», scegli **Italiano**. Al primo avvio la mod sceglie la lingua di Windows, se è una delle sue lingue.
+
+| Fonte | In italiano |
+|---|---|
+| Menu e messaggi | completo (traduzione automatica) |
+| MapGenie | categorie, titoli e descrizioni (traduzione automatica, nomi propri in inglese) |
+| Gamersky | non tradotto in italiano |
+
+Hai trovato un errore nella traduzione? Apri pure una [issue](https://github.com/dimouch-design/Leonida-Map-Tracker/issues) o una pull request. Come sono organizzate le traduzioni è spiegato in [TRADUIRE.md](TRADUIRE.md#translating-leonida-map-tracker).
+
+## Tasti
+
+| Tasto | Effetto |
+|---|---|
+| `N` | Apre o chiude il menu (filtri, ricerca, impostazioni) |
+| `O` | Mostra o nasconde le icone della mod sulla mappa |
+| `C` | Segna come raccolto il punto sotto il cursore |
+| `G` | Teletrasporto al punto sotto il cursore |
+| `U` | Percorso: in gioco verso l'oggetto mancante più vicino dei tuoi filtri, sulla mappa verso il punto sotto il cursore (di nuovo: cancella). Dopo ogni ritrovamento passa al successivo |
+| `Maiusc` + `U` | Giro: i 10 oggetti più vicini (in gioco dai tuoi filtri, sulla mappa dalla categoria del punto), una tappa alla volta |
+| R3 + ↓ (controller) | In gioco: apre o chiude il menu controller |
+| `Tab` | Cambia fonte (MapGenie, Gamersky, entrambe) |
+| `[` / `]` | Sposta la sincronizzazione con la mappa di 5 ms. In gioco vale per la minimappa, quando mostra le icone della mod |
+
+**Cambiare un tasto:** nel menu apri le impostazioni, nella sezione «Tasti» clicca sulla riga e premi il nuovo tasto. Con Backspace togli l'assegnazione.
+
+Le icone anticipano o restano indietro quando sposti la mappa? Allora prova la sincronizzazione automatica nelle impostazioni.
+
+## Funzioni
+
+- **Icone proprie**, una per tipo di oggetto, in **quattro temi**: Neon, Arcade, Adesivi e Brace. Menu, schede dei dettagli e stato della collezione prendono lo stesso stile. Lo cambi con un clic in cima alle impostazioni.
+- **Icone indipendenti dal tema:** l'impostazione «Icone» offre «Tema», «Del gioco» (come i luoghi del gioco), «Punti» (rotondi, colori vivaci) e «Scure».
+
+<p align="center">
+  <img src="docs/images/icon-packs.webp" alt="I tre set di icone Del gioco, Punti e Scure" width="720">
+  <br><sub>Dall'alto: Del gioco, Punti, Scure.</sub>
+</p>
+
+- **Configurazione alla prima apertura della mappa:** lingua, indicatori, primo filtro, minimappa, suono. Puoi riaprirla dalle impostazioni.
+- **Sulla mappa di pausa:** oltre 4.000 indicatori di MapGenie, più quelli di Gamersky. Sono al posto giusto anche in formato ultrawide. Passandoci sopra appare una scheda con titolo, luogo, distanza e stato, **con il mouse o con il cerchio di selezione del controller**. Con il controller: **tieni premuto Y/△** per segnare come trovato l'oggetto della scheda, **tieni premuto X/□** per teletrasportarti lì (lontano dalle icone del gioco, X mette anche un segnalino del gioco; una pressione breve di X lo toglie).
+- **Filtri e preset:** i filtri restano fino alla sessione successiva. Puoi salvare fino a otto combinazioni personali con un nome.
+- **Percorso e giro:** `U` imposta la destinazione del gioco, con percorso GPS, sull'oggetto mancante più vicino dei tuoi filtri (sulla mappa: sul punto sotto il cursore). Una volta trovato, la destinazione passa al successivo della stessa categoria. `Maiusc` + `U` avvia un giro dei 10 oggetti più vicini (da 5 a 20); la destinazione avanza da sola quando l'oggetto è trovato o quando ci sei passato vicino e prosegui. Entrambi funzionano anche con i pulsanti della scheda a menu aperto.
+- **Menu controller:** R3 + croce direzionale giù apre in gioco (non sulla mappa di pausa) un piccolo menu: i tuoi progressi, l'oggetto più vicino (o la tappa del giro) e quanti ne mancano entro 200 m; percorso, giro e teletrasporto verso il più vicino, per tutti i filtri o per una categoria; lunghezza del giro; cerchio di ricerca; segna come trovato; più la sezione **Visualizzazione** (icone sulla mappa, modalità della minimappa fino a «Niente», mostrare o nascondere gli oggetti trovati). Su e giù per scegliere, sinistra e destra per cambiare, A/✕ conferma, B/○ esce. Finché è aperto, toglie al gioco i suoi tasti; in auto la guida resta al gioco. La combinazione di tasti la cambi nelle impostazioni (sezione Tasti); `pad_menu=0` nel file `.ini` lo disattiva.
+- **Cerchio di ricerca (senza spoiler):** impostazione «Cerchio di ricerca» (sezione Sulla mappa, o nel menu controller): 25, 50, 100 o 150 m. Ogni oggetto non ancora trovato appare solo come un cerchio che lo contiene, sempre lo stesso; l'oggetto non è mai al centro. Percorso, giro, teletrasporto e minimappa puntano al cerchio; la scheda nasconde il testo della guida. Sei bloccato? «Mostra il punto esatto», nella scheda o nel menu controller.
+
+<p align="center">
+  <img src="docs/images/itineraire.webp" alt="Destinazione del gioco, impostata dalla mod su un secchio a 83 m" width="70%">
+  <br><sub>Un giro avviato dalla scheda: la destinazione è sul secchio più vicino (83 m). Con VISE il segnalino ha l'icona della mod.</sub>
+</p>
+
+- **La tua strada verso il 100 %:** la scheda **100%** mostra il totale del gioco e le sue **35 righe** accanto al numero di indicatori spuntati. **Arancione** vuol dire che il gioco conta più della mappa. Clicca su una riga per vedere solo quello che manca. Un secondo clic riporta i tuoi filtri. Alcune righe non hanno indicatori, per esempio soldi, animali o sfide.
+- **Stato della collezione:** un pannello che mostra, per gruppo, cosa manca ancora. A menu aperto lo sposti con il mouse.
+- **Sincronizzazione con il gioco:** quello che il gioco segnala come trovato viene spuntato, a scelta con un breve suono. La mod non toglie mai una spunta.
+- **Icone sulla minimappa:** il gioco mostra i **5, 10 o 20 oggetti mancanti più vicini** entro 300 m. All'inizio è **disattivato**.
+- **Con VISE (consigliato):** le icone del gioco mostrano le icone della mod nel tuo tema, sulla minimappa e sulla mappa grande. Le disegna il gioco stesso, quindi non si spostano. Imposta «Minimappa» su «Gioco (icone mod)». Fino a 40 famiglie per sessione; `vise_icons=0` nel file `.ini` tiene le icone del gioco.
+- **Oppure le icone della mod:** imposta «Minimappa» su «Mod». Allora la mod disegna le sue icone nel tuo tema. Imposta anche «Dimensione minimappa del gioco» come nel gioco. È **sperimentale**: se le icone si spostano troppo, torna su «Gioco».
+
+<p align="center">
+  <img src="docs/images/mini-carte.webp" alt="Minimappa del gioco con le icone della mod sotto VISE" width="460">
+  <br><sub>Gli oggetti mancanti più vicini sulla minimappa, con le icone della mod sotto VISE.</sub>
+</p>
+
+## Cosa viene spuntato in automatico?
+
+A seconda del tipo, il gioco dice esattamente quale oggetto hai trovato, solo che ne hai trovato uno, oppure niente. In breve:
+
+- **Da solo, anche quello trovato prima della mod:** carte collezionabili, fenicotteri, scambio libri, dobloni, armi uniche, operazioni illegali, acrobazie, rapine, droni, sfide di corsa, poligoni di tiro.
+- **Da solo, ma solo da adesso:** riviste, libri e fumetti, street art, orologi, meteoriti, base jump, meditazione, bancomat da sradicare, laboratori.
+- **A mano:** bancomat normali, contatti, veicoli eccezionali e il resto.
+
+Le eccezioni sono nella tabella.
+
+<details>
+<summary><b>Tabella per tipo di oggetto</b></summary>
+
+| Tipo | Trovato prima della mod | Trovato dopo |
+|---|---|---|
+| Carte collezionabili, fenicotteri, scambio libri, dobloni d'oro, 46 dei 100 canestri da basket | ✅ al caricamento del salvataggio | ✅ in automatico |
+| Relitti e tesori di Kenton | ✅ insieme, appena trovati tutti i tesori di un relitto | ✅ insieme |
+| Operazioni illegali (40) e le loro casseforti (40) | ✅ per i luoghi che il gioco segnala come completati | ✅ in automatico |
+| Varianti di armi uniche (98) | ✅ se l'arma è nell'inventario del personaggio giocato | ✅ quando la ottieni |
+| Riviste, libri e fumetti | ✋ a mano | ✅ tramite il contatore del gioco, il più vicino entro 60 m |
+| Street art di Ahol, orologi, meteoriti, altri canestri, tatuaggi e stili dalle riviste, location WAiNK, scoperte subacquee, oggetti senza nome | ✋ a mano. Eccezioni: un tipo trovato per intero (street art, orologi, tatuaggi, stili di Lucia, quattro serie di carte) e oggetti che la mod ha già riconosciuto una volta | ✅ il più vicino entro 60 m |
+| Acrobazie: salti acrobatici, sotto il ponte, voli tra i coltelli (372) | ✅ al caricamento del salvataggio | ✅ in automatico |
+| Base jump (25) | ✋ a mano, tranne se li hai fatti tutti | ✅ il punto di lancio più vicino sul tuo percorso degli ultimi due minuti |
+| Luoghi di meditazione | ✋ a mano | ✅ il più vicino entro 60 m |
+| Rapine: minimarket, negozi di liquori, fast food, gioiellerie, banchi dei pegni, banche, Payday Loans (168 luoghi) | ✅ al caricamento, appena un luogo è stato rapinato una volta | ✅ in automatico |
+| Droni Top Fun (42 percorsi) | ✅ al caricamento, appena un percorso è completato | ✅ in automatico |
+| Sfide di corsa (13) | ✅ al caricamento, dal bronzo in su | ✅ in automatico |
+| Poligoni di tiro (12) | ✅ al caricamento, appena ogni percorso ha almeno il bronzo | ✅ in automatico |
+| Gare (40) | ✅ un intero circuito alla volta, quando tutte le sue gare sono vinte | ✅ un intero circuito alla volta |
+| Bancomat da sradicare (127) | ✋ a mano | ✅ quello che hai appena strappato |
+| Laboratori (20) | ✋ a mano | ✅ quello appena completato, se sei sul posto |
+| Bancomat normali, contatti | ✋ a mano | ✋ a mano |
+| Veicoli eccezionali, il resto | ✋ a mano | ✋ a mano |
+
+</details>
+
+Dopo un ritrovamento possono servire da qualche secondo a un minuto. Resta nei paraggi nel frattempo, perché la mod prende l'indicatore più vicino.
+
+## Problemi noti
+
+- **Lo schermo diventa nero quando apri la mappa:** un'altra finestra è davanti al gioco, per esempio Discord o una notifica. Un clic o Alt+Tab riporta il gioco. Non dipende dalla mod.
+- **Un tasto fa due cose con [TrueKeys](https://github.com/FiveNine/truekeys):** entrambe le mod usano `N`, `C` e `Tab`. Scegli altri tasti nelle impostazioni, per esempio `F9`, `K` e `J`.
+- **Linux (Proton):** dalla 1.26 mappa e menu dovrebbero comparire, ma non è ancora confermato. I riscontri sono raccolti nella [issue 8](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/8).
+- **Non compare niente:** cerca `Initializing LeonidaNativeMap` in `mods\ViceHook.log` e controlla la build del gioco. La mod funziona solo con `1794606036`.
+
+## Compatibilità
+
+| | |
+|---|---|
+| Gioco | solo build `1794606036` (Xbox Series 1.0.2.1) |
+| Ambiente | VODKA con ViceHook 0.10.0 o 0.3.3, oppure **VISE 0.9.1 (consigliato)** |
+| Comandi | tastiera e mouse; controller (Xbox, DualShock 4, DualSense) per la mappa, la scheda dei dettagli e il menu in gioco |
+| Altre mod | usata con Kerosene e Dispatch Life, senza conflitti. Tasti in comune con TrueKeys, vedi sopra |
+
+Con un'altra build, visualizzazione sulla mappa, sincronizzazione e icone della minimappa si disattivano da sole.
+
+## Privacy e sicurezza
+
+La mod va su Internet **solo se permetti gli avvisi di nuove versioni** (`update_check`). In quel caso apre la sua pagina GitHub una volta a ogni avvio. Non invia niente su di te o sul tuo gioco, ma GitHub, come qualsiasi sito, vede il tuo indirizzo IP. Non scarica e non installa niente.
+
+La mod legge la memoria del gioco senza modificarla. Aggiunge e toglie le proprie icone sulla mappa e scrive solo nella sua cartella `LeonidaMap`.
+
+## Compilare da sé
+
+Ti servono i Visual Studio Build Tools 2022 (MSVC x64).
+
+1. Avvia `build-fr\compile-local.cmd`. Il risultato è `build-fr\LeonidaNativeMap.asi`.
+2. Verificalo con `build-fr\leonida_native_verify.exe <cartella LeonidaMap installata>`.
+3. Copia il `.asi` in `mods` e il contenuto di `assets` in `mods\LeonidaMap`.
+
+Come aggiungere un'altra lingua è spiegato in [TRADUIRE.md](TRADUIRE.md#translating-leonida-map-tracker) (in inglese e francese).
+
+## Community
+
+Parla con noi della mod sul **[server Fluxer](https://fluxer.gg/3ryuSGXq)**: annunci, aiuto, bug, idee, sviluppo e traduzioni. I bug puoi continuare a segnalarli nelle [issue](https://github.com/dimouch-design/Leonida-Map-Tracker/issues).
+
+## Licenze e crediti
+
+Il codice è sotto [licenza MIT](LICENSE): progetto originale © LeonidaInteractiveMap Contributors, Leonida-Map-Tracker © Dimouch-Mod. `assets/data/game_items.txt` si basa su [Save Garage](https://github.com/NotHGM/save-garage) ed è sotto [GPL-3.0](assets/data/game_items.LICENSE.md).
+
+I dati della mappa vengono da [MapGenie](https://mapgenie.io/grand-theft-auto-6/maps/leonida) e [Gamersky](https://www.gamersky.com/tools/map/gta6/). I testi italiani sono traduzioni automatiche di questi dati (Argos Translate / OPUS-MT, offline). I set di icone piatte usano motivi di [Material Design Icons](https://pictogrammers.com/library/mdi/) (© Pictogrammers, [Apache-2.0](licenses/Material-Design-Icons-Apache-2.0.txt)). L'elenco completo delle fonti e dei contributori è nel [README](README.md#licences-and-credits).
+
+Dati della mappa, icone e grafica appartengono ai rispettivi proprietari (MapGenie, Gamersky, Rockstar Games). Il progetto non contiene file del gioco. Non è collegato in alcun modo a Rockstar Games, Take-Two Interactive, MapGenie o Gamersky. Usalo a tuo rischio.

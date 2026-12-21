@@ -18,7 +18,7 @@
 
 <p align="center">
   <sub>Le mod en 9 langues / <i>The mod in 9 languages</i></sub><br>
-  <img src="docs/flags/fr.svg" height="14" alt="" title="Français"> Français · <img src="docs/flags/gb.svg" height="14" alt="" title="English"> English · <img src="docs/flags/de.svg" height="14" alt="" title="Deutsch"> Deutsch · <img src="docs/flags/es.svg" height="14" alt="" title="Español"> Español · <img src="docs/flags/br.svg" height="14" alt="" title="Português (BR)"> Português (BR) · <img src="docs/flags/it.svg" height="14" alt="" title="Italiano"> Italiano · <img src="docs/flags/pl.svg" height="14" alt="" title="Polski"> Polski · <img src="docs/flags/ru.svg" height="14" alt="" title="Русский"> Русский · <img src="docs/flags/cn.svg" height="14" alt="" title="中文"> 中文
+  <a href="#français"><img src="docs/flags/fr.svg" height="14" alt="" title="Français"> Français</a> · <a href="#english"><img src="docs/flags/gb.svg" height="14" alt="" title="English"> English</a> · <a href="README-DE.md"><img src="docs/flags/de.svg" height="14" alt="" title="Deutsch"> Deutsch</a> · <a href="README-ES.md"><img src="docs/flags/es.svg" height="14" alt="" title="Español"> Español</a> · <a href="README-PT-BR.md"><img src="docs/flags/br.svg" height="14" alt="" title="Português (BR)"> Português (BR)</a> · <a href="README-IT.md"><img src="docs/flags/it.svg" height="14" alt="" title="Italiano"> Italiano</a> · <a href="README-PL.md"><img src="docs/flags/pl.svg" height="14" alt="" title="Polski"> Polski</a> · <a href="README-RU.md"><img src="docs/flags/ru.svg" height="14" alt="" title="Русский"> Русский</a> · <a href="README-ZH.md"><img src="docs/flags/cn.svg" height="14" alt="" title="中文"> 中文</a>
 </p>
 
 <p align="center">

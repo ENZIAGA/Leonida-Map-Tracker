@@ -15,7 +15,7 @@
 
 <p align="center">
   <sub>Die Mod in 9 Sprachen</sub><br>
-  <img src="docs/flags/fr.svg" height="14" alt="" title="Français"> Français · <img src="docs/flags/gb.svg" height="14" alt="" title="English"> English · <img src="docs/flags/de.svg" height="14" alt="" title="Deutsch"> Deutsch · <img src="docs/flags/es.svg" height="14" alt="" title="Español"> Español · <img src="docs/flags/br.svg" height="14" alt="" title="Português (BR)"> Português (BR) · <img src="docs/flags/it.svg" height="14" alt="" title="Italiano"> Italiano · <img src="docs/flags/pl.svg" height="14" alt="" title="Polski"> Polski · <img src="docs/flags/ru.svg" height="14" alt="" title="Русский"> Русский · <img src="docs/flags/cn.svg" height="14" alt="" title="中文"> 中文
+  <a href="README.md#français"><img src="docs/flags/fr.svg" height="14" alt="" title="Français"> Français</a> · <a href="README.md#english"><img src="docs/flags/gb.svg" height="14" alt="" title="English"> English</a> · <b><img src="docs/flags/de.svg" height="14" alt="" title="Deutsch"> Deutsch</b> · <a href="README-ES.md"><img src="docs/flags/es.svg" height="14" alt="" title="Español"> Español</a> · <a href="README-PT-BR.md"><img src="docs/flags/br.svg" height="14" alt="" title="Português (BR)"> Português (BR)</a> · <a href="README-IT.md"><img src="docs/flags/it.svg" height="14" alt="" title="Italiano"> Italiano</a> · <a href="README-PL.md"><img src="docs/flags/pl.svg" height="14" alt="" title="Polski"> Polski</a> · <a href="README-RU.md"><img src="docs/flags/ru.svg" height="14" alt="" title="Русский"> Русский</a> · <a href="README-ZH.md"><img src="docs/flags/cn.svg" height="14" alt="" title="中文"> 中文</a>
 </p>
 
 <p align="center">
@@ -125,7 +125,7 @@ Laufen die Symbole beim Verschieben der Karte voraus oder hinterher? Dann probie
 </p>
 
 - **Einrichtung beim ersten Öffnen der Karte:** Sprache, Markierungen, erster Filter, Minimap, Ton. Du kannst sie in den Einstellungen erneut öffnen.
-- **Auf der Pausenkarte:** über 4.000 Markierungen von MapGenie, dazu die von Gamersky. Sie sitzen auch im Ultrawide-Format richtig. Beim Überfahren erscheint eine Detailkarte mit Titel, Ort, Entfernung und Status, **mit der Maus oder dem Auswahlkreis des Controllers**.
+- **Auf der Pausenkarte:** über 4.000 Markierungen von MapGenie, dazu die von Gamersky. Sie sitzen auch im Ultrawide-Format richtig. Beim Überfahren erscheint eine Detailkarte mit Titel, Ort, Entfernung und Status, **mit der Maus oder dem Auswahlkreis des Controllers**. Mit dem Controller: **Y/△ halten**, um das Objekt der Detailkarte als gefunden zu markieren, **X/□ halten**, um dorthin zu teleportieren (abseits der Symbole des Spiels setzt X auch eine Markierung des Spiels; kurz X drücken entfernt sie).
 - **Filter und Vorlagen:** Filter bleiben bis zur nächsten Sitzung erhalten. Bis zu acht eigene Zusammenstellungen speicherst du unter einem Namen.
 - **Route und Tour:** `U` setzt das Ziel des Spiels samt GPS-Route auf das nächste fehlende Objekt deiner Filter (auf der Karte: auf den Punkt unter dem Mauszeiger). Ist es gefunden, springt das Ziel zum nächsten seiner Kategorie. `Umschalt` + `U` startet eine Tour durch die 10 nächsten Objekte (5 bis 20); das Ziel rückt von selbst weiter, wenn das Objekt gefunden ist oder du nah dran warst und weitergehst. Beides geht auch über die Knöpfe der Detailkarte bei offenem Menü.
 - **Controller-Menü:** R3 + Steuerkreuz unten öffnet im Spiel (nicht auf der Pausenkarte) ein kleines Menü: dein Fortschritt, das nächste Objekt (oder der Halt der Tour) und wie viele im Umkreis von 200 m fehlen; Route, Tour und Teleport zum nächsten, für alle Filter oder eine Kategorie; Länge der Tour; Suchkreis; als gefunden markieren; dazu der Abschnitt **Anzeige** (Symbole auf der Karte, Modus der Minimap bis „Nichts“, gefundene Objekte zeigen oder ausblenden). Hoch und runter zum Wählen, links und rechts zum Ändern, A/✕ bestätigt, B/○ beendet. Solange es offen ist, nimmt es dem Spiel seine Tasten; im Auto bleibt das Fahren beim Spiel. Die Tastenkombination änderst du in den Einstellungen (Abschnitt Tasten); `pad_menu=0` in der `.ini` schaltet es ab.
@@ -199,7 +199,7 @@ Nach einem Fund kann es ein paar Sekunden bis eine Minute dauern. Bleib so lange
 |---|---|
 | Spiel | nur Build `1794606036` (Xbox Series 1.0.2.1) |
 | Umgebung | VODKA mit ViceHook 0.10.0 oder 0.3.3, oder **VISE 0.9.1 (empfohlen)** |
-| Steuerung | Tastatur und Maus, Controller zum Ansehen der Karte und für das Menü im Spiel |
+| Steuerung | Tastatur und Maus; Controller (Xbox, DualShock 4, DualSense) für die Karte, die Detailkarte und das Menü im Spiel |
 | Andere Mods | mit Kerosene und Dispatch Life benutzt, ohne Konflikt. Gemeinsame Tasten mit TrueKeys, siehe oben |
 
 Mit einem anderen Build schalten sich Kartenanzeige, Abgleich und Minimap-Symbole selbst ab.
