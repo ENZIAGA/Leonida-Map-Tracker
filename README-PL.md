@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Wersja 1.36 · build gry <code>1794606036</code> · VODKA + ViceHook albo VISE · mod autorstwa <b>Dimouch-Mod</b><br>
+  <sub>Wersja 1.37 · build gry <code>1794606036</code> · VODKA + ViceHook albo VISE · mod autorstwa <b>Dimouch-Mod</b><br>
   Nieoficjalna kontynuacja LeonidaInteractiveMap 1.0.0 (<a href="#licencje-i-podziękowania">podziękowania</a>)</sub>
 </p>
 
@@ -38,6 +38,7 @@ Plugin `.asi`, który pokazuje znajdźki i ciekawe miejsca **na mapie gry**, zar
 - 🗺️ **Ponad 4000 znaczników** na mapie pauzy, z kartą szczegółów, obsługa myszą i padem.
 - ✅ **Automatyczne odhaczanie:** mod pyta grę, co już znalazłeś. Przy wielu obiektach działa to też dla znalezisk sprzed instalacji.
 - 💯 **Zakładka „100%”:** co liczy gra, wiersz po wierszu, i czego ci jeszcze brakuje.
+- 🏙️ **Postęp według dzielnicy:** 29 dzielnic, procent ukończenia każdej i objazd po tym, czego w niej brakuje.
 - 📍 **Minimapa:** najbliższe brakujące obiekty, z ikonami gry albo moda. Włączasz to w menu.
 - 🔎 **Filtry, wyszukiwanie, własne zestawy** i teleport, wszystko w menu w grze.
 - 🧭 **Trasa i objazd:** GPS gry do najbliższego obiektu albo objazd po 10 najbliższych, przystanek po przystanku.
@@ -75,7 +76,7 @@ Mod przetestowano z ViceHook 0.10.0 i 0.3.3.
 <summary><b>Aktualizacja, sprawdzanie, usuwanie, VISE</b></summary>
 
 - **Z VISE** (polecane): skopiuj te same pliki do folderu `plugins` zamiast `mods`. Dziennik to wtedy `vise.log` obok `vodka.exe`; wiersze moda zaczynają się od `[ViceHook] [LeonidaMap]`. Przetestowane z VISE 0.9.1.
-- **Czy działa?** W `mods\ViceHook.log` jest wiersz `Initializing LeonidaNativeMap v1.36`.
+- **Czy działa?** W `mods\ViceHook.log` jest wiersz `Initializing LeonidaNativeMap v1.37`.
 - **Aktualizacja:** zamknij grę i podmień `LeonidaNativeMap.asi` oraz foldery `data` i `icons`. Zachowaj `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` i `learned_items.txt`. Są w nich twoje ustawienia, filtry, zestawy, postępy i wyuczone dopasowania.
 - **Tylko jeden mod mapy naraz:** usuń `LeonidaMap.asi` (oryginalne wydanie) i starsze kopie tego moda pod inną nazwą. Inaczej wczytają się razem z nim.
 - **Twoje postępy** są w `LeonidaMap\progress.json`, obok kopia zapasowa (`progress.json.bak`). Żeby zacząć od zera, zamknij grę i usuń oba pliki.

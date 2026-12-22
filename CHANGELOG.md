@@ -2,7 +2,7 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
-## Prochaine version
+## 1.37 — 22 décembre 2026
 
 - **Progression par quartier** : dans l'onglet 100 %, le bouton « Par quartier » range ce qui est sur la carte en 29 quartiers, avec le pourcentage et ce qu'il reste, les plus avancés d'abord. Un clic ne montre que ce qui manque dans ce quartier (vos filtres reviennent au second clic) et propose une tournée limitée à lui ; mini-carte, itinéraire et suivi de collecte s'y limitent aussi. Sur la grande carte vue de loin, chaque quartier porte son nom et son pourcentage (réglage « Quartiers sur la carte », `show_districts`). À la manette, une ligne « Quartier » dans le menu en jeu. Un objectif que le jeu dit fini ne laisse plus rien à faire. Avec les marqueurs MapGenie seulement. MapGenie ne donne que le centre de ses lieux, pas leurs limites : un objet proche d'une frontière peut être rangé chez le voisin ; `data/districts.txt` permet de le corriger.
 - **Mini-carte : moins d'images par seconde perdues avec « Icônes du mod »** ([signalement 10](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/10)) : en conduite, la fenêtre du mod était redessinée environ 138 fois par seconde, bien plus que le jeu (31 images par seconde), ce qui lui coûtait 11 % de ses images (mesuré en jeu en 3440 × 1440). Elle l'est maintenant 20 fois par seconde au plus ; un objet coché ou la mini-carte qui disparaît n'attendent pas, et la grande carte et les menus ne changent pas. Les repères du jeu sous VISE restent conseillés : aucune perte mesurée.
