@@ -42,6 +42,7 @@ Un plugin `.asi` qui pose les objets à collectionner et les points d'intérêt 
 - 🗺️ **Plus de 4 000 marqueurs** sur la carte de pause, avec une fiche expliquée en français, à la souris comme à la manette.
 - ✅ **Coche automatique** : le mod demande au jeu ce que vous avez trouvé, y compris avant de l'installer pour beaucoup d'objets.
 - 💯 **Onglet 100 %** : ce que le jeu compte, ligne par ligne, et ce qu'il vous reste à faire.
+- 🏙️ **Progression par quartier** : 29 quartiers, leur pourcentage, et une tournée de ce qui manque dans chacun.
 - 📍 **Mini-carte** : les objets manquants les plus proches, avec les repères du jeu ou les icônes du mod (à activer).
 - 🔎 **Filtres, recherche, préréglages** et téléportation, depuis un menu dans le jeu.
 - 🧭 **Itinéraire et tournée** : le GPS du jeu vers l'objet le plus proche, ou une tournée des 10 plus proches, un arrêt après l'autre.
@@ -296,6 +297,7 @@ Tout se règle dans le menu (`N`, onglet Réglages). Les réglages sont enregist
 | *(fichier seulement)* taille des icônes du mod sur la mini-carte | `minimap_icon_scale` | de `0.4` à `2`, `0.78` par défaut |
 | Délai de synchronisation automatique, délai fixe | `auto_sync`, `sync_delay_ms` | `1` / `0` ; ms de -50 à 150, `40` par défaut ; sur la carte `[` `]` |
 | Touches | `menu_key`, `overlay_toggle_key`, `quick_collect_key`, `quick_teleport_key`, `quick_source_key` | `N`, `O`, `C`, `G`, `TAB` par défaut ; `none` pour aucune |
+| Quartiers sur la carte | `show_districts` | `1` (par défaut) / `0` |
 | *(fichier seulement)* image copiée dans la fenêtre, comme sous Wine | `overlay_copy` | `1` / `0` (par défaut) |
 
 Les icônes de la mini-carte se changent dans `LeonidaMap\data\minimap_icons.txt`, une ligne par famille.
@@ -352,6 +354,7 @@ A `.asi` plugin that puts collectibles and points of interest **on the game's ow
 - 🔎 **Filters, search, presets** and teleport, from a menu inside the game.
 - 🧭 **Route and tour**: the game's GPS to the nearest item, or a tour of the 10 nearest ones, one stop after another.
 - 🎮 **Controller menu while playing** (R3 + ↓): route, tour, teleport, categories and display, without letting go of the controller.
+- 🏙️ **Progress by district**: 29 districts, how far along each one is, and a tour of what is left in it.
 - 🙈 **Search circle**: no spoilers, each missing item is only shown in a circle of 25 to 150 m.
 - 🌍 **English, French, German, Russian, Chinese**, menus and marker cards also in **Spanish, Brazilian Portuguese, Italian and Polish** (machine translation, proofreading welcome), and [your language](TRADUIRE.md#translating-leonida-map-tracker) if you want to add it: each one is a plain text file.
 

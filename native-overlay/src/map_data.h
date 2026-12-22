@@ -47,6 +47,8 @@ struct RegionLabel {
     std::wstring wname;
     double tx = 0.0;
     double ty = 0.0;
+    double wx = 0.0;
+    double wy = 0.0;
 };
 
 struct Marker {
@@ -54,6 +56,7 @@ struct Marker {
     MapSource source = MapSource::Gamersky;
     int catId = 0;
     int catIndex = -1;     // index into Dataset::categories
+    int district = -1;     // index into MapDataStore::districts; only MapGenie's markers of the 100% have one
     std::string progressKey;
     std::string title;
     std::wstring wtitle;
@@ -134,6 +137,28 @@ public:
     bool reveal(const MarkerRef& ref);
 
     bool loadAll(const std::filesystem::path& baseDir);
+
+    // The districts of the progress by district (data/districts.txt): each groups places of MapGenie, and a
+    // marker counted in the game's 100% belongs to the one of the nearest place.
+    struct District {
+        std::string name;
+        std::wstring wname;
+        std::vector<int> markers;    // indices into mapgenie.markers
+        double wx = 0.0, wy = 0.0;   // the middle of them, where its name goes on the map
+    };
+    std::vector<District> districts;
+    int districtFilter = -1;  // only this district's markers are shown and routed to, -1: all
+    // False when the file is missing or names no district: there is then no progress by district.
+    bool loadDistricts(const std::filesystem::path& path);
+    // Whether the filters show this marker (its category, and the district chosen), found or not
+    bool shown(const Dataset& ds, const Marker& m) const {
+        return m.catIndex >= 0 && m.catIndex < static_cast<int>(ds.categories.size()) &&
+               ds.categories[m.catIndex].enabled && inDistrict(m);
+    }
+    bool inDistrict(const Marker& m) const { return districtFilter < 0 || m.district == districtFilter; }
+    // The markers of a category, and the found ones, in the district chosen (everywhere without one)
+    void categoryCounts(MapSource source, int catIndex, int& outCollected, int& outTotal) const;
+
     // The mod's own icons: "<mg|gs> <category id> <x> <y> <w> <h>" per line, places in
     // icons/arcade_atlas.png. Lines that make no sense are skipped. Returns the categories served.
     int loadOwnIcons(const std::filesystem::path& path);

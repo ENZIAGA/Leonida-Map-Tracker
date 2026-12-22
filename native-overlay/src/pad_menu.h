@@ -49,19 +49,20 @@ inline void padComboButtons(int combo, PadButton& first, PadButton& second) {
 }
 
 // The lines of the menu, top to bottom. Some are hidden at times (a bit per line, from the overlay): Reveal is there
-// only while the route goes to a search circle.
+// only while the route goes to a search circle, District only with MapGenie's markers.
 // MapIcons, Minimap and Collected make the "Display" section (the icons shown or hidden).
 enum class PadRow : int {
-    Route = 0, Tour, Teleport, Category, TourLength, SearchCircle, Reveal, Collect, MapIcons, Minimap, Collected, Close
+    Route = 0, Tour, Teleport, District, Category, TourLength, SearchCircle, Reveal, Collect, MapIcons, Minimap, Collected, Close
 };
-constexpr int kPadRows = 12;
+constexpr int kPadRows = 13;
 constexpr uint32_t padRowBit(PadRow r) { return 1u << static_cast<int>(r); }
 
 // What the menu asks of the mod (InputController::onPadCommand)
 enum class PadCommand : int {
     None = 0, Route, Tour, CategoryPrev, CategoryNext, Collect,
     TourShorter, TourLonger, CircleSmaller, CircleLarger, Reveal,
-    ToggleMapIcons, MinimapPrev, MinimapNext, ToggleCollected, Teleport
+    ToggleMapIcons, MinimapPrev, MinimapNext, ToggleCollected, Teleport,
+    DistrictPrev, DistrictNext
 };
 
 struct PadState {
@@ -104,6 +105,7 @@ public:
                 m_row = step(m_row, 1);
             } else if (left || right) {  // the lines with a value: left and right change it
                 switch (row) {
+                    case PadRow::District: out = left ? PadCommand::DistrictPrev : PadCommand::DistrictNext; break;
                     case PadRow::Category: out = left ? PadCommand::CategoryPrev : PadCommand::CategoryNext; break;
                     case PadRow::TourLength: out = left ? PadCommand::TourShorter : PadCommand::TourLonger; break;
                     case PadRow::SearchCircle: out = left ? PadCommand::CircleSmaller : PadCommand::CircleLarger; break;
@@ -117,6 +119,7 @@ public:
                     case PadRow::Route: out = PadCommand::Route; m_open = false; break;  // off to drive there
                     case PadRow::Tour: out = PadCommand::Tour; m_open = false; break;
                     case PadRow::Teleport: out = PadCommand::Teleport; m_open = false; break;
+                    case PadRow::District: out = PadCommand::DistrictNext; break;
                     case PadRow::Category: out = PadCommand::CategoryNext; break;
                     case PadRow::TourLength: out = PadCommand::TourLonger; break;
                     case PadRow::SearchCircle: out = PadCommand::CircleLarger; break;

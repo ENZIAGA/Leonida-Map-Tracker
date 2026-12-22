@@ -50,6 +50,7 @@ struct Config {
     // Anti-spoiler: an uncollected marker shows only a circle of this many metres that holds it, never in its
     // middle; 0 = the exact spot. The card's button shows one marker's exact spot.
     int searchCircleM = 0;
+    bool showDistricts = true;  // the districts' names and progress on the game's map, seen from far
     static constexpr int kSearchCircles[] = {0, 25, 50, 100, 150};
 
     // Overlay display & motion-sync settings

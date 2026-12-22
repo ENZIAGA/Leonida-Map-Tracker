@@ -28,13 +28,13 @@ enum class MenuTab : int {
 };
 
 struct MenuListRow {
-    enum class Kind { Section, Group, Category, SearchResult, SettingItem, ProgressGroup, ProgressItem };
+    enum class Kind { Section, Group, Category, SearchResult, SettingItem, ProgressGroup, ProgressItem, District };
     Kind kind = Kind::Group;
     MapSource source = MapSource::Gamersky;
     int groupIdx = -1;
     int catIdx = -1;
     int settingId = 0;
-    int progressIdx = -1;  // group or line of the 100% checklist
+    int progressIdx = -1;  // group or line of the 100% checklist, or district
     MarkerRef markerRef{};
 };
 
@@ -61,6 +61,11 @@ enum ButtonId : int {
     BTN_PRESET_NONE = 15,
     BTN_HIDE_COLLECTED = 16,
     BTN_PRESET_PROGRESS = 17,
+
+    // The 100% tab: its two views, and a tour of the district chosen
+    BTN_PROGRESS_GOALS = 18,
+    BTN_PROGRESS_DISTRICTS = 19,
+    BTN_DISTRICT_TOUR = 27,
 
     // Search
     BTN_SEARCH_BOX = 20,
@@ -113,6 +118,7 @@ enum ButtonId : int {
     SET_UI_SCALE = 64,
     SET_PIN_REST = 65,
     SET_SEARCH_CIRCLE = 74,  // anti-spoiler: uncollected markers as a circle that holds them
+    SET_SHOW_DISTRICTS = 75,  // the districts' names and progress on the map
     SET_MINIMAP_SIZE = 67,  // the game's minimap size, for the mod's icons on it
     SET_MINIMAP_MODE = 66,  // game blips, the mod's icons or nothing on the minimap  // delay before the pins fade under a resting pointer  // size of the menu, card, tracker and messages
 
@@ -197,6 +203,7 @@ struct OverlayAppState {
     // and the pins, drawn over the game, would cover it. Back as soon as the pointer or the map moves.
     static constexpr float kPinRestAlpha = 0.12f;
     MinimapSnapshot minimapSnap;  // the game's minimap, read while the pause map is closed
+    int districtNamesDrawn = 0;    // names the last picture put on the game's map
     int minimapPinsDrawn = 0;      // icons the last picture put on the minimap
     // The minimap shows about 300 m around the player: markers farther than this are not looked at
     static constexpr double kMinimapIconRange = 350.0;
@@ -243,7 +250,7 @@ struct OverlayAppState {
     // The controller menu's lines not shown now (padRowBit): Reveal only while the route goes to a search circle
     uint32_t padHiddenRows(bool waypointActive) const {
         const Marker* m = waypointActive && routeMarker.valid() ? data.getMarker(routeMarker) : nullptr;
-        return m && data.vague(*m) ? 0u : padRowBit(PadRow::Reveal);
+        return (m && data.vague(*m) ? 0u : padRowBit(PadRow::Reveal)) | (districtsAvailable() ? 0u : padRowBit(PadRow::District));
     }
     // padCat, or -1 when it is not a category of the source shown (the source changed meanwhile)
     const Category* padCategory() const {
@@ -304,6 +311,8 @@ struct OverlayAppState {
     GameProgress gameProgress;
     int progressFocus = -1;
     std::vector<bool> progressFiltersBefore;  // both sources, by category
+    // The same by district: the district chosen is data.districtFilter, a line and a district are never chosen together
+    bool progressByDistrict = false;  // the view of the 100% tab
 
     // Transient toast feedback
     std::wstring toastText;
@@ -336,11 +345,12 @@ struct OverlayAppState {
 
     // The categories shown, kept for the next session (filters.txt)
     void saveFilters() const {
-        if (progressFocus >= 0) return;  // what is shown now is not the player's choice
+        if (focusActive()) return;  // what is shown now is not the player's choice
         if (!data.filtersPath.empty()) data.saveFilters(data.filtersPath);
     }
 
-    bool hidingCollected() const { return cfg.hideCollected || progressFocus >= 0; }
+    bool focusActive() const { return progressFocus >= 0 || data.districtFilter >= 0; }
+    bool hidingCollected() const { return cfg.hideCollected || focusActive(); }
 
     struct ProgressMarkers { int total = 0; int collected = 0; };
     ProgressMarkers progressMarkers(const ProgressLine& line) const {
@@ -383,8 +393,9 @@ struct OverlayAppState {
     }
 
     void endProgressFocus() {
-        if (progressFocus < 0) return;
+        if (!focusActive()) return;
         progressFocus = -1;
+        data.districtFilter = -1;
         size_t i = 0;
         for (Dataset* ds : {&data.gamersky, &data.mapgenie}) {
             for (auto& c : ds->categories) {
@@ -401,18 +412,74 @@ struct OverlayAppState {
         if (lineIdx < 0 || lineIdx >= static_cast<int>(lines.size()) || cfg.source == MapSource::Gamersky) return false;
         if (progressMarkers(lines[lineIdx]).total == 0) return false;
         endProgressFocus();
-        for (Dataset* ds : {&data.gamersky, &data.mapgenie}) {
-            for (auto& c : ds->categories) {
-                progressFiltersBefore.push_back(c.enabled);
-                c.enabled = false;
-            }
-        }
+        setFiltersAside();
         for (int id : lines[lineIdx].categories) {
             const auto it = data.mapgenie.catIdToIndex.find(id);
             if (it != data.mapgenie.catIdToIndex.end()) data.mapgenie.categories[it->second].enabled = true;
         }
         progressFocus = lineIdx;
         return true;
+    }
+
+    void setFiltersAside() {
+        for (Dataset* ds : {&data.gamersky, &data.mapgenie}) {
+            for (auto& c : ds->categories) {
+                progressFiltersBefore.push_back(c.enabled);
+                c.enabled = false;
+            }
+        }
+    }
+
+    // The districts are made of MapGenie's markers
+    bool districtsAvailable() const { return !data.districts.empty() && cfg.source != MapSource::Gamersky; }
+
+    struct DistrictCount {
+        int total = 0;
+        int left = 0;
+        // Rounded down: 100 only when nothing is left
+        int percent() const { return total > 0 ? (total - left) * 100 / total : 0; }
+    };
+    // By district. What the game says is finished (50 robberies out of all the shops) leaves nothing to do.
+    std::vector<DistrictCount> districtCounts() const {
+        std::vector<DistrictCount> out(data.districts.size());
+        const auto toDo = progressFilter();
+        for (size_t d = 0; d < out.size(); ++d) {
+            for (int i : data.districts[d].markers) {
+                const Marker& m = data.mapgenie.markers[i];
+                ++out[d].total;
+                if (!m.collectedCached && toDo[m.catIndex]) ++out[d].left;
+            }
+        }
+        return out;
+    }
+
+    // The nearest to their end first, the finished ones last
+    std::vector<int> districtOrder(const std::vector<DistrictCount>& counts) const {
+        std::vector<int> order;
+        for (int d = 0; d < static_cast<int>(counts.size()); ++d) if (counts[d].total > 0) order.push_back(d);
+        std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
+            const bool doneA = counts[a].left == 0, doneB = counts[b].left == 0;
+            return doneA != doneB ? doneB : counts[a].percent() > counts[b].percent();
+        });
+        return order;
+    }
+
+    // Only what is left in this district, whatever the player's filters. False when there is nothing left.
+    bool startDistrictFocus(int district) {
+        if (!districtsAvailable() || district < 0 || district >= static_cast<int>(data.districts.size())) return false;
+        if (districtCounts()[district].left == 0) return false;
+        endProgressFocus();
+        setFiltersAside();
+        data.districtFilter = district;
+        refreshDistrictFocus();
+        return true;
+    }
+
+    // The game may finish one of its lines while a district is chosen
+    void refreshDistrictFocus() {
+        if (data.districtFilter < 0) return;
+        const auto toDo = progressFilter();
+        for (size_t i = 0; i < toDo.size(); ++i) data.mapgenie.categories[i].enabled = toDo[i];
     }
 
     bool savePresets() const {
@@ -483,6 +550,13 @@ struct OverlayAppState {
                 sr.markerRef = ref;
                 menuRows.push_back(sr);
             }
+        } else if (activeTab == MenuTab::Progress && progressByDistrict && districtsAvailable()) {
+            for (int d : districtOrder(districtCounts())) {
+                MenuListRow r;
+                r.kind = MenuListRow::Kind::District;
+                r.progressIdx = d;
+                menuRows.push_back(r);
+            }
         } else if (activeTab == MenuTab::Progress) {
             const auto& lines = progressLines();
             for (int g = 0; g < kProgressGroups; ++g) {
@@ -502,7 +576,7 @@ struct OverlayAppState {
             // Settings rows, by section; the icon style has its own buttons above the list
             const std::vector<int> sections[kSettingSections] = {
                 {SET_ICON_SET, SET_UI_SCALE, SET_ICON_SCALE, SET_OVERLAY_OPACITY, SET_SHOW_BANNER, SET_UI_LANGUAGE},
-                {SET_OVERLAY_ENABLED, SET_DETAIL_ON_HOVER, SET_PIN_REST, SET_HIDE_COLLECTED, SET_SEARCH_CIRCLE, SET_SHOW_TRACKER, SET_TRACKER_CORNER,
+                {SET_OVERLAY_ENABLED, SET_DETAIL_ON_HOVER, SET_PIN_REST, SET_HIDE_COLLECTED, SET_SEARCH_CIRCLE, SET_SHOW_DISTRICTS, SET_SHOW_TRACKER, SET_TRACKER_CORNER,
                  SET_MINIMAP_MODE, SET_MINIMAP_SIZE, SET_MINIMAP_BLIPS, SET_SHOW_NEARBY_HUD},
                 {SET_KEY_0 + static_cast<int>(KeyAction::Menu), SET_KEY_0 + static_cast<int>(KeyAction::Collect),
                  SET_KEY_0 + static_cast<int>(KeyAction::Teleport), SET_KEY_0 + static_cast<int>(KeyAction::Overlay),

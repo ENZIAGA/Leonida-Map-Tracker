@@ -55,6 +55,9 @@ private:
         MinimapSnapshot minimap;
         int minimapMode = 0, minimapSize = 0;
         bool mapActive = false, idleCam = false, paused = false, nearbyHud = false, minimapDraws = false;
+        int district = -1;
+        bool districtNames = false;
+        float gameShare = 0.0f;  // what the game says is done counts in the districts' progress
         double playerZ = 0.0;  // the minimap's icons are projected at the player's height
         std::string language;
 
@@ -71,7 +74,8 @@ private:
                    iconScale == o.iconScale && uiScale == o.uiScale && pinFade == o.pinFade && iconStyle == o.iconStyle && iconSet == o.iconSet && opacity == o.opacity && offsetX == o.offsetX && offsetY == o.offsetY &&
                    minimap.sameView(o.minimap) && minimapMode == o.minimapMode && minimapSize == o.minimapSize &&
                    mapActive == o.mapActive && playerZ == o.playerZ && idleCam == o.idleCam && paused == o.paused &&
-                   nearbyHud == o.nearbyHud && minimapDraws == o.minimapDraws && language == o.language;
+                   nearbyHud == o.nearbyHud && minimapDraws == o.minimapDraws && language == o.language &&
+                   district == o.district && districtNames == o.districtNames && gameShare == o.gameShare;
         }
     };
 
@@ -114,6 +118,9 @@ private:
         p.offsetX = st.cfg.offsetWx;
         p.offsetY = st.cfg.offsetWy;
         p.language = st.cfg.uiLanguage;
+        p.district = st.data.districtFilter;
+        p.districtNames = st.cfg.showDistricts;
+        for (float share : st.gameProgress.share) p.gameShare += share;
         // The minimap's icons draw nothing without a marker near enough: its camera, read anew at every
         // frame, is then no part of the picture
         p.minimapDraws = st.minimapSnap.active && st.minimapNear;

@@ -269,6 +269,8 @@ bool Config::load(const std::filesystem::path& iniPath) {
             mapPadCollect = mapPadButtonFromName(v, 0x8000);
         } else if (k == "map_pad_teleport") {
             mapPadTeleport = mapPadButtonFromName(v, 0x4000);
+        } else if (k == "show_districts") {
+            showDistricts = parseBool(v, true);
         } else if (k == "search_circle") {
             searchCircleM = std::clamp(std::atoi(v.c_str()), 0, 500);
         } else if (k == "vise_icons") {
@@ -449,6 +451,7 @@ bool Config::save(const std::filesystem::path& iniPath) const {
     f << "pad_menu_combo=" << padComboName(padMenuCombo) << "\n";
     f << "map_pad_collect=" << mapPadButtonName(mapPadCollect) << "\n";
     f << "map_pad_teleport=" << mapPadButtonName(mapPadTeleport) << "\n";
+    if (!showDistricts) f << "show_districts=0\n";
     if (searchCircleM != 0) f << "search_circle=" << searchCircleM << "\n";
     f << "minimap_blips=" << minimapBlips << "\n";
     f << "minimap_blip_range=" << minimapBlipRange << "\n";

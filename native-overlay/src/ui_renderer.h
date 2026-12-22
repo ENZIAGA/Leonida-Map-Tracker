@@ -24,6 +24,7 @@ public:
     void setBackdrop(float alpha) { m_backdrop = alpha; }
 
 private:
+    void renderDistrictNames(ID2D1DeviceContext* dc, OverlayAppState& st);
     void renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                              const PlayerTelemetry& tel);
     void renderNativeMapBanner(ID2D1DeviceContext* dc, OverlayAppState& st);

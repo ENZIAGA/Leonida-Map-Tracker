@@ -2,6 +2,11 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
+## Prochaine version
+
+- **Progression par quartier** : dans l'onglet 100 %, le bouton « Par quartier » range ce qui est sur la carte en 29 quartiers, avec le pourcentage et ce qu'il reste, les plus avancés d'abord. Un clic ne montre que ce qui manque dans ce quartier (vos filtres reviennent au second clic) et propose une tournée limitée à lui ; mini-carte, itinéraire et suivi de collecte s'y limitent aussi. Sur la grande carte vue de loin, chaque quartier porte son nom et son pourcentage (réglage « Quartiers sur la carte », `show_districts`). À la manette, une ligne « Quartier » dans le menu en jeu. Un objectif que le jeu dit fini ne laisse plus rien à faire. Avec les marqueurs MapGenie seulement. MapGenie ne donne que le centre de ses lieux, pas leurs limites : un objet proche d'une frontière peut être rangé chez le voisin ; `data/districts.txt` permet de le corriger.
+- **Touche `O`** : les objets affichés sur la carte ne se recachent plus quand on la ferme (sous VISE).
+
 ## 1.36 — 21 décembre 2026
 
 - **La fiche à la manette, sur la carte de pause** (issue 19) : le sélecteur sur une icône, **maintenir Y/△** une demi-seconde marque l'objet trouvé (comme `C`), **maintenir X/□** téléporte (comme `G`). Un appui court reste au jeu. Sur une icône du mod seule, X pose aussi un repère du jeu (« Ajouter un repère ») : un appui court sur X le retire ; sur une icône du jeu, il ne fait rien d'autre. La fiche montre ces boutons quand la manette déplace le sélecteur, et se remplit pendant l'appui. Boutons réglables dans le `.ini` (`map_pad_collect`, `map_pad_teleport`, `none` pour couper). Manettes Xbox et PlayStation (DualShock 4, DualSense, lues directement par le mod : sur la carte de pause, le jeu ne laisse pas passer leur état autrement). Vérifié en jeu sous VISE 0.9.1 avec une vraie DualSense, et avec des manettes Xbox et DualShock 4 virtuelles.

@@ -342,6 +342,23 @@ void InputController::onPadCommand(OverlayAppState& st, SharedBridge& bridge, co
                             cat ? st.padCat : -1);
             return;
         }
+        case PadCommand::DistrictPrev:
+        case PadCommand::DistrictNext: {  // the player's filters, then each district with something left
+            if (!st.districtsAvailable()) return;
+            const auto counts = st.districtCounts();
+            std::vector<int> choices{-1};
+            for (int d : st.districtOrder(counts)) if (counts[d].left > 0) choices.push_back(d);
+            const auto now = std::find(choices.begin(), choices.end(), st.data.districtFilter);
+            const size_t n = choices.size(), at = now == choices.end() ? 0 : static_cast<size_t>(now - choices.begin());
+            const int next = choices[command == PadCommand::DistrictNext ? (at + 1) % n : (at + n - 1) % n];
+            if (next < 0 || !st.startDistrictFocus(next)) st.endProgressFocus();
+            st.padCat = -1;  // of the categories shown before
+            if (st.focusActive()) {  // the full menu then opens on the district, not on filters that are set aside
+                st.progressByDistrict = true;
+                if (st.activeTab == MenuTab::Filters) st.activeTab = MenuTab::Progress;
+            }
+            return;
+        }
         case PadCommand::CategoryPrev:
         case PadCommand::CategoryNext: {
             // The filters, then each category shown with something left to find, in the menu's order
@@ -351,7 +368,9 @@ void InputController::onPadCommand(OverlayAppState& st, SharedBridge& bridge, co
                 for (const auto& g : ds.groups) {
                     for (int ci : g.categoryIndices) {
                         const Category& c = ds.categories[ci];
-                        if (c.enabled && c.collectedCount < c.totalCount) cats.push_back({ds.source, ci});
+                        int found = 0, total = 0;
+                        if (c.enabled) st.data.categoryCounts(ds.source, ci, found, total);
+                        if (found < total) cats.push_back({ds.source, ci});
                     }
                 }
             };
@@ -545,8 +564,29 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.listScroll = 0.0f;
             st.listCursor = 0;
             break;
+        case BTN_PROGRESS_GOALS:
+        case BTN_PROGRESS_DISTRICTS:
+            if (st.progressByDistrict == (btnId == BTN_PROGRESS_DISTRICTS)) break;
+            if (st.focusActive()) {  // chosen in the other view: it would stay without its line in sight
+                st.endProgressFocus();
+                st.showToast(tr(st, "input.progress_filters_back"));
+            }
+            st.progressByDistrict = btnId == BTN_PROGRESS_DISTRICTS;
+            st.listScroll = 0.0f;
+            st.listCursor = 0;
+            break;
+        case BTN_DISTRICT_TOUR:
+            if (st.data.districtFilter < 0) break;
+            if (!bridge.routesAvailable.load(std::memory_order_acquire)) {
+                st.showToast(tr(st, "game.unsupported"), 4.0);
+            } else if (!tel.valid) {
+                st.showToast(tr(st, "progress.unknown"), 3.0);
+            } else {
+                routeFromPlayer(st, bridge, tel, true, st.cfg.source, -1);
+            }
+            break;
         case BTN_TAB_FILTERS:
-            if (st.progressFocus >= 0) {  // this tab shows and changes the player's own filters
+            if (st.focusActive()) {  // this tab shows and changes the player's own filters
                 st.endProgressFocus();
                 st.showToast(tr(st, "input.progress_filters_back"));
             }
@@ -810,6 +850,10 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.saveConfig();
             if (st.cfg.minimapMode == MinimapMode::Mod) st.showToast(tr(st, "input.minimap_mod_experimental"), 5.0);
             break;
+        case SET_SHOW_DISTRICTS:
+            st.cfg.showDistricts = !st.cfg.showDistricts;
+            st.saveConfig();
+            break;
         case SET_SEARCH_CIRCLE: {
             constexpr int n = static_cast<int>(std::size(Config::kSearchCircles));
             int cur = 0;
@@ -908,7 +952,7 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
         if (const Marker* m = st.data.getMarker(row.markerRef)) {
             auto& ds = st.data.datasetFor(row.source);
             if (m->catIndex >= 0 && m->catIndex < static_cast<int>(ds.categories.size())) {
-                if (!ds.categories[m->catIndex].enabled || st.progressFocus >= 0) {
+                if (!ds.categories[m->catIndex].enabled || st.focusActive()) {
                     st.endProgressFocus();
                     ds.categories[m->catIndex].enabled = true;
                     st.saveFilters();
@@ -931,6 +975,17 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
             st.showToast(std::wstring(tr(st, line.textKey)) + buf, 4.0);
         } else {
             st.showToast(tr(st, "input.progress_no_marker"), 3.0);
+        }
+    } else if (row.kind == MenuListRow::Kind::District) {
+        if (st.data.districtFilter == row.progressIdx) {
+            st.endProgressFocus();
+            st.showToast(tr(st, "input.progress_filters_back"));
+        } else if (st.startDistrictFocus(row.progressIdx)) {
+            wchar_t buf[200];
+            std::swprintf(buf, 200, tr(st, "input.progress_left_d"), st.districtCounts()[row.progressIdx].left);
+            st.showToast(st.data.districts[row.progressIdx].wname + buf, 4.0);
+        } else {
+            st.showToast(tr(st, "input.district_done"), 3.0);
         }
     } else if (row.kind == MenuListRow::Kind::SettingItem) {
         executeButton(st, bridge, tel, row.settingId, dir);

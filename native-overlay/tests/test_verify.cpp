@@ -651,6 +651,13 @@ int main(int argc, char** argv) {
         look({lmap::kPadR3, lmap::kPadDown});
         for (int i = 0; i < 3; ++i) { look({}); look({lmap::kPadDown}); }
         look({});
+        CHECK(menu.row() == static_cast<int>(lmap::PadRow::District));
+        CHECK(look({lmap::kPadRight}) == PadCommand::DistrictNext && look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadLeft}) == PadCommand::DistrictPrev && look({}) == PadCommand::None);
+        CHECK(look({lmap::kPadAccept}) == PadCommand::DistrictNext && menu.open());
+        look({});
+        look({lmap::kPadDown});
+        look({});
         CHECK(menu.row() == static_cast<int>(lmap::PadRow::Category));
         CHECK(look({lmap::kPadRight}) == PadCommand::CategoryNext && look({}) == PadCommand::None);
         CHECK(look({lmap::kPadLeft}) == PadCommand::CategoryPrev && look({}) == PadCommand::None);
@@ -3818,6 +3825,199 @@ int main(int argc, char** argv) {
             st.cfg.source = lmap::MapSource::Gamersky;
             CHECK(!st.startProgressFocus(line("progress.hoops")) && lmap::shownInAll(st) == mine);
             st.cfg.source = lmap::MapSource::MapGenie;
+
+            // By district: every counted marker has one, and only one
+            {
+                const auto before = st.data.progress.collected;
+                const auto progressBefore = st.gameProgress;
+                st.gameProgress = lmap::GameProgress{};  // the game says nothing: only the ticks count
+                CHECK(st.data.districts.size() == 29 && st.districtsAvailable());
+                size_t inAll = 0;
+                for (size_t d = 0; d < st.data.districts.size(); ++d) {
+                    CHECK(!st.data.districts[d].markers.empty());
+                    inAll += st.data.districts[d].markers.size();
+                    for (int i : st.data.districts[d].markers) CHECK(st.data.mapgenie.markers[i].district == static_cast<int>(d));
+                }
+                size_t marked = 0, counted = 0;
+                std::vector<int> ids;
+                for (const auto& l : lines) ids.insert(ids.end(), l.categories.begin(), l.categories.end());
+                for (const auto& m : st.data.mapgenie.markers) {
+                    marked += m.district >= 0 ? 1 : 0;
+                    counted += std::find(ids.begin(), ids.end(), m.catId) != ids.end() ? 1 : 0;
+                }
+                CHECK(inAll == marked && marked == counted && counted > 1700);
+                auto districtOf = [&](const char* name) {
+                    for (size_t d = 0; d < st.data.districts.size(); ++d) if (st.data.districts[d].name == name) return static_cast<int>(d);
+                    return -1;
+                };
+                const int beach = districtOf("Vice Beach"), keys = districtOf("Key Lento");
+                CHECK(beach >= 0 && keys >= 0);
+
+                // The view and its lines, by real clicks
+                CHECK(click(lmap::BTN_PROGRESS_DISTRICTS) && st.progressByDistrict);
+                draw();
+                CHECK(st.menuRows.size() == 29);
+                auto clickDistrict = [&](int d) {
+                    for (size_t i = 0; i < st.menuRows.size(); ++i) {
+                        if (st.menuRows[i].kind != lmap::MenuListRow::Kind::District || st.menuRows[i].progressIdx != d) continue;
+                        st.listScroll = std::clamp(static_cast<float>(i) * 31.0f - 60.0f, 0.0f, st.listMaxScroll);
+                        draw();
+                        const float y = st.listRect.top + static_cast<float>(i) * 31.0f - st.listScroll + 12.0f;
+                        input.onLButtonDown(st, bridge, tel, st.listRect.left + 60.0f, y);
+                        input.onLButtonUp(st);
+                        draw();
+                        return true;
+                    }
+                    return false;
+                };
+                CHECK(clickDistrict(beach) && st.data.districtFilter == beach && st.hidingCollected());
+                st.saveFilters();
+                CHECK(fileText() == written);
+                // What is shown, near and routed to stays in the district, also with a category chosen
+                std::vector<lmap::MarkerRef> refs;
+                st.data.uncollectedRefs(st.cfg.source, st.cfg.source, -1, refs);
+                CHECK(static_cast<int>(refs.size()) == st.districtCounts()[beach].left && !refs.empty());
+                for (const auto& r : refs) CHECK(st.data.getMarker(r)->district == beach);
+                const auto& away = st.data.districts[keys];
+                const auto closest = st.data.nearestUncollectedRef(st.cfg.source, away.wx, away.wy, st.cfg.source, -1);
+                CHECK(closest.valid() && st.data.getMarker(closest)->district == beach);
+                const int cat = st.data.getMarker(closest)->catIndex;
+                st.data.uncollectedRefs(st.cfg.source, lmap::MapSource::MapGenie, cat, refs);
+                CHECK(!refs.empty());
+                for (const auto& r : refs) CHECK(st.data.getMarker(r)->district == beach && st.data.getMarker(r)->catIndex == cat);
+                int catFound = 0, catTotal = 0;
+                st.data.categoryCounts(lmap::MapSource::MapGenie, cat, catFound, catTotal);
+                CHECK(catTotal - catFound == static_cast<int>(refs.size()));
+                std::vector<lmap::MapDataStore::NearbyMarker> around;
+                st.data.nearestUncollected(st.cfg.source, away.wx, away.wy, 1000.0, 50, around);
+                CHECK(around.empty());
+
+                // Another district, then a second click: the player's own filters
+                CHECK(clickDistrict(keys) && st.data.districtFilter == keys);
+                CHECK(clickDistrict(keys) && !st.focusActive() && lmap::shownInAll(st) == mine);
+                // The other ways out
+                CHECK(clickDistrict(beach) && click(lmap::BTN_PROGRESS_GOALS) && !st.focusActive() && lmap::shownInAll(st) == mine);
+                CHECK(clickLine("progress.hoops") && click(lmap::BTN_PROGRESS_DISTRICTS) && !st.focusActive() && lmap::shownInAll(st) == mine);
+                CHECK(clickDistrict(beach) && click(lmap::BTN_TAB_FILTERS) && !st.focusActive() && lmap::shownInAll(st) == mine);
+                CHECK(click(lmap::BTN_TAB_PROGRESS) && clickDistrict(beach));
+                lmap::startSetup(st, false);
+                CHECK(!st.focusActive() && lmap::shownInAll(st) == mine);
+                lmap::finishSetup(st);
+                st.cfg.source = lmap::MapSource::Gamersky;
+                CHECK(!st.startDistrictFocus(beach) && !st.districtsAvailable());
+                draw();  // the view says it needs MapGenie
+                st.cfg.source = lmap::MapSource::MapGenie;
+
+                // Counts: 99 % with one left, never 100; then finished, last in the list, and nothing to choose
+                for (int i : st.data.districts[beach].markers) st.data.mapgenie.markers[i].collectedCached = true;
+                auto& lastOne = st.data.mapgenie.markers[st.data.districts[beach].markers.front()];
+                lastOne.collectedCached = false;
+                auto counts = st.districtCounts();
+                CHECK(counts[beach].left == 1 && counts[beach].percent() == 99 && st.districtOrder(counts).front() == beach);
+                // Its line finished for the game: nothing to do any more
+                for (size_t l = 0; l < lines.size(); ++l) {
+                    if (std::find(lines[l].categories.begin(), lines[l].categories.end(), lastOne.catId) != lines[l].categories.end()) {
+                        st.gameProgress.share[l] = 100.0f;
+                    }
+                }
+                counts = st.districtCounts();
+                CHECK(counts[beach].left == 0 && counts[beach].percent() == 100 && st.districtOrder(counts).back() == beach);
+                CHECK(!st.startDistrictFocus(beach) && lmap::shownInAll(st) == mine);
+                for (int i : st.data.districts[beach].markers) {
+                    auto& m = st.data.mapgenie.markers[i];
+                    m.collectedCached = before.count(m.progressKey) > 0;
+                }
+                st.gameProgress = lmap::GameProgress{};
+
+                // The controller: round all the districts with something left, back to the player's filters
+                size_t open = 0;
+                for (const auto& c : st.districtCounts()) open += c.left > 0 ? 1 : 0;
+                for (size_t i = 0; i < open; ++i) {
+                    input.onPadCommand(st, bridge, tel, lmap::PadCommand::DistrictNext);
+                    CHECK(st.data.districtFilter >= 0);
+                }
+                input.onPadCommand(st, bridge, tel, lmap::PadCommand::DistrictNext);
+                CHECK(!st.focusActive() && lmap::shownInAll(st) == mine);
+                st.activeTab = lmap::MenuTab::Filters;
+                input.onPadCommand(st, bridge, tel, lmap::PadCommand::DistrictPrev);
+                CHECK(st.data.districtFilter >= 0 && st.activeTab == lmap::MenuTab::Progress && st.progressByDistrict);
+                input.onPadCommand(st, bridge, tel, lmap::PadCommand::DistrictNext);
+                CHECK(!st.focusActive() && lmap::shownInAll(st) == mine);
+
+                // Pictures of the view, a district chosen, in a few languages
+                for (const char* lang : {"fr", "de", "ru"}) {
+                    st.setLanguage(lang);
+                    st.toastTimer = 0.0;
+                    st.listScroll = 0.0f;
+                    CHECK(st.startDistrictFocus(beach));
+                    draw();
+                    saveShot(d2dCtx.Get(), rt.Get(), std::string("districts_") + lang);
+                    st.endProgressFocus();
+                }
+
+                // The names on the game's map: seen from far only, the chosen one alone, none when switched off
+                {
+                    const auto camBefore = st.nativeMap;
+                    st.setLanguage("fr");
+                    st.menuOpen = false;
+                    st.nativeMap.active = true;
+                    st.nativeMap.inInterior = false;
+                    st.nativeMap.vpW = 1920.0f;
+                    st.nativeMap.vpH = 1080.0f;
+                    st.nativeMap.camCenterX = -3300.0f;
+                    st.nativeMap.camCenterY = 600.0f;
+                    const auto lookFrom = [&](float pxPerM) {
+                        auto& c = st.nativeMap.fullComposite;
+                        c = lmap::Mat4Col{};
+                        c.c[0][0] = pxPerM;
+                        c.c[3][0] = 960.0f + 3300.0f * pxPerM;
+                        c.c[1][1] = -pxPerM;
+                        c.c[3][1] = 540.0f + 600.0f * pxPerM;
+                        c.c[3][3] = 1.0f;
+                        ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f);
+                    };
+                    lookFrom(0.062f);
+                    CHECK(st.districtNamesDrawn > 15);
+                    saveShot(d2dCtx.Get(), rt.Get(), "districts_map");
+                    CHECK(st.startDistrictFocus(keys));
+                    lookFrom(0.062f);
+                    CHECK(st.districtNamesDrawn == 1);
+                    st.endProgressFocus();
+                    lookFrom(0.5f);
+                    CHECK(st.districtNamesDrawn == 0);
+                    st.cfg.showDistricts = false;
+                    lookFrom(0.062f);
+                    CHECK(st.districtNamesDrawn == 0);
+                    st.cfg.showDistricts = true;
+                    st.nativeMap.active = false;
+                    st.padMenuOpen = true;
+                    st.padMenuRow = static_cast<int>(lmap::PadRow::District);
+                    CHECK(st.startDistrictFocus(keys));
+                    ui.render(d2dCtx.Get(), st, icons, tel, 1920.0f, 1080.0f);
+                    saveShot(d2dCtx.Get(), rt.Get(), "districts_pad");
+                    st.endProgressFocus();
+                    st.padMenuOpen = false;
+                    st.padMenuRow = 0;
+                    st.nativeMap = camBefore;
+                    st.menuOpen = true;
+                }
+
+                // The file: a marker set right by hand, a place named twice, and no file at all
+                const auto file = std::filesystem::temp_directory_path() / "leonidanativemap_districts.txt";
+                const auto first = st.data.mapgenie.markers[st.data.districts[keys].markers.front()];
+                { std::ofstream(file, std::ios::binary) << "\xEF\xBB\xBF# test\r\nNorth | Port Gellhorn, Grayson\r\nSouth | Key Lento, Grayson\r\n" << first.id << " = North\r\n1 = Nowhere\r\n"; }
+                CHECK(st.data.loadDistricts(file) && st.data.districts.size() == 2);
+                CHECK(st.data.mapgenie.markers[st.data.districts[1].markers.front()].district == 1);
+                for (const auto& m : st.data.mapgenie.markers) if (m.id == first.id) CHECK(m.district == 0);
+                std::filesystem::remove(file);
+                CHECK(!st.data.loadDistricts(file) && !st.districtsAvailable());
+                CHECK((st.padHiddenRows(false) & lmap::padRowBit(lmap::PadRow::District)) != 0);
+                draw();
+                CHECK(st.menuRows.size() == lines.size() + lmap::kProgressGroups);  // the goals, whatever the view chosen
+                CHECK(st.data.loadDistricts(st.baseDir / "data" / "districts.txt") && st.data.districts.size() == 29);
+                st.progressByDistrict = false;
+                st.gameProgress = progressBefore;
+            }
             st.cfg.hideCollected = hide;
 
             st.activeTab = lmap::MenuTab::Progress;
@@ -4412,7 +4612,7 @@ int main(int argc, char** argv) {
         CHECK(settings() == atFirst);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 34);  // none lost (the Route key: 32, the controller menu: 33, the search circle: 34)
+        CHECK(settings() == 35);  // none lost (the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35)
         {
             // The search circle in the settings: a click goes to the next size
             const auto row = std::find_if(st.menuRows.begin(), st.menuRows.end(),

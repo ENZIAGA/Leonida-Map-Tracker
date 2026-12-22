@@ -330,6 +330,51 @@ void UiRenderer::renderMarkerIcon(ID2D1DeviceContext* dc, IconAtlasManager& icon
     }
 }
 
+// Each district's name and progress in the middle of its markers, with the map seen from far: closer, they would
+// cover the pins. One that would touch another is left out, the ones with the most to find first.
+void UiRenderer::renderDistrictNames(ID2D1DeviceContext* dc, OverlayAppState& st) {
+    st.districtNamesDrawn = 0;
+    if (!st.cfg.showDistricts || !st.districtsAvailable() || st.nativeMap.inInterior) return;
+    float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
+    const auto& cam = st.nativeMap;
+    if (!cam.projectWorldToDip(cam.camCenterX, cam.camCenterY, st.viewW, st.viewH, ax, ay) ||
+        !cam.projectWorldToDip(cam.camCenterX + 1000.0, cam.camCenterY, st.viewW, st.viewH, bx, by)) return;
+    constexpr float kFarPxPerKm = 160.0f;
+    if (std::hypot(bx - ax, by - ay) * st.cfg.uiScale > kFarPxPerKm) return;
+
+    const auto counts = st.districtCounts();
+    std::vector<int> order;
+    for (int d = 0; d < static_cast<int>(counts.size()); ++d) {
+        if (counts[d].total > 0 && (st.data.districtFilter < 0 || st.data.districtFilter == d)) order.push_back(d);
+    }
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return counts[a].left > counts[b].left; });
+    std::vector<D2D1_RECT_F> placed;
+    for (int d : order) {
+        const auto& district = st.data.districts[d];
+        float sx = 0.0f, sy = 0.0f;
+        if (!cam.projectWorldToDip(district.wx + st.cfg.offsetWx, district.wy + st.cfg.offsetWy, st.viewW, st.viewH, sx, sy)) continue;
+        const float half = std::clamp(static_cast<float>(district.wname.size()) * 3.6f + 10.0f, 34.0f, 90.0f);
+        const D2D1_RECT_F r = D2D1::RectF(sx - half, sy - 17.0f, sx + half, sy + 17.0f);
+        if (r.right < 0.0f || r.left > st.viewW || r.bottom < 0.0f || r.top > st.viewH) continue;
+        const bool taken = std::any_of(placed.begin(), placed.end(), [&](const D2D1_RECT_F& o) {
+            return r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top;
+        });
+        if (taken) continue;
+        placed.push_back(r);
+        ++st.districtNamesDrawn;
+        const bool done = counts[d].left == 0;
+        m_brush->SetColor(raw(0x0B101C, 0.88f));
+        dc->FillRoundedRectangle(D2D1::RoundedRect(r, 6.0f, 6.0f), m_brush.Get());
+        m_brush->SetColor(raw(0xFFFFFF, 1.0f));
+        dc->DrawText(district.wname.c_str(), static_cast<UINT32>(district.wname.size()), m_fontSmallCenter.Get(),
+                     D2D1::RectF(r.left, r.top + 1.0f, r.right, r.top + 17.0f), m_brush.Get());
+        const std::wstring share = percentText(st, static_cast<float>(counts[d].percent()), 0);
+        m_brush->SetColor(raw(done ? 0x38D9A9 : 0x38E8FF, 1.0f));
+        dc->DrawText(share.c_str(), static_cast<UINT32>(share.size()), m_fontSmallCenter.Get(),
+                     D2D1::RectF(r.left, r.top + 16.0f, r.right, r.bottom - 1.0f), m_brush.Get());
+    }
+}
+
 void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st, IconAtlasManager& icons,
                                      const PlayerTelemetry& /*tel*/) {
     // Estimate live zoom density in pixels per 100 world meters to auto-scale icon sizes gracefully
@@ -380,7 +425,7 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
         }
         for (int i : candidates) {
             const auto& m = ds.markers[i];
-            if (m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) continue;
+            if ((m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) || !st.data.inDistrict(m)) continue;
             bool coll = m.collectedCached;
             if (st.hidingCollected() && coll) continue;
 
@@ -407,6 +452,8 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
 
     if (st.cfg.source == MapSource::Gamersky || st.cfg.source == MapSource::Both) projectDataset(st.data.gamersky);
     if (st.cfg.source == MapSource::MapGenie || st.cfg.source == MapSource::Both) projectDataset(st.data.mapgenie);
+
+    renderDistrictNames(dc, st);
 
     // Draw Hovered marker & tooltip on top
     if (st.hoveredMarker.valid() && st.hoveredMarker != st.pinnedMarker) {
@@ -1090,8 +1137,28 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
             dc->FillRoundedRectangle(round(D2D1::RectF(x0, y, x0 + std::max(6.0f, (x1 - x0) * total / 100.0f), y + 6.0f), 3.0f), m_brush.Get());
         }
         y += 11.0f;
-        const std::wstring legend = tr(st, st.progressFocus >= 0 ? "progress.legend_focus" : "progress.legend");
-        m_brush->SetColor(st.progressFocus >= 0 ? rgba(0xFFAA3B, 1.0f) : rgba(0x9BB0CE, 0.95f));
+        const bool byDistrict = st.progressByDistrict && st.districtsAvailable();
+        if (!st.data.districts.empty()) {
+            const float half = (x1 - x0 - 5.0f) * 0.5f;
+            const auto view = [&](float left, int id, const char* key, bool on) {
+                const D2D1_RECT_F r = D2D1::RectF(left, y, left + half, y + 25.0f);
+                drawPillButton(dc, st, id, r, tr(st, key), on, ptIn(r, st.mouseX, st.mouseY), 0x38E8FF);
+            };
+            view(x0, BTN_PROGRESS_GOALS, "progress.by_goal", !st.progressByDistrict);
+            view(x0 + half + 5.0f, BTN_PROGRESS_DISTRICTS, "progress.by_district", st.progressByDistrict);
+            y += 31.0f;
+        }
+        if (byDistrict && st.data.districtFilter >= 0) {
+            const D2D1_RECT_F r = D2D1::RectF(x0, y, x1, y + 25.0f);
+            drawPillButton(dc, st, BTN_DISTRICT_TOUR, r,
+                           tr(st, "ui.district_tour") + std::wstring(L" : ") + st.data.districts[st.data.districtFilter].wname, false,
+                           ptIn(r, st.mouseX, st.mouseY), 0x9B7BFF);
+            y += 31.0f;
+        }
+        const std::wstring legend = tr(st, st.focusActive() ? "progress.legend_focus"
+                                           : byDistrict ? "progress.legend_district"
+                                           : st.progressByDistrict ? "input.progress_needs_mapgenie" : "progress.legend");
+        m_brush->SetColor(st.focusActive() ? rgba(0xFFAA3B, 1.0f) : rgba(0x9BB0CE, 0.95f));
         dc->DrawText(legend.c_str(), static_cast<UINT32>(legend.size()), m_fontSmall.Get(),
                      D2D1::RectF(x0, y, x1, y + 18.0f), m_brush.Get());
         y += 23.0f;
@@ -1109,6 +1176,8 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
 
     // Scrollable main list region
     st.rebuildMenuRows(tel);
+    const auto districtCounts = st.activeTab == MenuTab::Progress && st.progressByDistrict
+        ? st.districtCounts() : std::vector<OverlayAppState::DistrictCount>{};
     st.listRect = D2D1::RectF(st.menuRect.left + 6.0f, y, st.menuRect.right - 6.0f, footR.top - 6.0f);
     float listH = std::max(1.0f, st.listRect.bottom - st.listRect.top);
     float totalH = static_cast<float>(st.menuRows.size()) * kRowH;
@@ -1269,6 +1338,38 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 m_brush->SetColor(done ? rgba(0x38D9A9, 1.0f) : rgba(0x38E8FF, 0.85f));
                 dc->FillRectangle(D2D1::RectF(barL, rr.bottom - 4.0f, barL + (barR - barL) * share / 100.0f, rr.bottom - 2.0f), m_brush.Get());
             }
+        } else if (row.kind == MenuListRow::Kind::District) {
+            const auto count = districtCounts[row.progressIdx];
+            const bool done = count.left == 0;
+            const bool focused = st.data.districtFilter == row.progressIdx;
+            if (focused) {
+                m_brush->SetColor(rgba(0xFFAA3B, 0.20f));
+                dc->FillRoundedRectangle(round(rr, 5.0f), m_brush.Get());
+                m_brush->SetColor(rgba(0xFFAA3B, 0.95f));
+                dc->DrawRoundedRectangle(round(rr, 5.0f), m_brush.Get(), 1.2f);
+            }
+            if (!done) {  // a click shows what is left
+                m_brush->SetColor(focused ? rgba(0xFFAA3B, 1.0f) : rgba(0x38E8FF, 0.9f));
+                dc->DrawText(L"›", 1, m_fontBody.Get(), D2D1::RectF(rr.left + 3.0f, rr.top, rr.left + 12.0f, rr.bottom - 5.0f), m_brush.Get());
+            }
+            const std::wstring& name = st.data.districts[row.progressIdx].wname;
+            m_brush->SetColor(done ? rgba(0x38D9A9, 1.0f) : rgba(0xE8F1FF, 1.0f));
+            dc->DrawText(name.c_str(), static_cast<UINT32>(name.size()), m_fontSmall.Get(),
+                         D2D1::RectF(rr.left + 12.0f, rr.top, rr.right - 142.0f, rr.bottom - 3.0f), m_brush.Get());
+            const std::wstring share = percentText(st, static_cast<float>(count.percent()), 0);
+            dc->DrawText(share.c_str(), static_cast<UINT32>(share.size()), m_fontSmallCenter.Get(),
+                         D2D1::RectF(rr.right - 142.0f, rr.top, rr.right - 92.0f, rr.bottom - 3.0f), m_brush.Get());
+            wchar_t left[64] = L"✓";
+            if (!done) std::swprintf(left, 64, tr(st, "progress.left_d"), count.left);
+            m_brush->SetColor(done ? rgba(0x38D9A9, 1.0f) : rgba(0xC8D6EA, 1.0f));
+            dc->DrawText(left, static_cast<UINT32>(std::wcslen(left)), m_fontSmallCenter.Get(),
+                         D2D1::RectF(rr.right - 92.0f, rr.top, rr.right - 2.0f, rr.bottom - 3.0f), m_brush.Get());
+            const float barL = rr.left + 12.0f, barR = rr.right - 8.0f;
+            m_brush->SetColor(rgba(0x24314A, 1.0f));
+            dc->FillRectangle(D2D1::RectF(barL, rr.bottom - 4.0f, barR, rr.bottom - 2.0f), m_brush.Get());
+            m_brush->SetColor(done ? rgba(0x38D9A9, 1.0f) : rgba(0x38E8FF, 0.85f));
+            dc->FillRectangle(D2D1::RectF(barL, rr.bottom - 4.0f, barL + (barR - barL) * static_cast<float>(count.percent()) / 100.0f,
+                                          rr.bottom - 2.0f), m_brush.Get());
         } else if (row.kind == MenuListRow::Kind::SettingItem) {
             std::wstring name, val;
             bool on = false;
@@ -1309,6 +1410,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                     on = st.cfg.minimapSize == MinimapSize::Large;
                     val = tr(st, on ? "ui.minimap_size.large" : "ui.minimap_size.normal");
                     break;
+                case SET_SHOW_DISTRICTS:
+                    name = tr(st, "ui.show_districts");
+                    on = st.cfg.showDistricts; val = on ? tr(st, "ui.on_2") : tr(st, "ui.off"); break;
                 case SET_SEARCH_CIRCLE:
                     name = tr(st, "ui.search_circle");
                     on = st.cfg.searchCircleM > 0;
@@ -1734,7 +1838,7 @@ void UiRenderer::renderNearbyHud(ID2D1DeviceContext* dc, OverlayAppState& st, Ic
         ds.queryWorldRect(centerWx - 450.0, centerWy - 450.0, centerWx + 450.0, centerWy + 450.0, candidates);
         for (int i : candidates) {
             const auto& m = ds.markers[i];
-            if (m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) continue;
+            if ((m.catIndex >= 0 && !ds.categories[m.catIndex].enabled) || !st.data.inDistrict(m)) continue;
             if (m.collectedCached) continue;
             double wx = 0, wy = 0;
             st.markerWorldPos(m, wx, wy);
@@ -1795,8 +1899,7 @@ void UiRenderer::renderPadMenu(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
     // What is left: of the chosen category, or of all the categories shown
     int found = 0, total = 0;
     if (cat) {
-        found = cat->collectedCount;
-        total = cat->totalCount;
+        st.data.categoryCounts(st.padCatSource, st.padCat, found, total);
     } else {
         std::vector<MapDataStore::TrackerEntry> entries;
         st.data.trackerEntries(st.cfg.source, entries, found, total);
@@ -1833,9 +1936,10 @@ void UiRenderer::renderPadMenu(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
     const bool hasNearby = nearby[0] != L'\0';
     constexpr float kSectionH = 24.0f;
 
-    const float top = std::max(16.0f, st.viewH * 0.5f - 300.0f);
     const float h = kPad + 26.0f + 30.0f + (hasInfo ? 20.0f : 0.0f) + (hasNearby ? 20.0f : 0.0f) + kSectionH +
                     shown * (kLineH + kGap) + 42.0f + kPad;
+    // Higher up when it would go past the bottom (720 lines, or a large interface)
+    const float top = std::max(8.0f, std::min(std::max(16.0f, st.viewH * 0.5f - 300.0f), st.viewH - h - 8.0f));
     const D2D1_RECT_F r = D2D1::RectF(28.0f, top, 28.0f + kW, top + h);
     drawPanel(dc, r, 12.0f, 0.94f, 0xFF4DA6);
 
@@ -1900,9 +2004,22 @@ void UiRenderer::renderPadMenu(ID2D1DeviceContext* dc, OverlayAppState& st, Icon
                 label = tr(st, routing ? "pad.teleport_target" : "pad.teleport");
                 accent = 0xFF4DA6;
                 break;
+            case PadRow::District: {
+                std::wstring v = tr(st, "pad.all_districts");
+                if (const int d = st.data.districtFilter; d >= 0) {
+                    v = st.data.districts[d].wname + L"  " + percentText(st, static_cast<float>(st.districtCounts()[d].percent()), 0);
+                }
+                label = L"◀   " + std::wstring(tr(st, "pad.district")) + L" : " + v + L"   ▶";
+                accent = 0xFFAA3B;
+                break;
+            }
             case PadRow::Category: {
                 std::wstring name = cat ? cat->displayName() : std::wstring(tr(st, "pad.all_filters"));
-                if (cat) name += L"  " + std::to_wstring(cat->collectedCount) + L"/" + std::to_wstring(cat->totalCount);
+                if (cat) {
+                    int catFound = 0, catTotal = 0;
+                    st.data.categoryCounts(st.padCatSource, st.padCat, catFound, catTotal);
+                    name += L"  " + std::to_wstring(catFound) + L"/" + std::to_wstring(catTotal);
+                }
                 label = L"◀   " + name + L"   ▶";
                 accent = cat ? cat->rgb : 0x38E8FF;
                 break;

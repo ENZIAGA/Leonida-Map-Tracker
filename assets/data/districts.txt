@@ -1,0 +1,33 @@
+# Districts of the map, for the progress by district.
+# A line "<district> | <MapGenie place>, <MapGenie place>...": a marker belongs to the district of the nearest place.
+# MapGenie gives only the middle of its places, no borders: a marker put on the wrong side is set right with a line
+# "<marker id> = <district>", the id as in mapgenie.json (progress.json shows it as mg:<id>).
+Port Gellhorn | Port Gellhorn
+Gellhorn | Gellhorn, Gellhorn International Raceway, Leonida State Prison
+Crude Islands | Sandbars, Crude Islands, Wild Hog Point, Draper Island, Zephyr Islands
+Grayson | Grayson, Featherstone Islands, South West Lummox County, Manifest Canyon
+Bonanza | Bonanza, Saint Attaway Islands, Hyde Island, Moreau, MacAlister Gold Mine, Frampton Islands
+Kalaga | Kalaga National Park, Dawson Dam, Lummox County, North Kelly County
+Millport | Millport, Tallaloko, East Lummox County, North Leonard County
+Waning Sands | Waning Sands, Vinewood Beach, Sharktooth Island, Blackrock Beach, Richard Barebone National Park, Little Hardin Island, Mount Hailes Country Club
+Ambrosia | Ambrosia, Leonard County
+Kelly County | Kelly County, Frogswater, Thrillbilly Mud Club
+Emerald Springs | Emerald Springs, Buckskin Swamp, Leonida
+Capri | Capri, Belpoint, South Kelly County
+Belville | Belville, South Leonard County
+Vice Beach | Ocean Beach, Washington Beach, Vice Beach, Oldby Island, Washington Island
+Leaf Links | Flamingo Island, Atlantic Island, Leaf Links
+Starfish Island | Rialto Islands, Vespucci Island, Casanova Island, Salton Memorial Island, Catalan Island, Starfish Island, Waxman Island, Penmarch Isle
+Downtown | Downtown, Port VC, Panos Plaza, Bayside, Vice-Dale County
+Stockyard | Stockyard, Decor District
+Little Cuba | Little Cuba, Salton
+Rockridge | Rockridge, La Perle, Crosstown, Vice City
+Balsero | Balsero
+VCIA | VCIA, VCIA Runway 1, VCIA Runway 2, VCIA Terminals
+Tequesta | Tequesta, Tequesta Retreat, Peacock Bay, Peacock Estates, Catalan Key
+Gloriana Key | Gloriana Key, Dalton Island
+Southside | Southside, Bluegrass, South Vice Dale County
+Hamlet | Hamlet, Boone Speedway, Tortoise Head Power Plant
+Grassrivers | Grassrivers, Big Pine, Watson Bay, Pelican Valley, Mariana County, North Mariana County, Breakwater Quarry, West Vice-Dale County, Bobcat Key
+Key Lento | Key Lento, Corsair Key, Shoeless Keys
+Riquezas Keys | Maroon Key, Abismo Key, Permit Keys, Southwind, Mile Zero Air Station, Riquezas Keys

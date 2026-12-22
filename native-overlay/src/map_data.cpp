@@ -1,4 +1,5 @@
 #include "map_data.h"
+#include "game_progress.h"
 #include "search_circle.h"
 #include "json_mini.h"
 #include "safe_file.h"
@@ -131,6 +132,8 @@ bool Dataset::loadFromJson(const std::filesystem::path& path, MapSource src, con
             r.wname = MapDataStore::utf8ToWide(r.name);
             r.tx = jr.getNumber("tx");
             r.ty = jr.getNumber("ty");
+            r.wx = jr.getNumber("wx");
+            r.wy = jr.getNumber("wy");
             regions.push_back(std::move(r));
         }
     }
@@ -382,11 +385,118 @@ bool MapDataStore::loadAll(const std::filesystem::path& baseDir) {
     bool ok1 = gamersky.loadFromJson(baseDir / "data" / "gamersky.json", MapSource::Gamersky, progress);
     bool ok2 = mapgenie.loadFromJson(baseDir / "data" / "mapgenie.json", MapSource::MapGenie, progress);
     vh::log("Own icons: %d categories", loadOwnIcons(baseDir / "data" / "arcade_icons.txt"));
+    if (!loadDistricts(baseDir / "data" / "districts.txt")) vh::log("Districts: none, no progress by district");
     filtersPath = baseDir / "filters.txt";
     if (loadFilters(filtersPath)) vh::log("Filters restored from filters.txt");
     presetsPath = baseDir / "presets.txt";
     if (loadPresets(presetsPath)) vh::log("Filter presets: %zu read from presets.txt", presets.size());
     return ok1 || ok2;
+}
+
+bool MapDataStore::loadDistricts(const std::filesystem::path& path) {
+    districts.clear();
+    districtFilter = -1;
+    for (auto& m : mapgenie.markers) m.district = -1;
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return false;
+
+    const auto trimmed = [](std::string s) {
+        const char* blanks = " \t\r";
+        const size_t a = s.find_first_not_of(blanks);
+        return a == std::string::npos ? std::string() : s.substr(a, s.find_last_not_of(blanks) - a + 1);
+    };
+    std::map<std::string, int> districtOfPlace;
+    std::map<std::string, std::string> moved;  // marker id -> district
+    std::string line;
+    bool first = true;
+    while (std::getline(in, line)) {
+        if (first && line.rfind("\xEF\xBB\xBF", 0) == 0) line.erase(0, 3);
+        first = false;
+        line = trimmed(line);
+        if (line.empty() || line[0] == '#') continue;
+        if (const size_t bar = line.find('|'); bar != std::string::npos) {
+            District d;
+            d.name = trimmed(line.substr(0, bar));
+            if (d.name.empty()) continue;
+            d.wname = utf8ToWide(d.name);
+            const int index = static_cast<int>(districts.size());
+            std::istringstream places(line.substr(bar + 1));
+            for (std::string place; std::getline(places, place, ',');) {
+                place = trimmed(place);
+                if (!place.empty() && !districtOfPlace.emplace(place, index).second) {
+                    vh::log("Districts: %s is in two districts, the first one is kept", place.c_str());
+                }
+            }
+            districts.push_back(std::move(d));
+        } else if (const size_t eq = line.find('='); eq != std::string::npos) {
+            moved[trimmed(line.substr(0, eq))] = trimmed(line.substr(eq + 1));
+        }
+    }
+
+    struct Place { double wx, wy; int district; };
+    std::vector<Place> places;
+    for (const auto& r : mapgenie.regions) {
+        if (const auto it = districtOfPlace.find(r.name); it != districtOfPlace.end()) places.push_back({r.wx, r.wy, it->second});
+    }
+    if (places.empty()) {
+        districts.clear();
+        return false;
+    }
+    std::vector<bool> counted(mapgenie.categories.size(), false);
+    for (const auto& l : progressLines()) {
+        for (int id : l.categories) {
+            if (const auto it = mapgenie.catIdToIndex.find(id); it != mapgenie.catIdToIndex.end()) counted[it->second] = true;
+        }
+    }
+    int markers = 0;
+    for (int i = 0; i < static_cast<int>(mapgenie.markers.size()); ++i) {
+        Marker& m = mapgenie.markers[i];
+        if (m.catIndex < 0 || !counted[m.catIndex]) continue;
+        const auto nearest = std::min_element(places.begin(), places.end(), [&](const Place& a, const Place& b) {
+            return std::hypot(a.wx - m.wx, a.wy - m.wy) < std::hypot(b.wx - m.wx, b.wy - m.wy);
+        });
+        m.district = nearest->district;
+        if (const auto it = moved.find(std::to_string(m.id)); it != moved.end()) {
+            const auto to = std::find_if(districts.begin(), districts.end(), [&](const District& d) { return d.name == it->second; });
+            if (to != districts.end()) m.district = static_cast<int>(to - districts.begin());
+            else vh::log("Districts: marker %s is sent to an unknown district, %s", it->first.c_str(), it->second.c_str());
+        }
+        districts[m.district].markers.push_back(i);
+        ++markers;
+    }
+    for (auto& d : districts) {
+        if (d.markers.empty()) continue;
+        // The median, not the mean: a marker far out at sea does not pull the name with it
+        std::vector<double> xs, ys;
+        for (int i : d.markers) {
+            xs.push_back(mapgenie.markers[i].wx);
+            ys.push_back(mapgenie.markers[i].wy);
+        }
+        const auto mid = static_cast<std::ptrdiff_t>(xs.size() / 2);
+        std::nth_element(xs.begin(), xs.begin() + mid, xs.end());
+        std::nth_element(ys.begin(), ys.begin() + mid, ys.end());
+        d.wx = xs[mid];
+        d.wy = ys[mid];
+    }
+    vh::log("Districts: %zu, %d markers", districts.size(), markers);
+    return true;
+}
+
+void MapDataStore::categoryCounts(MapSource source, int catIndex, int& outCollected, int& outTotal) const {
+    const Dataset& ds = datasetFor(source);
+    outCollected = outTotal = 0;
+    if (catIndex < 0 || catIndex >= static_cast<int>(ds.categories.size())) return;
+    if (districtFilter < 0 || districtFilter >= static_cast<int>(districts.size())) {
+        outCollected = ds.categories[catIndex].collectedCount;
+        outTotal = ds.categories[catIndex].totalCount;
+        return;
+    }
+    if (source != MapSource::MapGenie) return;
+    for (int i : districts[districtFilter].markers) {
+        if (ds.markers[i].catIndex != catIndex) continue;
+        ++outTotal;
+        outCollected += ds.markers[i].collectedCached ? 1 : 0;
+    }
 }
 
 namespace {
@@ -732,8 +842,7 @@ void MapDataStore::nearestUncollected(MapSource activeSource, double wx, double 
         ds->queryWorldRect(wx - maxDist, wy - maxDist, wx + maxDist, wy + maxDist, candidates);
         for (int idx : candidates) {
             const Marker& m = ds->markers[idx];
-            if (m.catIndex < 0 || m.catIndex >= static_cast<int>(ds->categories.size())) continue;
-            if (!ds->categories[m.catIndex].enabled || m.collectedCached) continue;
+            if (m.collectedCached || !shown(*ds, m)) continue;
             double sx = 0.0, sy = 0.0;
             shownPos(m, sx, sy);
             const double dist = std::hypot(sx - wx, sy - wy);
@@ -765,7 +874,7 @@ MarkerRef MapDataStore::nearestUncollectedRef(MapSource activeSource, double wx,
         for (int idx = 0; idx < static_cast<int>(ds->markers.size()); ++idx) {
             const Marker& m = ds->markers[idx];
             if (m.collectedCached || m.catIndex < 0 || m.catIndex >= static_cast<int>(ds->categories.size())) continue;
-            if (onlyCat >= 0 ? m.catIndex != onlyCat : !ds->categories[m.catIndex].enabled) continue;
+            if (onlyCat >= 0 ? m.catIndex != onlyCat || !inDistrict(m) : !shown(*ds, m)) continue;
             const MarkerRef ref{ds->source, idx};
             if (ref == skip) continue;
             double sx = m.wx, sy = m.wy;
@@ -791,7 +900,7 @@ void MapDataStore::uncollectedRefs(MapSource activeSource, MapSource onlySource,
         for (int idx = 0; idx < static_cast<int>(ds->markers.size()); ++idx) {
             const Marker& m = ds->markers[idx];
             if (m.collectedCached || m.catIndex < 0 || m.catIndex >= static_cast<int>(ds->categories.size())) continue;
-            if (onlyCat >= 0 ? m.catIndex != onlyCat : !ds->categories[m.catIndex].enabled) continue;
+            if (onlyCat >= 0 ? m.catIndex != onlyCat || !inDistrict(m) : !shown(*ds, m)) continue;
             out.push_back({ds->source, idx});
         }
     }
@@ -940,10 +1049,12 @@ void MapDataStore::trackerEntries(MapSource activeSource, std::vector<TrackerEnt
                 const auto& c = ds.categories[ci];
                 if (!c.enabled || c.totalCount <= 0) continue;
                 if (e.catIdx < 0) e.catIdx = ci;
-                e.total += c.totalCount;
-                e.collected += std::min(c.collectedCount, c.totalCount);
+                int found = 0, total = 0;
+                categoryCounts(ds.source, ci, found, total);
+                e.total += total;
+                e.collected += std::min(found, total);
             }
-            if (e.catIdx < 0) continue;
+            if (e.catIdx < 0 || e.total == 0) continue;
             out.push_back(e);
             outTotal += e.total;
             outCollected += e.collected;

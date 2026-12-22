@@ -316,4 +316,13 @@ const UiStringDef kUiStrings[] = {
     {"pad.keyboard", L"Keyboard: %ls opens the mod's full menu"},
     {"pad.teleport", L"⚡ Teleport to the nearest"},
     {"pad.teleport_target", L"⚡ Teleport to the route's item"},
+    {"progress.by_goal", L"By goal"},
+    {"progress.by_district", L"By district"},
+    {"progress.legend_district", L"What is on the map only, not the story or money."},
+    {"progress.left_d", L"%d left"},
+    {"ui.district_tour", L"⟳ Tour"},
+    {"ui.show_districts", L"Districts on the map"},
+    {"input.district_done", L"Nothing left to find in this district"},
+    {"pad.district", L"District"},
+    {"pad.all_districts", L"All"},
 };
