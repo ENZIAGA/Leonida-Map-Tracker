@@ -13,6 +13,10 @@ public:
     // Nothing is presented while the map is still, so a lost graphics device would go unseen and the
     // pins stay gone until the next move: drawn again now and then, whatever happens
     static constexpr double kSafetySec = 5.0;
+    // While playing, the minimap's place is smoothed anew at every turn of the loop: nothing was ever the same
+    // and the window was drawn 138 times a second over a game at 31 (measured), which cost the game 11 % of its
+    // frames. What only moves is drawn at most 20 times a second.
+    static constexpr double kMovingSec = 0.05;
 
     bool needed(double nowSec, const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
         // While playing too only what changes is drawn: the minimap keeps the window shown (#10)
@@ -25,6 +29,7 @@ public:
         // the input update runs before this call, so moving onto an icon still
         // redraws in the same iteration.
         if (!live && m_valid && now == m_last && nowSec - m_drawnSec < kSafetySec) return false;
+        if (!live && m_valid && nowSec - m_drawnSec < kMovingSec && onlyMoved(now)) return false;
         m_valid = !live;  // after a live picture, the next still one is drawn at least once
         m_last = std::move(now);
         m_drawnSec = nowSec;
@@ -78,6 +83,17 @@ private:
                    district == o.district && districtNames == o.districtNames && gameShare == o.gameShare;
         }
     };
+
+    // While playing, nothing but the player's place and the minimap's is not as it was drawn
+    bool onlyMoved(const Picture& now) const {
+        if (now.mapActive || m_last.mapActive) return false;
+        Picture still = now;
+        still.playerX = m_last.playerX;
+        still.playerY = m_last.playerY;
+        still.playerZ = m_last.playerZ;
+        if (now.minimap.active == m_last.minimap.active) still.minimap = m_last.minimap;
+        return still == m_last;
+    }
 
     static Picture picture(const OverlayAppState& st, const PlayerTelemetry& tel, int viewW, int viewH) {
         Picture p;

@@ -4360,6 +4360,7 @@ int main(int argc, char** argv) {
         };
         for (const auto& [what, change] : playing) {
             change();
+            now += 0.06;  // what only moves waits its turn
             const bool first = ask(), second = ask();
             if (!first || second) std::fprintf(stderr, "redraw while playing: %s\n", what);
             CHECK(first && !second);
@@ -4370,6 +4371,48 @@ int main(int argc, char** argv) {
         CHECK(ask() && !ask());
         tel.idleCam = false;
         st.gamePaused = false;
+
+        // The player and the minimap move all the time: 20 pictures a second at most, and the last place drawn in
+        // the end; any other change does not wait
+        {
+            now += 1.0;
+            ask();
+            int drawn = 0;
+            const double start = now;
+            while (now < start + 1.0) {
+                tel.wx += 0.1;
+                st.minimapSnap.fullComposite.c[3][1] += 0.1f;
+                drawn += ask() ? 1 : 0;
+            }
+            CHECK(drawn >= 18 && drawn <= 21);
+            now += 0.06;
+            tel.wx += 1.0;
+            CHECK(ask() && !ask());
+            tel.wx += 1.0;
+            CHECK(!ask());
+            ++cat.collectedCount;
+            CHECK(ask() && !ask());
+            --cat.collectedCount;
+            CHECK(ask() && !ask());
+            tel.wx += 1.0;
+            CHECK(!ask());
+            now += 0.06;
+            CHECK(ask() && !ask());
+            tel.wx += 1.0;
+            CHECK(!ask());
+            tel.idleCam = !tel.idleCam;  // the HUD goes: the icons at once too
+            CHECK(ask() && !ask());
+            tel.idleCam = !tel.idleCam;
+            CHECK(ask() && !ask());
+            st.nativeMap.active = true;  // on the map every move is drawn
+            CHECK(ask() && !ask());
+            for (int i = 0; i < 5; ++i) {
+                st.nativeMap.fullComposite.c[3][0] += 0.5f;
+                CHECK(ask() && !ask());
+            }
+            st.nativeMap.active = false;
+            CHECK(ask() && !ask());
+        }
 
         // No marker near enough for the minimap, and no list of what is near: the mod draws nothing while
         // playing, so a player who moves or turns the camera does not have the overlay drawn again
@@ -4388,14 +4431,17 @@ int main(int argc, char** argv) {
         st.cfg.showNearbyHud = true;  // the list of what is near follows the player
         CHECK(ask() && !ask());
         tel.wx += 3.0;
+        now += 0.06;
         CHECK(ask() && !ask());
         st.cfg.showNearbyHud = false;
         CHECK(ask() && !ask());
         st.minimapNear = true;  // a marker comes near: drawn again, and at every move from then on
         CHECK(ask() && !ask());
         tel.wx += 3.0;
+        now += 0.06;
         CHECK(ask() && !ask());
         st.minimapSnap.hudX += 0.001f;
+        now += 0.06;
         CHECK(ask() && !ask());
         st.nativeMap.active = true;  // on the map the player's place is on the cards, whatever the minimap has
         st.minimapNear = false;
