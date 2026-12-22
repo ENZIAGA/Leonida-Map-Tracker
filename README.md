@@ -304,7 +304,7 @@ Tout se règle dans le menu (`N`, onglet Réglages). Les réglages sont enregist
 | Délai de synchronisation automatique, délai fixe | `auto_sync`, `sync_delay_ms` | `1` / `0` ; ms de -50 à 150, `40` par défaut ; sur la carte `[` `]` |
 | Touches | `menu_key`, `overlay_toggle_key`, `quick_collect_key`, `quick_teleport_key`, `quick_source_key` | `N`, `O`, `C`, `G`, `TAB` par défaut ; `none` pour aucune |
 | Quartiers sur la carte | `show_districts` | `1` (par défaut) / `0` |
-| *(fichier seulement)* image copiée dans la fenêtre, comme sous Wine | `overlay_copy` | `1` / `0` (par défaut) |
+| *(fichier seulement)* image copiée dans la fenêtre, comme sous Wine | `overlay_copy` | `1` toujours / `0` jamais pour ReShade ; sans la ligne (par défaut), seulement avec ReShade |
 
 Les icônes de la mini-carte se changent dans `LeonidaMap\data\minimap_icons.txt`, une ligne par famille.
 

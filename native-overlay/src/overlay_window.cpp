@@ -1,4 +1,5 @@
 #include "overlay_window.h"
+#include "reshade.h"
 #include "game_build.h"
 #include "collect_notice.h"
 #include "setup_guide.h"
@@ -164,7 +165,15 @@ bool OverlayWindow::createOverlayHwnd() {
     return m_hwnd != nullptr;
 }
 
+bool OverlayWindow::copyAsked() {
+    const int asked = m_state.cfg.overlayCopy;
+    if (!copyWanted(asked, asked < 0 && reshadeLoaded())) return false;
+    vh::log("Overlay: the picture is copied to the window (%s)", asked > 0 ? "overlay_copy=1" : "ReShade is loaded; overlay_copy=0 in the .ini refuses it");
+    return true;
+}
+
 bool OverlayWindow::initGraphics(int width, int height) {
+    if (!m_copyMode && copyAsked() && !switchToCopyMode()) return false;  // ReShade came after the start
     if (createGraphics(width, height)) return m_graphicsSeen = true;
     releaseGraphics();  // nothing half made is ever drawn with
     if (!m_copyMode && m_compositionMissing) {
@@ -579,7 +588,7 @@ void OverlayWindow::threadMain() {
         return;
     }
 
-    m_copyMode = m_state.cfg.overlayCopy;  // forced by the .ini, to try that mode on Windows
+    m_copyMode = copyAsked();
     if (!createOverlayHwnd()) {
         CoUninitialize();
         return;

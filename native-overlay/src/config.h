@@ -94,7 +94,7 @@ struct Config {
     static constexpr int kCursorProbeMax = 2;
 #endif
     int cursorProbe = 0;
-    bool overlayCopy = false;  // picture copied to the window (as under Wine), to try that mode on Windows
+    int overlayCopy = -1;  // picture copied to the window (as under Wine): 1 always, 0 not for ReShade, -1 the mod decides (reshade.h)
     bool statProbe = false;  // research: read the statistics of data/stat_probe.txt once, results to stat_probe_results.txt
     bool minimapBlipCatalog = false;  // research: show the candidates of data/minimap_catalog.txt around the player once
     float trackerX         = -1.0f;  // free position in DIPs after a mouse drag; negative = use trackerCorner

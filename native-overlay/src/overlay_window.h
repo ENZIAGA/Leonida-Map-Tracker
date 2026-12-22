@@ -48,6 +48,7 @@ private:
     HWND findGameWindow() const;
     void syncToGameWindow();
     void setMenuMode(bool open);
+    bool copyAsked();  // by the .ini, or for ReShade
     // DPI the picture is drawn at: the window's, times the size of the interface chosen in the menu
     float uiDpi() const { return m_dpi * std::clamp(m_state.cfg.uiScale, 0.5f, 2.0f); }
     bool graphicsReady() const { return m_d2dCtx && (m_swapChain || m_copyTexture); }

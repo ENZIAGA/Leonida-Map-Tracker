@@ -35,6 +35,7 @@
 #include "../src/tile_manager.h"
 #include "../src/collect_notice.h"
 #include "../src/overlay_style.h"
+#include "../src/reshade.h"
 #include "../src/pin_sprites.h"
 #include "../src/redraw_gate.h"
 #include "../src/safe_file.h"
@@ -220,6 +221,22 @@ int main(int argc, char** argv) {
     // 1. Config INI, ui_language & sync_delay_ms round-trip tests (pure KB/M, no gamepad)
     lmap::Config cfg;
     cfg.parseKeys();
+    {
+        // The copied picture: asked in the .ini, refused there, or left to the mod, which takes it with ReShade (#21)
+        using lmap::copyWanted;
+        CHECK(!copyWanted(-1, false) && copyWanted(-1, true) && !copyWanted(0, true) && copyWanted(1, false) && copyWanted(1, true));
+        CHECK(lmap::loadedModuleExports("CreateFileW") && !lmap::loadedModuleExports("no_such_export") && !lmap::reshadeLoaded());
+        lmap::Config copy;
+        CHECK(copy.overlayCopy == -1 && copy.save(tmpIni));
+        lmap::Config left;
+        CHECK(left.load(tmpIni) && left.overlayCopy == -1);  // not written: still left to the mod
+        for (int asked : {0, 1}) {
+            copy.overlayCopy = asked;
+            CHECK(copy.save(tmpIni));
+            lmap::Config again;
+            CHECK(again.load(tmpIni) && again.overlayCopy == asked);
+        }
+    }
     CHECK(cfg.menuKey == 'N');
     CHECK(cfg.overlayToggleKey == 'O');
     CHECK(cfg.quickCollectKey == 'C');
