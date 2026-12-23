@@ -154,7 +154,7 @@ Laufen die Symbole beim Verschieben der Karte voraus oder hinterher? Dann probie
 Je nach Art sagt das Spiel genau, welches Objekt du gefunden hast, nur dass es eines war, oder gar nichts. Kurz gesagt:
 
 - **Von selbst, auch Funde vor der Mod:** Sammelkarten, Flamingos, Buchtausch, Dublonen, einzigartige Waffen, illegale Operationen, Stunts, Überfälle, Drohnen, Rennherausforderungen, Schießstände.
-- **Von selbst, aber erst ab jetzt:** Magazine, Bücher und Comics, Streetart, Uhren, Meteoriten, Basejumps, Meditation, abschleppbare Geldautomaten, Labore.
+- **Von selbst, aber erst ab jetzt:** Magazine, Bücher und Comics, Streetart, Uhren, Meteoriten, Basejumps, Meditation, abschleppbare Geldautomaten, Labore, außergewöhnliche Fahrzeuge (beim Scannen).
 - **Von Hand:** normale Geldautomaten, Kontakte, außergewöhnliche Fahrzeuge und der Rest.
 
 Die Ausnahmen stehen in der Tabelle.
@@ -180,6 +180,7 @@ Die Ausnahmen stehen in der Tabelle.
 | Rennen (40) | ✅ eine ganze Strecke auf einmal, wenn alle ihre Rennen gewonnen sind | ✅ eine ganze Strecke auf einmal |
 | Abschleppbare Geldautomaten (127) | ✋ von Hand | ✅ der, den du gerade herausgerissen hast |
 | Labore (20) | ✋ von Hand | ✅ das gerade erledigte, wenn du vor Ort bist |
+| Außergewöhnliche Fahrzeuge (237) | ✋ von Hand: das Spiel nennt nur ihre Anzahl | ✅ das gerade gescannte |
 | Normale Geldautomaten, Kontakte | ✋ von Hand | ✋ von Hand |
 | Außergewöhnliche Fahrzeuge, der Rest | ✋ von Hand | ✋ von Hand |
 

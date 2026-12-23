@@ -154,7 +154,7 @@ Le icone anticipano o restano indietro quando sposti la mappa? Allora prova la s
 A seconda del tipo, il gioco dice esattamente quale oggetto hai trovato, solo che ne hai trovato uno, oppure niente. In breve:
 
 - **Da solo, anche quello trovato prima della mod:** carte collezionabili, fenicotteri, scambio libri, dobloni, armi uniche, operazioni illegali, acrobazie, rapine, droni, sfide di corsa, poligoni di tiro.
-- **Da solo, ma solo da adesso:** riviste, libri e fumetti, street art, orologi, meteoriti, base jump, meditazione, bancomat da sradicare, laboratori.
+- **Da solo, ma solo da adesso:** riviste, libri e fumetti, street art, orologi, meteoriti, base jump, meditazione, bancomat da sradicare, laboratori, veicoli speciali (alla scansione).
 - **A mano:** bancomat normali, contatti, veicoli eccezionali e il resto.
 
 Le eccezioni sono nella tabella.
@@ -180,6 +180,7 @@ Le eccezioni sono nella tabella.
 | Gare (40) | ✅ un intero circuito alla volta, quando tutte le sue gare sono vinte | ✅ un intero circuito alla volta |
 | Bancomat da sradicare (127) | ✋ a mano | ✅ quello che hai appena strappato |
 | Laboratori (20) | ✋ a mano | ✅ quello appena completato, se sei sul posto |
+| Veicoli speciali (237) | ✋ a mano: il gioco ne dà solo il numero | ✅ quello che hai appena scansionato |
 | Bancomat normali, contatti | ✋ a mano | ✋ a mano |
 | Veicoli eccezionali, il resto | ✋ a mano | ✋ a mano |
 

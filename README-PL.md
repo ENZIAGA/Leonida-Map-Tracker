@@ -154,7 +154,7 @@ Ikony wyprzedzają mapę albo za nią nie nadążają, gdy ją przesuwasz? Spró
 W zależności od rodzaju gra mówi dokładnie, który obiekt znalazłeś, tylko że jakiś znalazłeś, albo nic. W skrócie:
 
 - **Samo, także znaleziska sprzed moda:** karty kolekcjonerskie, flamingi, wymiana książek, dublony, unikalna broń, nielegalne operacje, akrobacje, napady, drony, wyzwania wyścigowe, strzelnice.
-- **Samo, ale dopiero od teraz:** magazyny, książki i komiksy, street art, zegarki, meteoryty, skoki base, medytacja, bankomaty do wyrwania, laboratoria.
+- **Samo, ale dopiero od teraz:** magazyny, książki i komiksy, street art, zegarki, meteoryty, skoki base, medytacja, bankomaty do wyrwania, laboratoria, wyjątkowe pojazdy (przy skanowaniu).
 - **Ręcznie:** zwykłe bankomaty, kontakty, nietypowe pojazdy i reszta.
 
 Wyjątki są w tabeli.
@@ -180,6 +180,7 @@ Wyjątki są w tabeli.
 | Wyścigi (40) | ✅ cała trasa naraz, gdy wszystkie jej wyścigi są wygrane | ✅ cała trasa naraz |
 | Bankomaty do wyrwania (127) | ✋ ręcznie | ✅ ten, który właśnie wyrwałeś |
 | Laboratoria (20) | ✋ ręcznie | ✅ to właśnie zaliczone, gdy jesteś na miejscu |
+| Wyjątkowe pojazdy (237) | ✋ ręcznie: gra podaje tylko ich liczbę | ✅ ten, który właśnie zeskanowałeś |
 | Zwykłe bankomaty, kontakty | ✋ ręcznie | ✋ ręcznie |
 | Nietypowe pojazdy, reszta | ✋ ręcznie | ✋ ręcznie |
 

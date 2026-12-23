@@ -154,7 +154,7 @@ Abre el mapa y pulsa `N`. En los ajustes, en «Idioma / Language», elige **Espa
 Según el tipo, el juego dice exactamente qué objeto has encontrado, solo que has encontrado uno, o nada. En resumen:
 
 - **Solo, también lo encontrado antes del mod:** tarjetas coleccionables, flamencos, intercambio de libros, doblones, armas únicas, operaciones ilegales, acrobacias, atracos, drones, desafíos de carreras, galerías de tiro.
-- **Solo, pero a partir de ahora:** revistas, libros y cómics, arte urbano, relojes, meteoritos, saltos BASE, meditación, cajeros arrancables, laboratorios.
+- **Solo, pero a partir de ahora:** revistas, libros y cómics, arte urbano, relojes, meteoritos, saltos BASE, meditación, cajeros arrancables, laboratorios, vehículos destacados (al escanearlos).
 - **A mano:** cajeros normales, contactos, vehículos excepcionales y el resto.
 
 Las excepciones están en la tabla.
@@ -180,6 +180,7 @@ Las excepciones están en la tabla.
 | Carreras (40) | ✅ un circuito entero de una vez, cuando se han ganado todas sus carreras | ✅ un circuito entero de una vez |
 | Cajeros arrancables (127) | ✋ a mano | ✅ el que acabas de arrancar |
 | Laboratorios (20) | ✋ a mano | ✅ el que acabas de completar, si estás allí |
+| Vehículos destacados (237) | ✋ a mano: el juego solo da su número | ✅ el que acabas de escanear |
 | Cajeros normales, contactos | ✋ a mano | ✋ a mano |
 | Vehículos excepcionales, el resto | ✋ a mano | ✋ a mano |
 

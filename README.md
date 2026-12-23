@@ -229,7 +229,7 @@ Le mod demande au jeu lui-même ce que vous avez trouvé, sans autre plugin. Ce 
 Selon la famille, le jeu dit quel objet est trouvé, seulement qu'un objet l'a été, ou rien du tout. Le comportement dépend donc de la famille. En bref :
 
 - **Tout seul, même ce que vous aviez trouvé avant le mod** : cartes, flamants, boîtes à livres, doublons, armes uniques, opérations illégales, cascades, braquages, drones, défis de course, stands de tir.
-- **Tout seul, mais seulement à partir de maintenant** : magazines, livres et BD, art urbain, montres, météorites, base jumps, méditation, distributeurs remorquables, labos.
+- **Tout seul, mais seulement à partir de maintenant** : magazines, livres et BD, art urbain, montres, météorites, base jumps, méditation, distributeurs remorquables, labos, véhicules remarquables (au scan).
 - **À la main** : distributeurs ordinaires, contacts, véhicules remarquables et le reste.
 
 Il y a des exceptions, données dans le tableau.
@@ -255,6 +255,7 @@ Il y a des exceptions, données dans le tableau.
 | Courses (40) | ✅ par circuit entier, quand toutes ses courses sont gagnées | ✅ par circuit entier |
 | Distributeurs remorquables (127) | ✋ à la main | ✅ celui que vous venez d'arracher |
 | Labos (20) | ✋ à la main | ✅ celui que vous venez de terminer, si vous êtes sur place |
+| Véhicules remarquables (237) | ✋ à la main : le jeu ne donne que leur nombre | ✅ celui que vous venez de scanner |
 | Distributeurs ordinaires, contacts | ✋ à la main | ✋ à la main |
 | Véhicules remarquables, le reste | ✋ à la main | ✋ à la main |
 
@@ -465,7 +466,7 @@ If the icons lag behind or run ahead while the map moves, try **Automatic Sync D
 Depending on the family, the game says which item was found, only that one was, or nothing at all. In short:
 
 - **By itself, even what you found before the mod**: cards, flamingos, book swaps, doubloons, unique weapons, illegal operations, stunts, robberies, drones, race challenges, shooting ranges.
-- **By itself, but only from now on**: magazines, books and comics, street art, watches, meteorites, base jumps, meditation, towable ATMs, labs.
+- **By itself, but only from now on**: magazines, books and comics, street art, watches, meteorites, base jumps, meditation, towable ATMs, labs, standout vehicles (when scanned).
 - **By hand**: ordinary ATMs, contacts, standout vehicles and the rest.
 
 There are exceptions, given in the table.
@@ -491,6 +492,7 @@ There are exceptions, given in the table.
 | Races (40) | ✅ a whole circuit at once, when all its races are won | ✅ a whole circuit at once |
 | Towable ATMs (127) | ✋ by hand | ✅ the one you have just pulled out |
 | Labs (20) | ✋ by hand | ✅ the one you have just finished, if you are on the spot |
+| Standout vehicles (237) | ✋ by hand: the game only gives their number | ✅ the one you have just scanned |
 | Ordinary ATMs, contacts | ✋ by hand | ✋ by hand |
 | Standout vehicles, the rest | ✋ by hand | ✋ by hand |
 

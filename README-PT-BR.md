@@ -154,7 +154,7 @@ Os ícones ficam adiantados ou atrasados quando o mapa se move? Então experimen
 Dependendo do tipo, o jogo diz exatamente qual item você encontrou, só que encontrou um, ou nada. Resumindo:
 
 - **Sozinho, inclusive o que você achou antes do mod:** cartas colecionáveis, flamingos, trocas de livros, dobrões, armas únicas, operações ilegais, acrobacias, assaltos, drones, desafios de corrida, estandes de tiro.
-- **Sozinho, mas só daqui para frente:** revistas, livros e quadrinhos, arte de rua, relógios, meteoritos, saltos de base, meditação, caixas eletrônicos rebocáveis, laboratórios.
+- **Sozinho, mas só daqui para frente:** revistas, livros e quadrinhos, arte de rua, relógios, meteoritos, saltos de base, meditação, caixas eletrônicos rebocáveis, laboratórios, veículos de destaque (ao escanear).
 - **À mão:** caixas eletrônicos comuns, contatos, veículos excepcionais e o resto.
 
 As exceções estão na tabela.
@@ -180,6 +180,7 @@ As exceções estão na tabela.
 | Corridas (40) | ✅ um circuito inteiro de uma vez, quando todas as suas corridas foram vencidas | ✅ um circuito inteiro de uma vez |
 | Caixas eletrônicos rebocáveis (127) | ✋ à mão | ✅ o que você acabou de arrancar |
 | Laboratórios (20) | ✋ à mão | ✅ o que acabou de ser concluído, se você estiver no local |
+| Veículos de destaque (237) | ✋ à mão: o jogo só informa quantos são | ✅ o que você acabou de escanear |
 | Caixas eletrônicos comuns, contatos | ✋ à mão | ✋ à mão |
 | Veículos excepcionais, o resto | ✋ à mão | ✋ à mão |
 
