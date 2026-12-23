@@ -99,6 +99,10 @@ bool gameStatOf(const GameItem& item, GameStat& out) {
             stat.base = item.hash;
             stat.qualifier = 0;
             break;
+        case 'u':  // studied.vehicles less studied.<base models>
+            stat.base = joaat("studied");
+            stat.lessQualifier = kStudiedBaseModels;
+            break;
         case 'v':
             stat.base = joaat("uniqueraceswon");
             stat.minimum = item.statMinimum;

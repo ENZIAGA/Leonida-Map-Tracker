@@ -457,7 +457,8 @@ void scriptLoop() {
         char kind = 't';
         lmap::GameStat stat;
         bool reported = false;
-        lmap::CounterRise counter;  // kinds x and y only
+        lmap::CounterRise counter;  // kinds x, y and u only
+        uint32_t counterLogged = 0xFFFFFFFFu;  // kind u: the count last written to the log
     };
     std::vector<StatItem> statItems;
     {
@@ -759,6 +760,7 @@ void scriptLoop() {
             for (auto& item : statItems) {
                 item.reported = false;
                 item.counter = lmap::CounterRise{};
+                item.counterLogged = 0xFFFFFFFFu;
             }
             recentPath.clear();
         };
@@ -936,7 +938,21 @@ void scriptLoop() {
                                                       reinterpret_cast<uint64_t>(statId),
                                                       reinterpret_cast<uint64_t>(&value)) != 0;
                 if (lmap::isCounterKind(item.kind)) {  // never settled: every rise is a find, where the player was just before
-                    if (answered && item.counter.next(static_cast<uint32_t>(value & 0xFFFFFFFFull)) && tel.valid) {
+                    uint32_t count = static_cast<uint32_t>(value & 0xFFFFFFFFull);
+                    bool counted = answered;
+                    if (counted && item.stat.lessQualifier != 0) {  // read in the same tick: the two always fit together
+                        alignas(16) uint64_t lessValue = 0;
+                        lmap::makeStatId(item.stat.base, item.stat.lessQualifier, item.stat.owner, statId);
+                        counted = vh::invoke<int>(ID_STAT_ID_GET_INT, reinterpret_cast<uint64_t>(statId),
+                                                  reinterpret_cast<uint64_t>(&lessValue)) != 0 &&
+                                  lmap::counterDifference(count, static_cast<uint32_t>(lessValue & 0xFFFFFFFFull), count);
+                        if (counted && count != item.counterLogged) {
+                            item.counterLogged = count;
+                            vh::log("Game sync: %u standout vehicles in the game's compendium (%s)", count,
+                                    statBaselineDone ? "one more" : "at load: those are not placed");
+                        }
+                    }
+                    if (counted && item.counter.next(count) && tel.valid) {
                         const size_t keep = std::min<size_t>(recentPath.size(), lmap::counterReach(item.kind).seconds);
                         std::vector<std::pair<double, double>> lastPoints(recentPath.end() - keep, recentPath.end());
                         lastPoints.emplace_back(tel.wx, tel.wy);

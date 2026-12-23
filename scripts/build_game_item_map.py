@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # also when run with python -I
-from game_item_rules import KENTON_SET, activity_lines, atm_lines, build_matches, circuit_lines, kenton_block, lab_lines, norm, safe_lines  # noqa: E402
+from game_item_rules import KENTON_SET, activity_lines, atm_lines, build_matches, circuit_lines, kenton_block, lab_lines, norm, safe_lines, standout_lines  # noqa: E402
 
 # Markers of the mixed pools (several map categories the game does not tell apart):
 # MapGenie group or category names, or a callable on (group, category, marker).
@@ -387,8 +387,10 @@ def main():
     circuits = circuit_lines(mapgenie)
     safes = safe_lines(mapgenie)
     atms = atm_lines(mapgenie)
-    lines += circuits + safes + atms + lab_lines(mapgenie)
+    standouts = standout_lines(mapgenie)
+    lines += circuits + safes + atms + lab_lines(mapgenie) + standouts
     per_category["pool atm_tow"] = len(atms) - 1
+    per_category["pool standout"] = len(standouts) - 1
     per_category["race circuits"] = sum(1 for line in circuits if line.split()[1] == "v")
     per_category["safes, with their operation"] = len(safes)
 
@@ -409,6 +411,7 @@ def main():
         "# Kind x: counter without places, towed ATMs (stat robbed), by position at each rise (1.13)",
         "# Kind y: the same with the count of all optional tasks, for the labs (1.13)",
         "# Lines +: marker ticked with another one, the safes of an illegal operation (1.13)",
+        "# Kind u: counter of standout vehicles (stats studied.vehicles less studied.<base models>), by position (1.39)",
     ]
     Path(args.out).write_text("\n".join(header + lines) + "\n", encoding="ascii")
     print("%d items written to %s" % (len(lines), args.out))
