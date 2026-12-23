@@ -175,6 +175,20 @@ struct OverlayAppState {
 
     // Projected pins cached each frame for instant hover picking
     std::vector<ProjectedPin> visiblePins;
+    // Where the game draws a blip for one of the mod's markers (minimap_mode=game): world x, y. On its 3D map the
+    // game lifts a blip to the height of what stands there, off the mod's pin (pickRaisedSpot).
+    std::vector<std::pair<double, double>> gameBlipSpots;
+    bool gameBlipsLive = false;  // the game did make them
+    // The game shows its own blip for this marker: on its map the mod's pin under it would be a second icon
+    bool underGameBlip(const Marker& m) const {
+        if (!gameBlipsLive || gameBlipSpots.empty()) return false;
+        double wx = 0.0, wy = 0.0;
+        data.shownPos(m, wx, wy);
+        for (const auto& spot : gameBlipSpots) {
+            if (std::fabs(spot.first - wx) < 1.0 && std::fabs(spot.second - wy) < 1.0) return true;
+        }
+        return false;
+    }
 
     // Control Menu & Interaction State (pure Keyboard & Mouse)
     bool menuOpen = false;

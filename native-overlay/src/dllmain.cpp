@@ -1214,6 +1214,7 @@ void scriptLoop() {
             }
         }
 
+        g_bridge.liveBlips.store(static_cast<int>(blips.size()), std::memory_order_relaxed);
         vh::wait(0);
     }
 

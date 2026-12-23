@@ -441,6 +441,7 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
             const Category* cat = (m.catIndex >= 0) ? &ds.categories[m.catIndex] : nullptr;
             if (st.data.vague(m)) drawSearchCircle(dc, sx, sy, circlePx, cat ? cat->rgb : 0x38E8FF, alpha);
             if (ref == st.hoveredMarker || ref == st.pinnedMarker) continue;  // draw highlighted on top later
+            if (st.underGameBlip(m)) continue;  // the game draws its own blip for it, above: no second icon
             // One DrawBitmap per pin once its sprite exists (point 2 of #3);
             // the frame that first needs a sprite draws the pin directly.
             const IconArt art = icons.art(ds.source, cat);
@@ -457,7 +458,7 @@ void UiRenderer::renderNativeMapPins(ID2D1DeviceContext* dc, OverlayAppState& st
 
     // Draw Hovered marker & tooltip on top
     if (st.hoveredMarker.valid() && st.hoveredMarker != st.pinnedMarker) {
-        if (const Marker* m = st.data.getMarker(st.hoveredMarker)) {
+        if (const Marker* m = st.data.getMarker(st.hoveredMarker); m && !st.underGameBlip(*m)) {
             double wx = 0, wy = 0;
             st.markerWorldPos(*m, wx, wy);
             float sx = 0, sy = 0;

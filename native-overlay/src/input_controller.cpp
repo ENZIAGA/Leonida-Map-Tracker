@@ -54,6 +54,42 @@ bool steeredMapCursor(const NativeMapSnapshot& map, bool windowsCursorOk, float 
     return true;
 }
 
+MapPointer chooseMapPointer(bool& padSelector, bool windowsCursorMoved, bool gameCursorSteered, bool gameCursorMoved,
+                            bool mapPanned) {
+    if (windowsCursorMoved || (gameCursorSteered && gameCursorMoved)) padSelector = false;
+    else if (mapPanned) padSelector = true;
+    if (padSelector) return MapPointer::PadSelector;
+    return gameCursorSteered ? MapPointer::GameCursor : MapPointer::Windows;
+}
+
+int pickRaisedSpot(const NativeMapSnapshot& map, float viewW, float viewH, float sx, float sy,
+                   const std::vector<std::pair<double, double>>& spots, float minDown, float maxUp, float sideDip,
+                   float* heightOut) {
+    int best = -1;
+    float bestH = std::numeric_limits<float>::max();
+    for (size_t i = 0; i < spots.size(); ++i) {
+        float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
+        if (!map.projectWorldToNorm(spots[i].first, spots[i].second, static_cast<double>(map.zPlane) - minDown, ax, ay) ||
+            !map.projectWorldToNorm(spots[i].first, spots[i].second, static_cast<double>(map.zPlane) + maxUp, bx, by)) continue;
+        map.normToDip(ax, ay, viewW, viewH, ax, ay);
+        map.normToDip(bx, by, viewW, viewH, bx, by);
+        const float vx = bx - ax, vy = by - ay;
+        const float len2 = vx * vx + vy * vy;
+        const float u = len2 > 1e-6f ? std::clamp(((sx - ax) * vx + (sy - ay) * vy) / len2, 0.0f, 1.0f) : 0.0f;
+        const float dx = sx - (ax + u * vx), dy = sy - (ay + u * vy);
+        const float d2 = dx * dx + dy * dy;
+        if (d2 > sideDip * sideDip) continue;
+        // Of two in the same line, the one whose place is the nearest to the point
+        const float h = std::fabs(-minDown + u * (minDown + maxUp));
+        if (h < bestH) {
+            bestH = h;
+            best = static_cast<int>(i);
+            if (heightOut) *heightOut = -minDown + u * (minDown + maxUp);
+        }
+    }
+    return best;
+}
+
 MarkerRef InputController::pickProjectedPinNear(const OverlayAppState& st, float sx, float sy, float radiusDip,
                                                MarkerRef currentHover) const {
     MarkerRef best{};
@@ -1132,29 +1168,35 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
                                 (screen.x != m_lastMouseScreen.x || screen.y != m_lastMouseScreen.y);
         const bool mapPanned = m_haveSelectorRef &&
                                std::fabs(st.nativeMap.targetX - m_lastTargetX) + std::fabs(st.nativeMap.targetY - m_lastTargetY) > 0.5f;
-        if (mouseMoved) m_padSelector = false;
-        else if (mapPanned) m_padSelector = true;
+        float pickRadius = 20.0f;
+        float gx = 0.0f, gy = 0.0f, sx = 0.0f, sy = 0.0f;
+        const bool steered = steeredMapCursor(st.nativeMap, windowsCursorUsableNow(), st.viewW, st.viewH, gx, gy);
+        const bool gameCursorMoved = m_haveSelectorRef &&
+                                     std::fabs(st.nativeMap.cursorX - m_lastGameCursorX) + std::fabs(st.nativeMap.cursorY - m_lastGameCursorY) > 0.5f;
+        MapPointer pointer = chooseMapPointer(m_padSelector, mouseMoved, steered, gameCursorMoved, mapPanned);
+        if (pointer == MapPointer::PadSelector &&
+            !st.nativeMap.projectWorldToDip(st.nativeMap.targetX, st.nativeMap.targetY, st.viewW, st.viewH, sx, sy)) {
+            pointer = steered ? MapPointer::GameCursor : MapPointer::Windows;
+        }
         if (haveMouse) m_lastMouseScreen = screen;
         m_lastTargetX = st.nativeMap.targetX;
         m_lastTargetY = st.nativeMap.targetY;
+        m_lastGameCursorX = st.nativeMap.cursorX;
+        m_lastGameCursorY = st.nativeMap.cursorY;
         m_haveSelectorRef = haveMouse;
 
-        float pickRadius = 20.0f;
-        float sx = 0.0f, sy = 0.0f;
-        if (steeredMapCursor(st.nativeMap, windowsCursorUsableNow(), st.viewW, st.viewH, sx, sy)) {
-            m_padSelector = false;
+        if (pointer == MapPointer::PadSelector) {
             st.mouseX = sx;
             st.mouseY = sy;
+            pickRadius = 26.0f;  // the game's selector ring is wider than the mouse tip
+        } else if (pointer == MapPointer::GameCursor) {
+            st.mouseX = gx;
+            st.mouseY = gy;
             if (!m_steeredLogged) {
                 m_steeredLogged = true;
                 vh::log("Map cursor: Windows' cursor is hidden or held, the game's own is followed (%.0f, %.0f of %.0fx%.0f)",
                         st.nativeMap.cursorX, st.nativeMap.cursorY, st.nativeMap.vpW, st.nativeMap.vpH);
             }
-        } else if (m_padSelector &&
-            st.nativeMap.projectWorldToDip(st.nativeMap.targetX, st.nativeMap.targetY, st.viewW, st.viewH, sx, sy)) {
-            st.mouseX = sx;
-            st.mouseY = sy;
-            pickRadius = 26.0f;  // the game's selector ring is wider than the mouse tip
         } else {
             POINT pt = screen;
             if (haveMouse && ScreenToClient(gameHwnd, &pt)) {
@@ -1162,7 +1204,28 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
                 st.mouseY = static_cast<float>(pt.y) * (96.0f / dpi);
             }
         }
+        if (m_padSelector != m_padSelectorLogged) {
+            m_padSelectorLogged = m_padSelector;
+            vh::log("Map pointer: %s (selector at %.0f, %.0f of the view %.0fx%.0f, game cursor %.0f, %.0f, steered=%d)",
+                    m_padSelector ? "the controller's selector" : "the mouse", st.mouseX, st.mouseY, st.viewW, st.viewH,
+                    st.nativeMap.cursorX, st.nativeMap.cursorY, steered ? 1 : 0);
+        }
         MarkerRef picked = pickProjectedPinNear(st, st.mouseX, st.mouseY, pickRadius, st.hoveredMarker);
+        // The selector on a blip the game lifted off the mod's pin: the card of that pin
+        if (!picked.valid()) {
+            float height = 0.0f, gx2 = 0.0f, gy2 = 0.0f;
+            const int spot = pickRaisedSpot(st.nativeMap, st.viewW, st.viewH, st.mouseX, st.mouseY, st.gameBlipSpots,
+                                            30.0f, 150.0f, 18.0f, &height);
+            if (spot >= 0 && st.nativeMap.projectWorldToDip(st.gameBlipSpots[spot].first, st.gameBlipSpots[spot].second,
+                                                            st.viewW, st.viewH, gx2, gy2)) {
+                picked = pickProjectedPinNear(st, gx2, gy2, 10.0f, st.hoveredMarker);
+                if (picked.valid() && !m_raisedLogged) {
+                    m_raisedLogged = true;
+                    vh::log("Map pointer: the pointer is on a blip the game drew %.0f m above its pin (%.0f, %.0f, pin at %.0f, %.0f)",
+                            height, st.mouseX, st.mouseY, gx2, gy2);
+                }
+            }
+        }
         if (picked != st.hoveredMarker) {
             st.hoveredMarker = picked;
             st.detailScroll = 0.0f;

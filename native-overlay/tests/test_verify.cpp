@@ -4217,6 +4217,45 @@ int main(int argc, char** argv) {
         CHECK(lmap::windowsCursorUsable(true, true, screen));
         CHECK(!lmap::windowsCursorUsable(false, true, screen) && !lmap::windowsCursorUsable(true, false, screen));
         CHECK(!lmap::windowsCursorUsable(true, true, pin));
+        // The controller pans the map while the game's cursor stays where the mouse left it, off the centre
+        // (Windows' cursor hidden): the selector is followed, not that old place
+        {
+            using lmap::MapPointer;
+            bool pad = false;
+            CHECK(lmap::chooseMapPointer(pad, false, true, false, false) == MapPointer::GameCursor && !pad);
+            CHECK(lmap::chooseMapPointer(pad, false, true, false, true) == MapPointer::PadSelector && pad);
+            CHECK(lmap::chooseMapPointer(pad, false, true, false, false) == MapPointer::PadSelector);  // map at rest
+            CHECK(lmap::chooseMapPointer(pad, false, true, true, true) == MapPointer::GameCursor && !pad);  // a mouse drag
+            pad = true;
+            CHECK(lmap::chooseMapPointer(pad, true, false, false, true) == MapPointer::Windows && !pad);
+            CHECK(lmap::chooseMapPointer(pad, false, false, false, true) == MapPointer::PadSelector && pad);
+            pad = false;
+            CHECK(lmap::chooseMapPointer(pad, false, false, false, false) == MapPointer::Windows);
+        }
+        // A blip the game drew above its place on the tilted map: found from the selector on it
+        {
+            lmap::NativeMapSnapshot tilt;
+            tilt.active = true;
+            tilt.vpW = 1920.0f;
+            tilt.vpH = 1080.0f;
+            tilt.fullComposite.c[0][0] = 1.0f;   // x: to the right
+            tilt.fullComposite.c[3][0] = 960.0f;
+            tilt.fullComposite.c[1][1] = -1.0f;  // y: up the screen
+            tilt.fullComposite.c[2][1] = -0.5f;  // height: up the screen too, half as fast
+            tilt.fullComposite.c[3][1] = 540.0f;
+            tilt.fullComposite.c[3][3] = 1.0f;
+            const std::vector<std::pair<double, double>> spots{{-300.0, 0.0}, {100.0, 0.0}};
+            float h = 0.0f;
+            CHECK(lmap::pickRaisedSpot(tilt, 1920.0f, 1080.0f, 1060.0f, 500.0f, spots, 30.0f, 150.0f, 18.0f, &h) == 1);
+            CHECK(std::fabs(h - 80.0f) < 1.0f);
+            CHECK(lmap::pickRaisedSpot(tilt, 1920.0f, 1080.0f, 1100.0f, 500.0f, spots, 30.0f, 150.0f, 18.0f) == -1);  // beside
+            CHECK(lmap::pickRaisedSpot(tilt, 1920.0f, 1080.0f, 1060.0f, 620.0f, spots, 30.0f, 150.0f, 18.0f) == -1);  // far below
+            CHECK(lmap::pickRaisedSpot(tilt, 1920.0f, 1080.0f, 1060.0f, 500.0f, {}, 30.0f, 150.0f, 18.0f) == -1);
+            // Two in the same line: the nearest place wins, whatever the order
+            const std::vector<std::pair<double, double>> line{{100.0, -100.0}, {100.0, 0.0}};
+            CHECK(lmap::pickRaisedSpot(tilt, 1920.0f, 1080.0f, 1060.0f, 520.0f, line, 30.0f, 150.0f, 18.0f, &h) == 1);
+            CHECK(std::fabs(h - 40.0f) < 1.0f);
+        }
         std::printf("[PASS] Map cursor of the game: followed only when it is the one the mouse moves\n");
     }
 

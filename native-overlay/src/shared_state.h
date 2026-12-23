@@ -125,6 +125,7 @@ struct SharedBridge {
         std::string iconName;
         std::shared_ptr<const IconPixels> icon;
     };
+    std::atomic<int> liveBlips{0};       // set by the script thread: the blips the game has for the mod's markers
     std::atomic<bool> viseIcons{false};  // set by the script thread: VISE is there, targets carry their icon
     std::mutex minimapMtx;
     std::vector<MinimapTarget> minimapTargets;

@@ -52,6 +52,21 @@ bool windowsCursorUsableNow();
 // cannot be followed, and the game's is off the centre, where a controller leaves it.
 bool steeredMapCursor(const NativeMapSnapshot& map, bool windowsCursorOk, float viewW, float viewH, float& x, float& y);
 
+// What points at the map's markers: Windows' cursor, the game's own cursor (steeredMapCursor), or the
+// controller's selector. A pointer that moves is the mouse; the map panning with both pointers still is the
+// controller, even when the game's cursor was left off the centre by the mouse. padSelector is kept between calls.
+// The game's 3D map draws a blip above its place on the ground, at the height of the building there, and the
+// controller's selector snaps to it there: the spot (world x, y) whose blip can be under the view's point
+// sx, sy, somewhere between minDown below the map's plane and maxUp above it, within sideDip of that line.
+// -1: none. heightOut: the height that fits.
+int pickRaisedSpot(const NativeMapSnapshot& map, float viewW, float viewH, float sx, float sy,
+                   const std::vector<std::pair<double, double>>& spots, float minDown, float maxUp, float sideDip,
+                   float* heightOut = nullptr);
+
+enum class MapPointer { Windows, GameCursor, PadSelector };
+MapPointer chooseMapPointer(bool& padSelector, bool windowsCursorMoved, bool gameCursorSteered, bool gameCursorMoved,
+                            bool mapPanned);
+
 // Fades the pins while the pointer rests on the map off them (OverlayAppState::pinFade), back when it moves
 void updatePinFade(OverlayAppState& st, double dt);
 
@@ -130,9 +145,13 @@ private:
     MapPadHold m_mapPadHold;
     bool m_haveSelectorRef = false;
     bool m_steeredLogged = false;
+    bool m_padSelectorLogged = false;
+    bool m_raisedLogged = false;
     POINT m_lastMouseScreen{};
     float m_lastTargetX = 0.0f;
     float m_lastTargetY = 0.0f;
+    float m_lastGameCursorX = 0.0f;
+    float m_lastGameCursorY = 0.0f;
     float m_dragOffsetX = 0.0f;
     float m_dragOffsetY = 0.0f;
 
