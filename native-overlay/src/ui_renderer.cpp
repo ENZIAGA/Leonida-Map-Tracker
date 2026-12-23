@@ -1387,7 +1387,28 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 val = on ? tr(st, "ui.key_wait") : st.actionLabel(action);
                 valueW = 100.0f;
             }
+            if (const int c = row.settingId - SET_RESTORE_COPY_0; c >= 0 && c < static_cast<int>(st.progressCopies.size())) {
+                const auto& copy = st.progressCopies[c];
+                name = L"    " + copyLabel(tr(st, copy.beforeRestore() ? "ui.restore_before" : "ui.restore_day"), tr(st, "ui.restore_months"), copy.stamp);
+                const int count = static_cast<int>(copy.collected.size());
+                const int gap = count - static_cast<int>(st.data.progress.collected.size());
+                on = st.restoreArmed == c;
+                if (on) val = tr(st, "ui.restore_ask");
+                else if (!copy.readable) val = tr(st, "ui.restore_bad");
+                else if (st.isCurrentProgress(copy)) val = tr(st, "ui.restore_same");
+                else {
+                    if (gap == 0) std::swprintf(vbuf, 64, L"%d", count);
+                    else std::swprintf(vbuf, 64, L"%d  (%lc%d)", count, static_cast<wint_t>(gap > 0 ? L'+' : L'−'), std::abs(gap));
+                    val = vbuf;
+                }
+                valueW = 92.0f;
+            }
             switch (row.settingId) {
+                case SET_RESTORE:
+                    name = (st.restoreOpen ? L"▾ " : L"▸ ") + std::wstring(tr(st, "ui.restore"));
+                    on = st.restoreOpen;
+                    std::swprintf(vbuf, 64, L"%d ✓", static_cast<int>(st.data.progress.collected.size()));
+                    val = vbuf; break;
                 case SET_UI_LANGUAGE:
                     name = tr(st, "ui.language"); on = true;
                     val = st.texts.displayName().c_str(); break;
@@ -1510,7 +1531,12 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
                 default: break;
             }
 
-            if (minusBtnId != BTN_NONE && plusBtnId != BTN_NONE) {
+            if (row.settingId == SET_RESTORE_NOTE) {
+                name = tr(st, "ui.restore_note");
+                m_brush->SetColor(rgba(0x8FA5C8, 1.0f));
+                dc->DrawText(name.c_str(), static_cast<UINT32>(name.size()), m_fontSmall.Get(),
+                             D2D1::RectF(rr.left + 12.0f, rr.top, rr.right - 6.0f, rr.bottom), m_brush.Get());
+            } else if (minusBtnId != BTN_NONE && plusBtnId != BTN_NONE) {
                 m_brush->SetColor(rgba(0xE8F2FF, 1.0f));
                 dc->DrawText(name.c_str(), static_cast<UINT32>(name.size()), m_fontSmall.Get(),
                              D2D1::RectF(rr.left + 12.0f, rr.top, rr.right - 118.0f, rr.bottom), m_brush.Get());
@@ -1548,7 +1574,9 @@ void UiRenderer::renderControlMenu(ID2D1DeviceContext* dc, OverlayAppState& st, 
     m_brush->SetColor(rgba(0x24314A, 1.0f));
     dc->DrawLine(D2D1::Point2F(st.menuRect.left + 10.0f, footR.top),
                  D2D1::Point2F(st.menuRect.right - 10.0f, footR.top), m_brush.Get(), 1.0f);
-    std::wstring footTxt = st.keyCapture >= 0 ? std::wstring(tr(st, "ui.key_footer")) : showDelayKeys(tr(st, "ui.click_map_to_return_tab_source"));
+    std::wstring footTxt = st.keyCapture >= 0 ? std::wstring(tr(st, "ui.key_footer"))
+        : st.restoreOpen && st.activeTab == MenuTab::Settings ? std::wstring(tr(st, "ui.restore_footer"))
+        : showDelayKeys(tr(st, "ui.click_map_to_return_tab_source"));
     m_brush->SetColor(rgba(0x8FA5C8, 0.95f));
     dc->DrawText(footTxt.c_str(), static_cast<UINT32>(footTxt.size()), m_fontSmallCenter.Get(), footR, m_brush.Get());
 }

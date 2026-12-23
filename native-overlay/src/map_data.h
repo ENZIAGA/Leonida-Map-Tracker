@@ -210,6 +210,8 @@ public:
     ProgressNotice progressNotice = ProgressNotice::None;
     int progressRecovered = 0;
     bool saveProgress(int tries = 6);
+    // Goes back to a copy (ProgressStore::restore), markers and counts included
+    bool restoreProgress(const ProgressCopy& copy, const std::string& stamp);
     // Called every few seconds: writes what an earlier save could not
     void retryProgressSave();
     bool isCollected(const MarkerRef& ref) const;

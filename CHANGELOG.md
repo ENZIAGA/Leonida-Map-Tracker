@@ -4,6 +4,7 @@ Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaN
 
 ## Prochaine version
 
+- **Restaurer sa progression depuis le menu** : dans les réglages, section « Synchronisation avec le jeu », la ligne « Restaurer ma progression » liste les copies faites chaque jour de jeu (les cinq dernières), avec le nombre de marqueurs trouvés et l'écart avec maintenant. Deux clics sur une copie la remettent en place aussitôt, sans relancer le jeu ; elle remplace tout. La progression d'avant est mise de côté et apparaît dans la liste (les trois dernières), pour pouvoir revenir en arrière. Ce que le jeu dit trouvé est recoché au lancement suivant, si la synchronisation est activée.
 - **ReShade** ([signalement 21](https://github.com/dimouch-design/Leonida-Map-Tracker/issues/21)) : avec ReShade, le menu du mod se refermait après une ou deux secondes et aucune icône ne s'affichait. Le mod repère maintenant ReShade, quel que soit le nom de son fichier, et copie son image dans la fenêtre, comme sous Wine ; realwhoissky a confirmé que ce mode règle le problème. `overlay_copy=0` dans le `.ini` le refuse, `overlay_copy=1` le force.
 
 ## 1.37 — 22 décembre 2026

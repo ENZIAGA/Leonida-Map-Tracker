@@ -193,6 +193,27 @@ std::vector<std::string> Translations::availableCodes(const std::filesystem::pat
     return codes;
 }
 
+std::wstring copyLabel(const std::wstring& format, const std::wstring& months, const std::string& stamp) {
+    const auto digits = [&](size_t at) { return at + 2 <= stamp.size() ? std::wstring(stamp.begin() + at, stamp.begin() + at + 2) : L"00"; };
+    std::vector<std::wstring> names(1);
+    for (const wchar_t c : months) {
+        if (c == L'|') names.emplace_back();
+        else names.back() += c;
+    }
+    const std::wstring number = digits(4);
+    const int month = (number[0] - L'0') * 10 + (number[1] - L'0');
+    std::wstring day = digits(6);
+    if (day[0] == L'0') day.erase(0, 1);
+    std::wstring out = format;
+    const auto put = [&](const std::wstring& mark, const std::wstring& value) {
+        if (const size_t at = out.find(mark); at != std::wstring::npos) out.replace(at, mark.size(), value);
+    };
+    put(L"{month}", names.size() == 12 && month >= 1 && month <= 12 ? names[month - 1] : number);
+    put(L"{day}", day);
+    put(L"{time}", digits(9) + L":" + digits(11));
+    return out;
+}
+
 std::wstring languageShortLabel(const Translations& texts) {
     if (texts.fileFound()) return texts.text("language.short");
     std::wstring code;

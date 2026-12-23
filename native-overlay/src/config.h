@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <string>
 #include <unordered_set>
+#include <vector>
 #include <utility>
 #include "coords.h"
 
@@ -161,6 +162,14 @@ struct Config {
 // Locked: not read, so never written over before it could be.
 enum class ProgressLoad { Absent, Read, Damaged, Locked, Restored };
 
+// A copy of the progress the player can go back to (the "backups" folder)
+struct ProgressCopy {
+    std::string stamp;            // "20261221": as that day began, "20261223-140512": just before a restoration
+    std::unordered_set<std::string> collected;
+    bool readable = false;        // false too when it holds nothing
+    bool beforeRestore() const { return stamp.size() > 8; }
+};
+
 struct ProgressStore {
     std::unordered_set<std::string> collected;
 
@@ -186,10 +195,18 @@ struct ProgressStore {
 
     // A copy of the progress as it is at the first start of each day, in "backups" beside it
     // ("progress-20261219.json"), the last `keep` days kept. The .bak is replaced at every mark, so it does
-    // not protect from many marks set by mistake; these do. Never read by the mod: to take one back, the
-    // player copies it over progress.json. False: no copy made (there is one for that day, or it failed).
+    // not protect from many marks set by mistake; these do. Taken back from the menu (restore), or by hand
+    // over progress.json. False: no copy made (there is one for that day, or it failed).
     static bool keepDatedCopy(const std::filesystem::path& jsonPath, const std::string& day, int keep = 5);
     static std::string today();  // "20261219"
+    static std::string now();    // "20261219-140512"
+
+    // The copies of the "backups" folder, newest first; the files with other names are left out.
+    static std::vector<ProgressCopy> copies(const std::filesystem::path& jsonPath);
+    // The copy takes the place of the whole progress, on the disk then here. The progress it replaces is first
+    // written beside the others ("before-restore-<stamp>.json", the last `keep` kept), unless a copy already holds
+    // the same: trying several copies in turn must not push out the one of the start. False: nothing changed.
+    bool restore(const std::filesystem::path& jsonPath, const ProgressCopy& copy, const std::string& stamp, int keep = 3);
 
     static bool parse(const std::string& text, std::unordered_set<std::string>& out);
     // The whole keys still readable in a cut or damaged file

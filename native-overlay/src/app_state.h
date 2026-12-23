@@ -118,6 +118,9 @@ enum ButtonId : int {
     SET_UI_SCALE = 64,
     SET_PIN_REST = 65,
     SET_SEARCH_CIRCLE = 74,  // anti-spoiler: uncollected markers as a circle that holds them
+    SET_RESTORE = 76,         // opens the list of the progress's copies
+    SET_RESTORE_NOTE = 77,    // a line of text under them
+    SET_RESTORE_COPY_0 = 190,  // one for each copy listed (kMaxCopies)
     SET_SHOW_DISTRICTS = 75,  // the districts' names and progress on the map
     SET_MINIMAP_SIZE = 67,  // the game's minimap size, for the mod's icons on it
     SET_MINIMAP_MODE = 66,  // game blips, the mod's icons or nothing on the minimap  // delay before the pins fade under a resting pointer  // size of the menu, card, tracker and messages
@@ -282,6 +285,22 @@ struct OverlayAppState {
     std::wstring presetName;
     int presetDeleteArmed = -1;
 
+    // Going back to a copy of the progress: the list, read when it is opened, and the copy that waits for a
+    // second click. The second click of a double one does not count.
+    static constexpr int kMaxCopies = 10;
+    static constexpr double kRestoreWaitSec = 0.4;
+    bool restoreOpen = false;
+    std::vector<ProgressCopy> progressCopies;
+    int restoreArmed = -1;
+    double restoreArmedAt = 0.0;  // on animTime
+
+    void readProgressCopies() {
+        progressCopies = ProgressStore::copies(data.progressPath);
+        if (progressCopies.size() > static_cast<size_t>(kMaxCopies)) progressCopies.resize(kMaxCopies);
+        restoreArmed = -1;
+    }
+    bool isCurrentProgress(const ProgressCopy& copy) const { return copy.readable && copy.collected == data.progress.collected; }
+
     // Choosing a key: the KeyAction that waits for one, or -1. The press that answers must do nothing else.
     int keyCapture = -1;
     double keyQuietUntil = 0.0;  // on animTime
@@ -303,6 +322,8 @@ struct OverlayAppState {
         presetNaming = false;
         presetName.clear();
         presetDeleteArmed = -1;
+        restoreOpen = false;
+        restoreArmed = -1;
         keyCapture = -1;
     }
 
@@ -582,7 +603,7 @@ struct OverlayAppState {
                  SET_KEY_0 + static_cast<int>(KeyAction::Teleport), SET_KEY_0 + static_cast<int>(KeyAction::Overlay),
                  SET_KEY_0 + static_cast<int>(KeyAction::Source), SET_KEY_0 + static_cast<int>(KeyAction::Route),
                  SET_PAD_MENU, SET_KEYS_RESET},
-                {SET_GAME_SYNC, SET_COLLECT_SOUND},
+                {SET_GAME_SYNC, SET_COLLECT_SOUND, SET_RESTORE},
                 {SET_AUTO_SYNC, SET_SYNC_DELAY_PLUS, SET_OFFSET_X_PLUS, SET_OFFSET_Y_PLUS, SET_OFFSET_RESET,
                  SET_UPDATE_CHECK, SET_SETUP_GUIDE},
             };
@@ -596,6 +617,14 @@ struct OverlayAppState {
                     MenuListRow r;
                     r.kind = MenuListRow::Kind::SettingItem;
                     r.settingId = id;
+                    menuRows.push_back(r);
+                    if (id != SET_RESTORE || !restoreOpen) continue;
+                    for (int c = 0; c < static_cast<int>(progressCopies.size()); ++c) {
+                        r.settingId = SET_RESTORE_COPY_0 + c;
+                        menuRows.push_back(r);
+                    }
+                    if (!cfg.gameSync) continue;
+                    r.settingId = SET_RESTORE_NOTE;
                     menuRows.push_back(r);
                 }
             }

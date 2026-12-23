@@ -66,6 +66,9 @@ private:
 
 // The file for a Windows language name ("pt-BR", then "pt"), else "en".
 std::string chooseLanguageFor(const std::filesystem::path& langDir, const std::wstring& windowsLanguage);
+// "{month} {day}, start of the day" and "20261221" or "20261223-140512": the copy's day (and {time}) in the
+// player's language. months: the twelve names, separated by '|'; without them the month is a number.
+std::wstring copyLabel(const std::wstring& format, const std::wstring& months, const std::string& stamp);
 // Label of the language button: the file's "language.short", or the code in capitals when the
 // language file is missing (so it agrees with the "[code]" shown in the settings).
 std::wstring languageShortLabel(const Translations& texts);

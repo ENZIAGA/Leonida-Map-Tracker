@@ -2931,6 +2931,71 @@ int main(int argc, char** argv) {
             fs::remove(file);
         }
 
+        // Going back to a copy: it replaces everything, and the progress it replaces can be taken back
+        {
+            const auto backups = dir / "backups";
+            const auto keys = [](int n) { std::unordered_set<std::string> k; for (int i = 0; i < n; ++i) k.insert("mg:" + std::to_string(i)); return k; };
+            const auto named = [&](const char* stamp) {
+                for (auto& c : lmap::ProgressStore::copies(file)) if (c.stamp == stamp) return c;
+                return lmap::ProgressCopy{};
+            };
+            const auto stamps = [&] {
+                std::string all;
+                for (const auto& c : lmap::ProgressStore::copies(file)) all += c.stamp + (c.readable ? " " : "! ");
+                return all;
+            };
+            CHECK(lmap::ProgressStore::copies(file).empty());  // no folder
+            CHECK(lmap::ProgressStore::now().size() == 15 && lmap::ProgressStore::now()[8] == '-');
+            lmap::ProgressStore mine;
+            for (const auto& [day, n] : {std::pair{"20261220", 3}, std::pair{"20261221", 5}, std::pair{"20261222", 7}}) {
+                mine.collected = keys(n);
+                CHECK(mine.save(file) && lmap::ProgressStore::keepDatedCopy(file, day));
+            }
+            put(backups / "progress-20261219.json", "{\"collected\":[]}");
+            put(backups / "progress-20261218.json", good.substr(0, 1000));
+            put(backups / "mine.json", good);
+            put(backups / "before-restore-20261223.json", good);
+            put(backups / std::filesystem::path(L"\u6536\u96c6 \u0416.json"), good);  // a name no code page has whole
+            CHECK(stamps() == "20261222 20261221 20261220 20261219! 20261218! ");
+            mine.collected = keys(9);
+            CHECK(mine.save(file));
+            CHECK(!mine.restore(file, named("20261219"), "20261223-100000") && !mine.restore(file, named("20261218"), "20261223-100000"));
+            CHECK(mine.collected == keys(9) && full.load(file, 0) == Load::Read && full.collected == keys(9));
+
+            CHECK(mine.restore(file, named("20261220"), "20261223-100001") && mine.collected == keys(3));
+            CHECK(full.load(file, 0) == Load::Read && full.collected == keys(3) && named("20261223-100001").collected == keys(9));
+            CHECK(named("20261223-100001").beforeRestore() && !named("20261220").beforeRestore());
+            // Copies tried in turn: they are there already, only the state of the start was put aside
+            for (int i = 0; i < 6; ++i) CHECK(mine.restore(file, named(i % 2 ? "20261220" : "20261221"), "20261223-10001" + std::to_string(i)));
+            CHECK(stamps() == "20261223-100001 20261222 20261221 20261220 20261219! 20261218! ");
+            CHECK(mine.restore(file, named("20261223-100001"), "20261223-100020") && mine.collected == keys(9));
+            // New states: the last three are kept, the days' copies and the player's files stay
+            for (int i = 0; i < 4; ++i) {
+                mine.collected = keys(20 + i);
+                CHECK(mine.restore(file, named("20261222"), "20261224-10000" + std::to_string(i)));
+            }
+            CHECK(stamps() == "20261224-100003 20261224-100002 20261224-100001 20261222 20261221 20261220 20261219! 20261218! ");
+            CHECK(fs::exists(backups / "mine.json") && fs::exists(backups / "before-restore-20261223.json"));
+            CHECK(lmap::ProgressStore::keepDatedCopy(file, "20261225") && stamps().find("20261224-100003") == 9);
+
+            // Not written: nothing changes, and no copy is left for nothing
+            mine.collected = keys(30);
+            CHECK(mine.save(file));
+            const std::string all = stamps();
+            SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_READONLY);
+            CHECK(!mine.restore(file, named("20261220"), "20261226-100000") && mine.collected == keys(30) && stamps() == all);
+            SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_NORMAL);
+            CHECK(full.load(file, 0) == Load::Read && full.collected == keys(30));
+            // A progress never read (held by another program) is not replaced
+            HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+            CHECK(full.load(file, 0) == Load::Locked);
+            CloseHandle(h);
+            CHECK(!full.restore(file, named("20261220"), "20261226-100001") && get(file).find("mg:29") != std::string::npos);
+            fs::remove_all(backups);
+            fs::remove(file);
+            fs::remove(bak);
+        }
+
         // Settings held at the start: neither read nor replaced with the defaults
         {
             const auto ini = dir / "test.ini";
@@ -4675,7 +4740,7 @@ int main(int argc, char** argv) {
         CHECK(settings() == atFirst);
         st.settingsOpen.fill(true);
         draw();
-        CHECK(settings() == 35);  // none lost (the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35)
+        CHECK(settings() == 36);  // none lost (the Route key: 32, the controller menu: 33, the search circle: 34, the districts: 35, the copies: 36)
         {
             // The search circle in the settings: a click goes to the next size
             const auto row = std::find_if(st.menuRows.begin(), st.menuRows.end(),
@@ -4703,6 +4768,94 @@ int main(int argc, char** argv) {
             st.data.mapgenie.markers[vagueRef.index].revealed = false;
             st.pinnedMarker = {};
             st.cfg.searchCircleM = st.data.searchCircleM = 0;
+        }
+        {
+            // Going back to a copy of the progress, with real clicks: two for the copy, any other gives up
+            namespace fs = std::filesystem;
+            const auto dir = fs::temp_directory_path() / "leonida_restore_test";
+            fs::remove_all(dir);
+            fs::create_directories(dir / "backups");
+            const auto savedPath = st.data.progressPath;
+            const auto savedProgress = st.data.progress;
+            const bool savedSync = st.cfg.gameSync;
+            st.cfg.gameSync = true;
+            st.data.progressPath = dir / "progress.json";
+            std::vector<std::string> some;
+            for (const auto& m : st.data.mapgenie.markers) if (m.catIndex >= 0 && some.size() < 40) some.push_back(m.progressKey);
+            const auto recount = [&] { for (auto* ds : {&st.data.gamersky, &st.data.mapgenie}) ds->recountCollected(st.data.progress); };
+            const auto counted = [&] { int n = 0; for (const auto& c : st.data.mapgenie.categories) n += c.collectedCount; return n; };
+            const auto clickRow = [&](int id) {
+                const auto row = std::find_if(st.menuRows.begin(), st.menuRows.end(),
+                    [&](const auto& r) { return r.kind == lmap::MenuListRow::Kind::SettingItem && r.settingId == id; });
+                if (row == st.menuRows.end()) return false;
+                const float top = (row - st.menuRows.begin()) * 31.0f;
+                st.listScroll = std::clamp(top - 60.0f, 0.0f, st.listMaxScroll);
+                click(st.listRect.left + 60.0f, st.listRect.top + top - st.listScroll + 15.0f);
+                return true;
+            };
+            st.data.progress = {};
+            recount();
+            CHECK(clickRow(lmap::SET_RESTORE) && !st.restoreOpen && st.toastText == st.texts.text("input.restore_none"));
+            for (const auto& [day, n] : {std::pair{"20261220", 10}, std::pair{"20261221", 25}, std::pair{"20261222", 40}}) {
+                st.data.progress.collected = {some.begin(), some.begin() + n};
+                CHECK(st.data.saveProgress() && lmap::ProgressStore::keepDatedCopy(st.data.progressPath, day));
+            }
+            std::ofstream(dir / "backups" / "progress-20261219.json") << "{";
+            recount();
+            CHECK(counted() == 40);
+            CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen && st.progressCopies.size() == 4 && settings() == 41);  // and the note
+            CHECK(clickRow(lmap::SET_RESTORE_NOTE) && st.restoreOpen);
+            const int C0 = lmap::SET_RESTORE_COPY_0;
+            CHECK(clickRow(C0) && st.restoreArmed < 0 && clickRow(C0 + 3) && st.restoreArmed < 0);  // the same as now, unreadable
+            CHECK(clickRow(C0 + 1) && st.restoreArmed == 1 && clickRow(C0 + 1) && counted() == 40);   // a double click is one click
+            CHECK(clickRow(C0 + 2) && st.restoreArmed == 2);                                          // another copy: asked again
+            st.animTime += 1.0;
+            CHECK(clickRow(lmap::SET_COLLECT_SOUND) && st.restoreArmed < 0 && clickRow(lmap::SET_COLLECT_SOUND));
+            CHECK(clickRow(C0 + 2) && st.restoreArmed == 2);
+            click(st.listRect.left + 60.0f, st.listRect.top - 4.0f);
+            CHECK(st.restoreArmed < 0 && counted() == 40);
+            // The progress of now, on no copy: put aside, in the list
+            st.data.progress.collected = {some.begin(), some.begin() + 33};
+            recount();
+            CHECK(clickRow(C0 + 1));
+            if (std::getenv("LEONIDA_SHOTS")) saveShot(d2dCtx.Get(), rt.Get(), "restaurer-demande");
+            st.animTime += 1.0;
+            CHECK(clickRow(C0 + 1) && counted() == 25 && st.data.progress.collected.size() == 25 && st.searchDirty);
+            CHECK(st.progressCopies.size() == 5 && st.progressCopies[0].beforeRestore() && st.progressCopies[0].collected.size() == 33);
+            CHECK(st.restoreArmed < 0 && st.restoreOpen);
+            const lmap::Translations savedTexts = st.texts;
+            for (const std::string lang : {"fr", "en", "de", "ru", "zh", "es", "pt-BR", "it", "pl"}) {
+                st.texts.load(assetsDir / "data" / "lang", lang);
+                const std::wstring months = st.texts.text("ui.restore_months");
+                CHECK(std::count(months.begin(), months.end(), L'|') == 11);
+                for (const char* format : {"ui.restore_day", "ui.restore_before"}) {
+                    CHECK(lmap::copyLabel(st.texts.text(format), months, "20261221-140512").find(L'{') == std::wstring::npos);
+                }
+                st.toastTimer = 0.0;
+                draw();
+                saveShot(d2dCtx.Get(), rt.Get(), "restaurer-" + lang);
+            }
+            CHECK(lmap::copyLabel(L"{day} {month}, {time}", L"a|b", "20260203-140512") == L"3 02, 14:05");
+            st.texts = savedTexts;
+            // Back to where it was
+            CHECK(clickRow(C0));
+            st.animTime += 1.0;
+            CHECK(clickRow(C0) && counted() == 33);
+            // Closed with the menu, or by its own line
+            CHECK(clickRow(lmap::SET_RESTORE) && !st.restoreOpen && settings() == 36);
+            CHECK(clickRow(lmap::SET_RESTORE) && st.restoreOpen);
+            st.leavePresetEditing();
+            draw();
+            CHECK(!st.restoreOpen && settings() == 36);
+            st.cfg.gameSync = savedSync;
+            st.data.progressPath = savedPath;
+            st.data.progress = savedProgress;
+            recount();
+            st.toastTimer = 0.0;
+            st.listScroll = 0.0f;
+            draw();
+            fs::remove_all(dir);
+            std::printf("[PASS] Progress copies: listed, asked, restored and taken back from the menu\n");
         }
         if (std::getenv("LEONIDA_SHOTS")) {
             // The card with the controller's held buttons (map_pad.h), a hold under way, each language

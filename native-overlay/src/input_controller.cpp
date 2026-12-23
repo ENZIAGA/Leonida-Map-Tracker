@@ -499,11 +499,43 @@ void InputController::saveNamedPreset(OverlayAppState& st) {
     st.leavePresetEditing();
 }
 
+// A copy of the list: asked first, restored at the second click. Out of reach: the same as now, or unreadable.
+static void clickProgressCopy(OverlayAppState& st, int idx) {
+    const bool asked = st.restoreArmed == idx;
+    if (idx >= static_cast<int>(st.progressCopies.size())) return;
+    const ProgressCopy copy = st.progressCopies[idx];
+    if (!copy.readable || st.isCurrentProgress(copy)) {
+        st.restoreArmed = -1;
+        return;
+    }
+    if (!asked) {
+        st.restoreArmed = idx;
+        st.restoreArmedAt = st.animTime;
+        return;
+    }
+    if (st.animTime - st.restoreArmedAt < OverlayAppState::kRestoreWaitSec) return;
+    const bool done = st.data.restoreProgress(copy, ProgressStore::now());
+    st.readProgressCopies();
+    if (!done) {
+        st.showToast(tr(st, "input.restore_failed"), 5.0);
+        return;
+    }
+    st.searchDirty = true;
+    wchar_t buf[200];
+    std::swprintf(buf, 200, tr(st, "input.restore_done"), static_cast<int>(copy.collected.size()));
+    st.showToast(buf, 4.0);
+}
+
 void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, const PlayerTelemetry& tel, int btnId, int dir) {
     constexpr int kPresets = static_cast<int>(MapDataStore::kMaxPresets);
     const int del = btnId - BTN_USER_PRESET_DEL_0;
     const bool confirmed = del >= 0 && del < kPresets && st.presetDeleteArmed == del;
     st.presetDeleteArmed = -1;  // any other button gives up the deletion
+    if (const int copy = btnId - SET_RESTORE_COPY_0; copy >= 0 && copy < OverlayAppState::kMaxCopies) {
+        clickProgressCopy(st, copy);
+        return;
+    }
+    st.restoreArmed = -1;
     if (del >= 0 && del < kPresets) {
         if (!confirmed) {
             st.presetDeleteArmed = del;
@@ -774,6 +806,15 @@ void InputController::executeButton(OverlayAppState& st, SharedBridge& bridge, c
             st.saveConfig();
             st.showToast(tr(st, "input.keys_reset"));
             break;
+        case SET_RESTORE:
+            st.restoreOpen = !st.restoreOpen;
+            if (!st.restoreOpen) break;
+            st.readProgressCopies();
+            if (st.progressCopies.empty()) {
+                st.restoreOpen = false;
+                st.showToast(tr(st, "input.restore_none"), 4.0);
+            }
+            break;
         case SET_SETUP_GUIDE:
             startSetup(st, false);
             break;
@@ -932,6 +973,7 @@ void InputController::activateMenuRow(OverlayAppState& st, SharedBridge& bridge,
     if (rowIdx < 0 || rowIdx >= static_cast<int>(st.menuRows.size())) return;
     const auto row = st.menuRows[rowIdx];
 
+    if (row.kind != MenuListRow::Kind::SettingItem) st.restoreArmed = -1;
     if (row.kind == MenuListRow::Kind::Section) {
         st.settingsOpen[row.groupIdx] = !st.settingsOpen[row.groupIdx];
         st.keyCapture = -1;
@@ -1263,6 +1305,7 @@ void InputController::onLButtonDown(OverlayAppState& st, SharedBridge& bridge, c
     if (st.setupOpen) return;  // a click beside the guide does not lose it
 
     st.presetDeleteArmed = -1;
+    if (!ptInRect(st.listRect, x, y)) st.restoreArmed = -1;
 
     if (st.trackerRect.right > st.trackerRect.left && ptInRect(st.trackerRect, x, y) &&
         !ptInRect(st.menuRect, x, y)) {

@@ -759,6 +759,19 @@ bool MapDataStore::saveProgress(int tries) {
     return saved;
 }
 
+bool MapDataStore::restoreProgress(const ProgressCopy& copy, const std::string& stamp) {
+    std::lock_guard<std::mutex> lk(m_saveMtx);
+    if (!progress.restore(progressPath, copy, stamp)) {
+        vh::log("Progress: the copy %s could not be restored, nothing changed", copy.stamp.c_str());
+        return false;
+    }
+    for (Dataset* ds : {&gamersky, &mapgenie}) ds->recountCollected(progress);
+    m_saveFailures = 0;
+    m_progressUnsaved = false;
+    vh::log("Progress: copy %s restored, %zu marker(s)", copy.stamp.c_str(), progress.collected.size());
+    return true;
+}
+
 void MapDataStore::retryProgressSave() {
     if (m_progressUnsaved) saveProgress(1);  // again soon: the icons do not wait for it
 }
