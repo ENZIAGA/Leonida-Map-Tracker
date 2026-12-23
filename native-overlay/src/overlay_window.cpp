@@ -709,7 +709,7 @@ void OverlayWindow::threadMain() {
                     const GameItem* item = gameItems.find(at.hash);
                     const auto* pool = item ? gameItems.pool(item->progressKey) : nullptr;
                     if (!pool) continue;
-                    if (isCounterKind(item->kind)) {
+                    if (isCounterKind(item->kind) && !countsEachPlaceOnce(item->kind)) {
                         const CounterReach reach = counterReach(item->kind);
                         double away = 0.0;
                         const std::string towed = m_state.data.nearestKeyAlong(*pool, at.trail, at.wx, at.wy, reach.fromPlayer, reach.fromPath, &away);

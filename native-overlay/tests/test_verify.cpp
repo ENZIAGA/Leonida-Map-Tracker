@@ -2609,7 +2609,7 @@ int main(int argc, char** argv) {
                 CHECK(lmap::gameStatOf(*items.find(0xCBAC4A98u), stat) && stat.base == lmap::joaat("robbed") && stat.done(1));
                 for (const auto& item : items.items()) {
                     const bool read = lmap::gameStatOf(item, stat);
-                    CHECK(read == (std::string("tjmrqdhavxy").find(item.kind) != std::string::npos));
+                    CHECK(read == (std::string("tjmrqdhavxyu").find(item.kind) != std::string::npos));
                     if (item.kind == 'm') CHECK(stat.isBool && stat.base == 0xA74BEE3Du && stat.done(1) && !stat.done(0));
                 }
                 std::printf("[PASS] Activities: 42 drone routes, 13 race challenges, 12 shooting ranges\n");
@@ -2712,6 +2712,64 @@ int main(int argc, char** argv) {
                 labs.resolve(items, {lab->hash}, placed);
                 CHECK(placed.empty());
                 std::printf("[PASS] Labs: optional tasks counter, only right at a lab\n");
+            }
+            // Standout vehicles (1.39, kind u): the game's compendium counts every vehicle met and the base models among
+            // them (stats studied.vehicles and studied.<2b12592f>, Save Garage); the rest are the standout vehicles.
+            // Each rise ticks the nearest unticked one around the player
+            {
+                const lmap::GameItem* standout = items.find(lmap::joaat("vehicles"));
+                CHECK(standout != nullptr && standout->kind == 'u' && lmap::isCounterKind('u') && lmap::countsEachPlaceOnce('u') &&
+                      !lmap::countsEachPlaceOnce('x') && !lmap::countsEachPlaceOnce('y'));
+                const auto* pool = items.pool(standout->progressKey);
+                CHECK(pool != nullptr && pool->size() == 237);
+                lmap::GameStat stat;
+                CHECK(lmap::gameStatOf(*standout, stat) && stat.base == lmap::joaat("studied") && !stat.isBool &&
+                      stat.qualifier == lmap::joaat("vehicles") && stat.lessQualifier == 0x2B12592Fu &&
+                      stat.owner == lmap::joaat("story000"));
+                lmap::GameStat atmStat;
+                CHECK(lmap::gameStatOf(*items.find(lmap::joaat("atmrobberylocations")), atmStat) && atmStat.lessQualifier == 0);
+                // A base model met raises both statistics: no find. A standout vehicle raises the first one only
+                uint32_t count = 0;
+                lmap::CounterRise rise;
+                CHECK(lmap::counterDifference(163, 152, count) && count == 11 && !rise.next(count));
+                CHECK(lmap::counterDifference(164, 153, count) && !rise.next(count));
+                CHECK(lmap::counterDifference(165, 153, count) && rise.next(count));
+                CHECK(lmap::counterDifference(167, 154, count) && rise.next(count));  // met with its own base model
+                CHECK(!lmap::counterDifference(3, 4, count));
+                // Never from the count alone: the vehicles met before the mod have no place
+                std::vector<std::string> placed;
+                lmap::GameSyncResolver standouts;
+                standouts.resolve(items, {standout->hash}, placed);
+                CHECK(placed.empty());
+                // The BMX of Little Cuba (Pedal Power #06), scanned on 23 December 2026 at its marker
+                const std::vector<std::string> pair = {"mg:1109665", "mg:1109678", "mg:1109679"};
+                std::vector<bool> had;
+                for (const auto& key : pair) {
+                    had.push_back(st.data.progress.isCollected(key));
+                    st.data.progress.collected.erase(key);
+                }
+                st.data.mapgenie.recountCollected(st.data.progress);
+                double bmxDist = 0.0;
+                CHECK(st.data.nearestUncollectedKey(*pool, -1292.0, 451.0, 60.0, &bmxDist) == "mg:1109665" && bmxDist < 10.0);
+                CHECK(st.data.nearestUncollectedKey(*pool, -1292.0, 951.0, 60.0).empty());
+                // Two vehicles parked 5 m apart: the second rise takes the other one
+                const lmap::Marker* growler = nullptr;
+                for (const auto& m : st.data.mapgenie.markers) {
+                    if (m.progressKey == "mg:1109678") growler = &m;
+                }
+                CHECK(growler != nullptr);
+                if (growler) {
+                    CHECK(st.data.nearestUncollectedKey(*pool, growler->wx, growler->wy, 60.0) == "mg:1109678");
+                    st.data.progress.collected.insert("mg:1109678");
+                    st.data.mapgenie.recountCollected(st.data.progress);
+                    CHECK(st.data.nearestUncollectedKey(*pool, growler->wx, growler->wy, 60.0) == "mg:1109679");
+                }
+                for (size_t i = 0; i < pair.size(); ++i) {
+                    if (had[i]) st.data.progress.collected.insert(pair[i]);
+                    else st.data.progress.collected.erase(pair[i]);
+                }
+                st.data.mapgenie.recountCollected(st.data.progress);
+                std::printf("[PASS] Standout vehicles: compendium counter, nearest unticked vehicle\n");
             }
             // Research probe of game statistics (stat_probe=1): one line per statistic
             {

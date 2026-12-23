@@ -244,6 +244,15 @@ def lab_lines(mapgenie):
         "@ lab mg:%d" % m["id"] for m in mapgenie["markers"] if categories[m["catId"]] == "Kitty Litter Lab"]
 
 
+def standout_lines(mapgenie):
+    """Standout vehicles (kind u): the game's compendium counts every vehicle met (studied.vehicles) and the base
+    models among them (studied.<2b12592f>); the rest are the standout vehicles (Save Garage, engine/compendium.py).
+    Nothing says which one, so the mod ticks the nearest unticked one around the player at each rise."""
+    groups = {c["id"]: g["name"] for g in mapgenie["groups"] for c in g["categories"]}
+    return ["%08X u standout" % joaat("vehicles")] + [
+        "@ standout mg:%d" % m["id"] for m in mapgenie["markers"] if groups[m["catId"]] == "Standout Vehicles"]
+
+
 def load_item_table(path):
     """data/game_items.txt -> ({hash: (kind, key or set/pool name)}, {set: [keys]}, {set: [member hashes]})."""
     from pathlib import Path

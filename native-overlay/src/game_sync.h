@@ -34,6 +34,8 @@ struct GameItem {
     // 'x' counter without places (int stat "robbed", towed ATMs; progressKey holds the pool name): each
     //     rise during play ticks the marker of the pool the player was at; nothing is known at load,
     // 'y' the same with the count of all optional tasks ("sidetaskscompleted"), for the labs: only right at one
+    // 'u' the same with the count of standout vehicles in the game's compendium (int stats "studied": all the
+    //     vehicles less the base models): each rise ticks the nearest unticked standout vehicle around the player
     char kind = 'c';
     std::string progressKey;
     // Kinds 'd' and 'a' only: their statistic; hash is then the hash of "<owner>.<qualifier>".
@@ -118,10 +120,24 @@ struct GameStat {
     uint32_t owner = 0;
     bool isBool = false;
     uint32_t minimum = 1;
+    // Not 0: qualifier of a second statistic (same base and owner) whose value is taken off the first one.
+    uint32_t lessQualifier = 0;
     bool done(uint32_t value) const { return value >= minimum; }
 };
 // Counters without places: each rise during play is matched with where the player was.
-inline bool isCounterKind(char kind) { return kind == 'x' || kind == 'y'; }
+inline bool isCounterKind(char kind) { return kind == 'x' || kind == 'y' || kind == 'u'; }
+// Counters of things found once each: a rise is a new place, never one that is already ticked (an ATM can
+// be towed again, a standout vehicle enters the compendium once).
+inline bool countsEachPlaceOnce(char kind) { return kind == 'u'; }
+// Base models in the compendium (stat studied.<this>, the line BASE MODEL VEHICLES of the 100 % list); the
+// standout vehicles are the rest of studied.vehicles (Save Garage, engine/compendium.py).
+constexpr uint32_t kStudiedBaseModels = 0x2B12592Fu;
+// Value of a counter made of two statistics; false while the game's two answers do not fit together.
+inline bool counterDifference(uint32_t all, uint32_t less, uint32_t& out) {
+    if (less > all) return false;
+    out = all - less;
+    return true;
+}
 
 // How far a rise may be matched: seconds of path looked at, metres from the player and from that path.
 struct CounterReach {
@@ -131,7 +147,9 @@ struct CounterReach {
 };
 // A towed ATM moves with the player; an optional task counts for a lab only when it ends right there
 // (7 and 26 m from the marker in game, up to 42 m during the job; two labs are 66 m apart at least).
+// A standout vehicle is parked on its marker: the last seconds of the path are enough.
 inline CounterReach counterReach(char kind) {
+    if (kind == 'u') return CounterReach{10, 60.0, 60.0};
     return kind == 'y' ? CounterReach{10, 60.0, 45.0} : CounterReach{60, 150.0, 30.0};
 }
 
