@@ -1,4 +1,5 @@
 #include "overlay_window.h"
+#include "blip_text.h"
 #include "reshade.h"
 #include "game_build.h"
 #include "collect_notice.h"
@@ -1045,6 +1046,7 @@ void OverlayWindow::threadMain() {
                     const auto item = itemOfKey.find(n.progressKey);
                     t.label = item != itemOfKey.end() ? iconRules.labelFor(item->second.first, item->second.second)
                                                       : iconRules.labelFor(0, 0);
+                    if (m_state.cfg.blipNames) t.name = blipTextFor(n.title);
                     if (rule) {
                         t.style = rule->styleHash;
                         t.sprite = rule->spriteHash;

@@ -41,6 +41,7 @@ struct Config {
     std::string quickSourceKeyName   = "TAB";
     std::string routeKeyName         = "U";
     bool routeNext = true;  // the marker routed to is found: a route to the nearest one left of its category
+    int routeSlot = 2;      // the mod's own route in this GPS slot of the game, under VISE 0.9.8+ (gps_route.h); 0: the player's destination
     int tourLength = 10;    // stops of a tour (Shift + Route key), 5 to 20
     bool padMenu = true;    // the controller menu while playing (pad_menu.h)
     int padMenuCombo = 0;   // its shortcut, PadCombo: R3 + down, up, left, right, or L3 + R3
@@ -66,6 +67,7 @@ struct Config {
     bool showMapBanner     = true;
     bool showTracker       = true;
     bool gameSync          = true;   // tick markers the game itself reports as found
+    bool blipNames         = true;   // the game's card on a blip of the mod's shows the marker's name (blip_names=0: "Pick-up")
     bool viseIcons         = true;   // under VISE, the game's blips show the mod's own icons (vise_icons=0: the game's)
     int minimapBlips       = 0;      // game blips on the nearest uncollected markers (0 = off, max 40)
     int minimapBlipRange   = 300;    // metres around the player

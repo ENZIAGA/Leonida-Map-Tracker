@@ -24,7 +24,9 @@ struct PlayerTelemetry {
     bool screenFadedOut = false;
     bool idleCam = false;  // the game's idle camera: its HUD, minimap included, is hidden
     float lookLR = 0.0f;   // the player's "look left/right" control, -1..1 (mouse or stick): the HUD sways with it
-    bool waypointActive = false;  // the game's destination (waypoint), set by the player or by the mod
+    // The game's destination (waypoint), set by the player or by the mod. While the mod's own GPS route is on
+    // (gps_route.h), that route instead: the player's destination is theirs and is not looked at.
+    bool waypointActive = false;
     double waypointWx = 0.0;
     double waypointWy = 0.0;
     uint64_t tickCount = 0;
@@ -69,6 +71,7 @@ struct SharedBridge {
     std::atomic<bool> quickSourceRequested{false};
     std::atomic<bool> routeKeyRequested{false};
     std::atomic<bool> routesAvailable{false};  // set by the script thread: the game takes routes on this build
+    std::atomic<int>  routeSlot{2};  // set by the overlay: the GPS slot of the mod's own route (gps_route.h), 0: the player's destination
     std::atomic<int>  syncDelayNudge{0};  // +/- steps from '[' and ']' hotkeys
     std::atomic<int>  minimapDelayNudge{0};  // the same while playing, for the mod's icons on the minimap
     std::atomic<int>  minimapTurnNudge{0};   // Shift + '[' / ']': the minimap's turn
@@ -120,6 +123,7 @@ struct SharedBridge {
         uint32_t sprite = 0;  // sprite hash, 0: the style's own icon
         int rule = -1;        // index of the icon rule, for the log
         uint32_t label = 0;   // text key of the game's card, 0: none
+        std::string name;     // the marker's own name for that card, in place of the key's text (blip_text.h); empty: the key's
         float radius = 0.0f;  // anti-spoiler: wx, wy are the centre of a search circle of this many metres; 0: none
         // The mod's own icon, under VISE only (vise_icons.h): its name there and its pixels. None: the rule's.
         std::string iconName;

@@ -238,6 +238,7 @@ public:
         const Category* category = nullptr;
         const CategoryGroup* group = nullptr;
         bool vague = false;  // wx, wy are the centre of its search circle (searchCircleM)
+        std::string title;   // its name as the card shows it, UTF-8
     };
     void nearestUncollected(MapSource activeSource, double wx, double wy, double maxDist,
                             size_t maxCount, std::vector<NearbyMarker>& out) const;

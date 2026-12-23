@@ -37,6 +37,8 @@
 #include "../src/overlay_style.h"
 #include "../src/reshade.h"
 #include "../src/pin_sprites.h"
+#include "../src/blip_text.h"
+#include "../src/gps_route.h"
 #include "../src/redraw_gate.h"
 #include "../src/safe_file.h"
 #include "../src/single_instance.h"
@@ -1376,6 +1378,76 @@ int main(int argc, char** argv) {
         CHECK(rc.save(tmpIni));
         lmap::Config rr;
         CHECK(rr.load(tmpIni) && rr.routeKey == 'Y' && !rr.routeNext);
+        // route_slot: 2 unless asked, 0 is the player's destination
+        CHECK(rc.routeSlot == lmap::kGpsRouteDefaultSlot && rr.routeSlot == 2);
+        rc.routeSlot = 0;
+        CHECK(rc.save(tmpIni) && rr.load(tmpIni) && rr.routeSlot == 0);
+        // The mod's own GPS route (gps_route.h): the game's calls in their order
+        {
+            std::string calls;
+            int nextBlip = 7;
+            bool blipsLive = true, startOk = true;
+            lmap::GpsRouteOps ops;
+            ops.addBlip = [&](double, double, double) { calls += 'a'; return nextBlip; };
+            ops.blipExists = [&](int b) { return blipsLive && b != 0; };
+            ops.removeBlip = [&](int) { calls += 'r'; };
+            ops.start = [&](int slot, int blip) { calls += 's'; return startOk && slot == 2 && blip == nextBlip; };
+            ops.stop = [&](int) { calls += 'x'; };
+            lmap::GpsRoute gr;
+            CHECK(!gr.active());
+            gr.clear(ops);
+            gr.poll(ops);
+            CHECK(calls.empty());
+            CHECK(gr.set(ops, 2, 10.0, 20.0, 3.0) && gr.active() && gr.wx() == 10.0 && gr.wy() == 20.0 && calls == "as");
+            nextBlip = 8;  // another target: the route before goes first, its route then its blip
+            calls.clear();
+            CHECK(gr.set(ops, 2, 30.0, 40.0, 3.0) && gr.wx() == 30.0 && calls == "xras");
+            calls.clear();
+            gr.clear(ops);
+            CHECK(!gr.active() && calls == "xr");
+            // Refused by VISE: the blip is taken back, nothing is left on
+            startOk = false;
+            calls.clear();
+            CHECK(!gr.set(ops, 2, 1.0, 2.0, 3.0) && !gr.active() && calls == "asr");
+            // Slots 0 (the player's) and past 255 are never the mod's
+            calls.clear();
+            CHECK(!gr.set(ops, 0, 1.0, 2.0, 3.0) && !gr.set(ops, 256, 1.0, 2.0, 3.0) && calls.empty());
+            // The game dropped the blip (another save): the route is over, the blip is not removed twice
+            startOk = true;
+            CHECK(gr.set(ops, 2, 1.0, 2.0, 3.0));
+            blipsLive = false;
+            calls.clear();
+            gr.poll(ops);
+            CHECK(!gr.active() && calls == "x");
+        }
+        // The marker's name on the game's card (blip_text.h): no markup, no control characters, not too long
+        {
+            CHECK(lmap::blipTextFor("Montre \xE2\x80\x93 Or") == "Montre \xE2\x80\x93 Or");
+            CHECK(lmap::blipTextFor("  <b>Badge</b> ~r~Bronze\n ") == "bBadge/b rBronze");
+            CHECK(lmap::blipTextFor("a\tb") == "a b" && lmap::blipTextFor("~<>\x01").empty() && lmap::blipTextFor("").empty());
+            CHECK(lmap::blipTextFor("\xC3\xA9t\xC3") == "\xC3\xA9t");  // a cut character is left out
+            const std::string longName(100, 'x');
+            CHECK(lmap::blipTextFor(longName).size() == lmap::kBlipTextMaxChars);
+            std::string accents;
+            for (int i = 0; i < 60; ++i) accents += "\xC3\xA9";
+            CHECK(lmap::blipTextFor(accents).size() == 2 * lmap::kBlipTextMaxChars);  // whole characters only
+            // The object the game reads: at +0x18 the provider, whose fourth method gives the words
+            const std::string words = "Badge";
+            lmap::BlipText text(words);
+            const uint64_t* object = reinterpret_cast<const uint64_t*>(text.object());
+            CHECK(object[0] == 0 && object[1] == 0 && object[2] == 0 && object[3] != 0);
+            struct Seen { const void* const* methods; const char* text; };
+            const Seen* seen = reinterpret_cast<const Seen*>(object[3]);
+            CHECK(seen->methods[0] == nullptr && seen->methods[3] != nullptr && seen->text == words.c_str());
+            CHECK(std::string(text.provide()) == "Badge");
+        }
+        {
+            lmap::Config bc;
+            CHECK(bc.blipNames);
+            bc.blipNames = false;
+            lmap::Config br;
+            CHECK(bc.save(tmpIni) && br.load(tmpIni) && !br.blipNames);
+        }
     }
     std::printf("[PASS] Routes: the nearest one left, the next of its category once found, the player's own destination respected\n");
     {

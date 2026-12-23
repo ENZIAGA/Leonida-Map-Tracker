@@ -1117,6 +1117,7 @@ void InputController::updateFrame(OverlayAppState& st, SharedBridge& bridge, con
         m_waysRoute.take(KeyWays::ViceHook, st.animTime)) {
         performRoute(st, bridge, tel, (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0);
     }
+    bridge.routeSlot.store(st.cfg.routeSlot, std::memory_order_relaxed);
     // The controller menu: its shortcut to the script thread, what it shows and asks back from it
     bridge.padMenuCombo.store(st.cfg.padMenu ? std::clamp(st.cfg.padMenuCombo, 0, kPadCombos - 1) : -1,
                               std::memory_order_relaxed);
