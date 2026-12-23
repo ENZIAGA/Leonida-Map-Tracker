@@ -2,7 +2,7 @@
 
 Le numéro apparaît dans `mods\ViceHook.log` à la ligne `Initializing LeonidaNativeMap v…`. Jusqu'à la `1.0.0-fr.14`, il reprenait celui du projet d'origine suivi de `-fr.N` ; depuis, les versions sont numérotées `1.1`, `1.2`, `1.3`…
 
-## Prochaine version
+## 1.39 — 23 décembre 2026
 
 - **Manette sur la carte : la fiche ne s'ouvrait plus.** Quand le curseur de Windows est caché, le mod suivait le curseur du jeu, resté là où la souris l'avait laissé, au lieu du sélecteur de la manette. Il suit maintenant le sélecteur dès que la carte glisse sans qu'un curseur bouge, et la souris dès qu'elle bouge.
 - **Repères du jeu et icônes du mod en double.** Sur sa carte en 3D, le jeu dessine ses repères à la hauteur des bâtiments, au-dessus de l'icône du mod pour le même objet : deux icônes, et le sélecteur de la manette s'accrochait à celle qui n'ouvrait pas la fiche. L'icône du mod est maintenant cachée là où le jeu a son repère (réglage « Repères du jeu » de la mini-carte), et la fiche s'ouvre sur ce repère, à la manette comme à la souris.
