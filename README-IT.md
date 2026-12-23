@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>Versione 1.37 · build del gioco <code>1794606036</code> · VODKA + ViceHook o VISE · mod di <b>Dimouch-Mod</b><br>
+  <sub>Versione 1.38 · build del gioco <code>1794606036</code> · VODKA + ViceHook o VISE · mod di <b>Dimouch-Mod</b><br>
   Sviluppo non ufficiale di LeonidaInteractiveMap 1.0.0 (<a href="#licenze-e-crediti">crediti</a>)</sub>
 </p>
 
@@ -39,6 +39,7 @@ Un plugin `.asi` che mostra collezionabili e luoghi interessanti **sulla mappa d
 - ✅ **Spunta automatica:** la mod chiede al gioco cosa hai trovato. Per molti oggetti funziona anche con quello che hai trovato prima di installarla.
 - 💯 **Scheda «100%»:** cosa conta il gioco, riga per riga, e cosa ti manca ancora.
 - 🏙️ **Progressi per quartiere:** 29 quartieri, la percentuale di ognuno e un giro di ciò che manca lì.
+- ↩️ **Ripristino dei progressi:** una copia per ogni giorno di gioco, da riprendere con due clic nelle impostazioni.
 - 📍 **Minimappa:** gli oggetti mancanti più vicini, con le icone del gioco o della mod. Si attiva dal menu.
 - 🔎 **Filtri, ricerca, preset personali** e teletrasporto, tutto dal menu in gioco.
 - 🧭 **Percorso e giro:** il GPS del gioco verso l'oggetto più vicino, oppure un giro dei 10 più vicini, una tappa alla volta.
@@ -76,7 +77,7 @@ La mod è testata con ViceHook 0.10.0 e 0.3.3.
 <summary><b>Aggiornare, verificare, rimuovere, VISE</b></summary>
 
 - **Con VISE** (consigliato): copia gli stessi file nella cartella `plugins` invece che in `mods`. Il log è allora `vise.log` accanto a `vodka.exe`; le righe della mod iniziano con `[ViceHook] [LeonidaMap]`. Testato con VISE 0.9.1.
-- **Verificare che funzioni:** in `mods\ViceHook.log` c'è una riga `Initializing LeonidaNativeMap v1.37`.
+- **Verificare che funzioni:** in `mods\ViceHook.log` c'è una riga `Initializing LeonidaNativeMap v1.38`.
 - **Aggiornare:** chiudi il gioco e sostituisci `LeonidaNativeMap.asi` e le cartelle `data` e `icons`. Tieni `LeonidaNativeMap.ini`, `filters.txt`, `presets.txt`, `progress.json` e `learned_items.txt`. Contengono le tue impostazioni, i filtri, i preset, i progressi e le associazioni imparate.
 - **Una sola mod di mappa alla volta:** rimuovi `LeonidaMap.asi` (la versione originale) e le copie più vecchie di questa mod con un altro nome. Altrimenti verrebbero caricate anche loro.
 - **I tuoi progressi** sono in `LeonidaMap\progress.json`, con accanto una copia di sicurezza (`progress.json.bak`). Per ripartire da zero, chiudi il gioco e cancellale entrambe.

@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <sub>版本 1.37 · 游戏版本 <code>1794606036</code> · VODKA + ViceHook 或 VISE · 模组作者 <b>Dimouch-Mod</b><br>
+  <sub>版本 1.38 · 游戏版本 <code>1794606036</code> · VODKA + ViceHook 或 VISE · 模组作者 <b>Dimouch-Mod</b><br>
   LeonidaInteractiveMap 1.0.0 的非官方衍生版本（<a href="#许可与致谢">致谢</a>）</sub>
 </p>
 
@@ -39,6 +39,7 @@
 - ✅ **自动勾选**：模组会询问游戏你找到了什么。很多物品连安装模组之前找到的也能勾上。
 - 💯 **“100%”页**：游戏统计的内容，一行一行列出，还有你还差什么。
 - 🏙️ **按区域查看进度**：29 个区域，各自的完成百分比，以及该区域剩余物品的巡游路线。
+- ↩️ **恢复进度**：每个游戏日保留一份副本，在设置中点击两次即可恢复。
 - 📍 **小地图**：最近的未收集物品，用游戏标记或模组图标显示。需要在菜单中开启。
 - 🔎 **筛选、搜索、自定义预设**和传送，全部在游戏内的菜单中完成。
 - 🧭 **导航和巡游**：用游戏的 GPS 导航到最近的物品，或者巡游最近的 10 个，一站接一站。
@@ -76,7 +77,7 @@
 <summary><b>更新、检查、卸载、VISE</b></summary>
 
 - **使用 VISE**（推荐）：把同样的文件复制到 `plugins` 文件夹，而不是 `mods`。日志文件是 `vodka.exe` 旁边的 `vise.log`；模组的日志行以 `[ViceHook] [LeonidaMap]` 开头。已用 VISE 0.9.1 测试。
-- **检查是否在运行**：`mods\ViceHook.log` 中有一行 `Initializing LeonidaNativeMap v1.37`。
+- **检查是否在运行**：`mods\ViceHook.log` 中有一行 `Initializing LeonidaNativeMap v1.38`。
 - **更新**：关闭游戏，替换 `LeonidaNativeMap.asi` 以及 `data` 和 `icons` 文件夹。保留 `LeonidaNativeMap.ini`、`filters.txt`、`presets.txt`、`progress.json` 和 `learned_items.txt`。里面保存着你的设置、筛选、预设、进度和已学到的对应关系。
 - **一次只用一个地图模组**：删除 `LeonidaMap.asi`（原版）以及本模组用其他名字保存的旧副本。否则它们也会一起被载入。
 - **你的进度**保存在 `LeonidaMap\progress.json`，旁边还有一份备份（`progress.json.bak`）。想从零开始，就关闭游戏并删除这两个文件。
